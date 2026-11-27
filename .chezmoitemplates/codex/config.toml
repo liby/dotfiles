@@ -120,7 +120,7 @@ inherit = "all"
 ignore_default_excludes = false
 
 [shell_environment_policy.set]
-# Keep Snowflake's localhost SAML listener alive so the snow skill can open an
+# Keep Snowflake's localhost SAML listener alive so the ops skill can open an
 # emitted login URL while the original query waits. Undocumented connector flag
 # (connector auth/webbrowser.py); re-check after CLI upgrades.
 SNOWFLAKE_AUTH_FORCE_SERVER = "true"

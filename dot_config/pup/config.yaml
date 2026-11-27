@@ -1,0 +1,3 @@
+# Sandboxed agents can read the macOS keychain but not write it, so a token
+# refresh there would rotate the refresh token and fail to save the new one.
+token_storage: file

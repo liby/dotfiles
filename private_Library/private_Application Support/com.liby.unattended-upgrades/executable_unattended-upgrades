@@ -2,6 +2,8 @@
 export PATH=/opt/homebrew/bin:/usr/bin:/bin:/usr/sbin:/sbin
 export PROTO_HOME="$HOME/.proto"
 export PATH="$HOME/.local/bin:$PROTO_HOME/shims:$PROTO_HOME/bin:$PATH"
+# launchd does not load dot_zshenv, whose telemetry switch the upgraders here also read.
+export DO_NOT_TRACK=1
 
 status=0
 date
@@ -28,6 +30,7 @@ fi
 pi update || status=$?
 pi update --extensions || status=$?
 gh extension upgrade --all || status=$?
+twg upgrade || status=$?
 "$HOME/.cargo/bin/rustup" update || status=$?
 brew cleanup || status=$?
 # Each clear makes later installs re-download what it removed, so the block runs about once a week.

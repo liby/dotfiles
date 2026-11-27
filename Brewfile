@@ -1,4 +1,7 @@
+tap "datadog-labs/pack"
 tap "entwining/tap"
+tap "getsentry/tools"
+tap "inngest/tap"
 tap "resend/cli"
 tap "steipete/tap"
 
@@ -50,12 +53,16 @@ brew "steipete/tap/oracle", trusted: true
 brew "pinentry-mac"
 # Pluggable multi-language version manager
 brew "proto"
+# Go-based command-line wrapper for easy interaction with Datadog APIs
+brew "datadog-labs/pack/pup", trusted: true
 # CLI for the Resend email API
 brew "resend/cli/resend", trusted: true
 # Restore Rex sessions and their coding agent conversations after the server stops
 brew "entwining/tap/rexume", trusted: true
 # Search tool like grep and The Silver Searcher
 brew "ripgrep"
+# Sentry command-line tool for error monitoring and debugging
+brew "getsentry/tools/sentry", trusted: true
 # Index local coding agent session logs for lookup and counts
 brew "entwining/tap/sessidx", trusted: true
 # Official command-line client for Snowflake
@@ -76,6 +83,8 @@ cask "codex"
 cask "font-inconsolata-lgc-nerd-font"
 # Web browser
 cask "google-chrome"
+# Inngest CLI and development server
+cask "inngest/tap/inngest", trusted: true
 # Tool for multi-language users
 cask "input-source-pro"
 # Menu bar calendar

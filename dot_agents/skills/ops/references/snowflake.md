@@ -1,14 +1,6 @@
----
-name: snow
-description: Run read-only Snowflake inspection and SELECT queries with the installed Snowflake CLI. Use whenever a task needs live Snowflake data. Not for dbt compilation that needs no live warehouse access.
-allowed-tools:
-  - Bash(snow:*)
-  - mcp__chrome-devtools__*
----
+Run only read-only SQL through the persistent `snow` executable and configured default connection. When a workspace Snowflake skill also applies, follow its relation, query, limit, and interpretation guidance, but replace its Snowflake CLI launch commands with the command below and skip connection synchronization. If the configured connection fails, report the non-sensitive failure rather than replacing it. Prefer server-side aggregation or an explicit `LIMIT`. The configured role cannot read `SNOWFLAKE.ACCOUNT_USAGE`, so find tables and views with `SHOW TERSE OBJECTS IN ACCOUNT`, which returns at most 10,000 rows, or a database's `INFORMATION_SCHEMA`.
 
-Run only read-only SQL through the persistent `snow` executable and configured default connection. When a workspace Snowflake skill also applies, follow its relation, query, limit, and interpretation guidance, but replace its Snowflake CLI launch commands with the command below and skip connection synchronization. If the configured connection fails, report the non-sensitive failure rather than replacing it. Prefer server-side aggregation or an explicit `LIMIT`.
-
-Use `snow sql -q '<requested read-only SQL>' --format json --silent`.
+Use `snow sql -q '<requested read-only SQL>' --format json --silent`. Keep the first call bare. Once signed in, for short fields pipe completed query rows to `jq -r '.[] | [.ID,.N] | @tsv'` (for SQL aliases ID and N), or use `jq -c '.[] | {ID,DETAIL}'` for multiline text.
 
 Do not run a connection test, setup helper, or separate authentication command before querying. Let the query perform Snowflake CLI's native authentication flow when it needs one, and wait for that query instead of asking the user to recover authentication separately. Run a task's first query alone and start parallel queries only after it succeeds, because concurrent queries each begin their own browser sign-in when no valid one is cached. The connector waits for the sign-in without a time limit, so if a query is still waiting two minutes after its sign-in page opened, whether the connector or you opened it, terminate it and report that the browser sign-in did not complete; the identity provider may need the user to sign in.
 
