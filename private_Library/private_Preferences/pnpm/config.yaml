@@ -1,2 +1,2 @@
-# Minutes; the same 3-day release-age window as npm, uv, Bun, and Cargo.
+# Minutes: 3 days, the release-age window shared by the dependency managers.
 minimumReleaseAge: 4320

@@ -70,7 +70,7 @@
       "minimumReleaseAge": "3 days"
     },
     {
-      "description": "Keep mbx release binaries behind the same window as the other background tools.",
+      "description": "The mbx installer fetches the exact pinned release, so this rule is mbx's only release-age window.",
       "matchPackageNames": ["jdx/mr-boxington"],
       "minimumReleaseAge": "3 days"
     },

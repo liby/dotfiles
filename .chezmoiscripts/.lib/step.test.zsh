@@ -38,8 +38,8 @@ run() {
   lines=("${(@f)err}")
 }
 
-# Each scenario states its whole outcome, so no part of it can change unnoticed: the exit status,
-# the exact stdout, one pattern per stderr line, and the arguments the fixture received.
+# After the exit code and exact stdout, pass one zsh pattern per stderr line; the arguments the
+# fixture received must also match the command.
 expect() {
   local want_code=$1 want_out=$2 i
   shift 2
@@ -102,7 +102,6 @@ run 0 step_tty=1
 expect 0 '' "$in_place*${(b)succeeded}* $label_pattern" ||
   fail "the terminal shows the command in place, then its result"
 
-# 1 is the commonest failure status.
 run 1 step_tty=1
 expect 1 '' "$in_place*${(b)failed}* $label_pattern *1*" $replayed ||
   fail "the terminal replays a failed command's output"

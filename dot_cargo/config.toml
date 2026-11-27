@@ -10,7 +10,7 @@ debug = "line-tables-only"
 [profile.dev.package."*"]
 debug = false
 
-# The same 3-day release-age window as npm, uv, pnpm, and Bun. Versions already in Cargo.lock
-# stay usable.
+# The release-age window shared by the dependency managers. Versions already in Cargo.lock stay
+# usable.
 [registry]
 global-min-publish-age = "3 days"
