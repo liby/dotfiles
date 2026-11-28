@@ -77,20 +77,27 @@ extract_model = "gpt-6.2-sol"
 hide_rate_limit_model_nudge = true
 
 [permissions.development.filesystem]
-":root" = "write"
+# Sandboxed commands write where Claude Code's and Pi's do. Codex write entries
+# also take only exact paths or a trailing `/**`, so the shared list's
+# /private/tmp globs are covered by :slash_tmp instead. A write outside these
+# needs an approved escalation, which grants root write.
+":root" = "read"
+":slash_tmp" = "write"
+":tmpdir" = "write"
+{{ range concat (includeTemplate "sandbox/allowed-write-paths.json" . | fromJson) (includeTemplate "sandbox/credential-write-paths.json" . | fromJson) (list "~/.codex") -}}
+{{ if hasPrefix "~/" . -}}
+{{ joinPath $.chezmoi.homeDir (trimPrefix "~/" .) | quote }} = "write"
+{{ else if not (hasPrefix "/private/tmp/" .) -}}
+{{ . | quote }} = "write"
+{{ end -}}
+{{ end -}}
 "{{ .chezmoi.homeDir }}/.codex/plugins/cache/openai-bundled/browser" = "read"
-# Codex read entries take exact paths or a trailing `/**`, while git-style globs
-# (`*`, `?`, `[`, `]`) are accepted only for deny, so ~/.ssh is denied as a whole
-# and only the files ssh and Git signature verification need are reopened by exact
-# path; public keys stay unreadable here. Any denied-read entry, this one
-# included, also holds every command inside the inner sandbox: exec-policy allow
-# and explicit escalation cannot move one out while it is present.
-"{{ .chezmoi.homeDir }}/.ssh" = "deny"
-"{{ .chezmoi.homeDir }}/.ssh/config" = "read"
-"{{ .chezmoi.homeDir }}/.ssh/allowed_signers" = "read"
+# No deny entries: any denied read keeps an approved escalation inside the
+# sandbox, so the shared denied reads are left to the agent guard here.
 "{{ .chezmoi.homeDir }}/.ssh/known_hosts" = "write"
 
 [permissions.development.filesystem.":workspace_roots"]
+"." = "write"
 ".env" = "read"
 ".env.local" = "read"
 # Git run later outside the sandbox executes these hooks and honors settings

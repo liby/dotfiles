@@ -1,16 +1,14 @@
 {{- /*
-  Read by the sandbox extension in the Pi extensions package for the bash tool
-  and ! commands. Claude Code adds agent-state write paths, which stay out here
-  because they hold agent and tool configuration and executables that run
-  outside the sandbox.
+  Read by the Pi extensions package's sandbox for the bash tool and ! commands.
+  ~/.claude and ~/.codex, which Claude Code adds to the shared write paths,
+  stay out: nothing here protects the agent settings in them. The extension
+  denies the whole .pi that holds a writable entry, and every PATH directory,
+  so the shared ~/.pi and ~/.local/bin stay read-only.
 
-  Claude Code's TMPDIR is writable for the result files its orchestrators
-  assign to Pi workers, as Claude Code and Codex workers already can; follow
-  it if Claude Code moves that directory. Its per-project directories, named
-  for absolute paths with "/" spelled "-", hold task output that orchestrators
-  read back and are denied whole: a glob reaching down to each session's tasks
-  leaves the directories above it movable. The other denies match what Claude
-  Code denies to its own commands.
+  Claude Code's per-project directories in its TMPDIR, whose names start with
+  "-", hold task output that orchestrators read back and are denied whole: a
+  glob reaching down to each session's tasks leaves the directories above it
+  movable. The other denies match what Claude Code denies its own commands.
 */ -}}
 {{- $claudeTmp := printf "/private/tmp/claude-%v" .chezmoi.uid -}}
 {
@@ -24,7 +22,7 @@
   "filesystem": {
     "denyRead": {{ includeTemplate "sandbox/denied-read-paths.json" . | fromJson | toPrettyJson | indent 4 | trim }},
     "allowRead": {{ includeTemplate "sandbox/allowed-read-paths.json" . | fromJson | toPrettyJson | indent 4 | trim }},
-    "allowWrite": {{ concat (includeTemplate "sandbox/allowed-write-paths.json" . | fromJson) (list $claudeTmp) | toPrettyJson | indent 4 | trim }},
+    "allowWrite": {{ concat (includeTemplate "sandbox/allowed-write-paths.json" . | fromJson) (includeTemplate "sandbox/credential-write-paths.json" . | fromJson) | toPrettyJson | indent 4 | trim }},
     "denyWrite": {{ list (printf "%s/-*" $claudeTmp) (printf "%s/bash-edit-diff" $claudeTmp) (printf "%s/plugin-tool-staging" $claudeTmp) | toPrettyJson | indent 4 | trim }}
   }
 }

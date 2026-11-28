@@ -62,20 +62,11 @@
     "deny": [
       "DesignSync",
       "Edit(~/.claude/.credentials.json*)",
-      "Edit(~/.gnupg/private-keys-v1.d/**)",
-      "Edit(~/.npmrc*)",
       "Edit(~/*/auth.json*)",
       "EnterPlanMode",
       "ExitPlanMode",
       "NotebookEdit",
       "PushNotification",
-      "Read(**/.env.*.local)",
-      "Read(**/.env.local)",
-      "Read(**/.env)",
-      "Read(~/.aws/credentials*)",
-      "Read(~/.claude/.credentials.json*)",
-      "Read(~/.zsh_history*)",
-      "Read(~/*/auth.json*)",
       "RemoteTrigger",
       "ReportFindings",
       "ScheduleWakeup"
@@ -91,10 +82,11 @@
       "git:*",
       "pgrep:*",
       "ps:*",
-      "snow:*"
+      "snow:*",
+      "surge-cli:*"
     ],
     "filesystem": {
-      "allowWrite": {{ concat (includeTemplate "sandbox/allowed-write-paths.json" . | fromJson) (list "~/.claude" "~/.codex" "~/.local/bin" "~/.local/state/rexume" "~/.oracle/sessions" "~/.pi") | toPrettyJson | indent 6 | trim }},
+      "allowWrite": {{ concat (includeTemplate "sandbox/allowed-write-paths.json" . | fromJson) (includeTemplate "sandbox/credential-write-paths.json" . | fromJson) (list "~/.claude" "~/.codex") | toPrettyJson | indent 6 | trim }},
       "denyRead": {{ includeTemplate "sandbox/denied-read-paths.json" . }},
       "allowRead": {{ includeTemplate "sandbox/allowed-read-paths.json" . }}
     },
