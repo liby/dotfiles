@@ -2,8 +2,10 @@ import { expect, test } from "bun:test";
 import { readdirSync } from "node:fs";
 
 type Hook = { type: string; command: string; timeout: number };
+// Drop lines whose directive sits outside a string (control flow or a rendered
+// value); a directive inside a quoted string stays as literal text.
 const parse = async <T>(path: string) => Bun.TOML.parse(
-  (await Bun.file(new URL(path, import.meta.url)).text()).replace(/^\{\{.*$/gm, ""),
+  (await Bun.file(new URL(path, import.meta.url)).text()).replace(/^[^"\n]*\{\{.*$/gm, ""),
 ) as T;
 
 test("managed requirements keep the sole mode and run every managed hook", async () => {
