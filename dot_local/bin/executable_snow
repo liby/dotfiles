@@ -4,17 +4,23 @@
 # the Keychain, whose approvals bind to the code signature of Homebrew's ad hoc-signed Python and
 # lapse at every Python upgrade, prompting again in each concurrent process. Its Linux cache,
 # ~/.cache/snowflake/credential_cache_v1.json, is a mode 0600 file-locked JSON file instead.
+import atexit
 import json
 import os
-import shutil
+import signal
 import subprocess
 import sys
+import threading
+import urllib.request
 import webbrowser
 from importlib.metadata import entry_points
+
+import websocket
 
 # Connector 5 caches through its Rust core and has no token_cache module. Let this import fail at
 # that upgrade: catching it would silently fall back to the Keychain and its prompts.
 from snowflake.connector import token_cache
+from snowflake.connector.auth.webbrowser import AuthByWebBrowser
 
 # TokenCache.make is the only reader of these flags in token_cache, so this selects the Linux
 # file cache and nothing else. Caching stays on: connection.py forces it on macOS through its own
@@ -22,58 +28,101 @@ from snowflake.connector import token_cache
 token_cache.IS_MACOS = False
 token_cache.IS_LINUX = True
 
-# Python's default macOS opener brings the browser to the front. Resolve `open` through PATH so the
-# wrapper in ~/.local/bin applies.
-os.environ.setdefault("BROWSER", "open -g %s")
+# The sign-in page opens in a background tab of the agents' own browser, whose identity-provider
+# session completes the sign-in without the user and without taking the user's focus. The HTTP
+# /json/new endpoint would bring the browser to the front, so the tab is created over the DevTools
+# websocket. Its port is a loopback TCP port, which command sandboxes reach even where they block
+# launching an app.
+AGENT_BROWSER = "http://127.0.0.1:9333/json/version"
+# Command sandboxes set HTTP proxies, which cannot reach loopback.
+direct = urllib.request.build_opener(urllib.request.ProxyHandler({}))
+AGENT_BROWSER_ERRORS = (OSError, KeyError, ValueError, websocket.WebSocketException)
 
-# A command sandbox blocks the launch. Rex starts programs outside the caller's sandbox, so in a
-# Rex pane ask its server to run the same opener in a terminal no tab shows. The URL goes to rex
-# on stdin, not in its arguments. Take the BROWSER opener alone: after it fails,
-# webbrowser.open_new passes the URL to every other registered launcher.
-open_new = webbrowser.get().open_new
+
+def call_agent_browser(method, params):
+    with direct.open(AGENT_BROWSER, timeout=1) as response:
+        endpoint = json.load(response)["webSocketDebuggerUrl"]
+    # Chrome refuses a DevTools connection whose Origin it was not started to allow.
+    session = websocket.create_connection(endpoint, timeout=5, suppress_origin=True)
+    try:
+        session.send(json.dumps({"id": 1, "method": method, "params": params}))
+        return json.loads(session.recv())["result"]
+    finally:
+        session.close()
 
 
-def open_through_rex(url):
-    if not shutil.which("rex"):
+def call_agent_browser_quietly(method, params):
+    try:
+        call_agent_browser(method, params)
+    except AGENT_BROWSER_ERRORS:
+        pass
+
+
+pending_surfaces = []
+sign_in = AuthByWebBrowser.prepare
+
+
+# prepare opens the sign-in page and returns once the connector has its callback or has given up,
+# after which the tab waits for nobody, though a long query can keep snow running past 15 seconds.
+def sign_in_without_late_surfacing(*args, **kwargs):
+    try:
+        return sign_in(*args, **kwargs)
+    finally:
+        for surface in pending_surfaces:
+            surface.cancel()
+
+
+AuthByWebBrowser.prepare = sign_in_without_late_surfacing
+
+
+def agent_browser_answers():
+    try:
+        with direct.open(AGENT_BROWSER, timeout=1):
+            return True
+    except OSError:
         return False
-    # Rex terminals from 0.1.0-preview.23 on set only REX_BLOCK. whoami finds the pane's session
-    # from it and reports none outside a Rex terminal or for a block the server does not know.
-    whoami = subprocess.run(
-        ["rex", "--autostart=false", "whoami", "--json"], text=True, capture_output=True
-    )
-    session = whoami.returncode == 0 and json.loads(whoami.stdout).get("session_id")
-    if not session:
-        return False
-    block = {
-        "flavor": "com.superlogical.terminal.shell",
-        # Keep the terminal after the opener exits so that rex wait can read its exit status.
-        "options": {"command": ["open", "-g", url], "exit": {"on_completion": False}},
-    }
-    created = subprocess.run(
-        ["rex", "api", "call", "-s", session, "session.new_block", "-"],
-        input=json.dumps(block),
-        text=True,
-        capture_output=True,
-    )
-    if created.returncode != 0:
-        return False
-    terminal = ["-s", session, json.loads(created.stdout)["block_id"]]
-    opened = subprocess.run(["rex", "wait", *terminal, "--for", "30s"], capture_output=True)
-    subprocess.run(["rex", "block", "close", *terminal], capture_output=True)
-    return opened.returncode == 0
 
 
-# Without either opener and without SNOWFLAKE_AUTH_FORCE_SERVER, the connector asks for a pasted
+def open_in_agent_browser(url):
+    try:
+        target = call_agent_browser("Target.createTarget", {"url": url, "background": True})["targetId"]
+    except AGENT_BROWSER_ERRORS:
+        return False
+    # A silent sign-in completes within seconds. One still pending is waiting for the user, such as
+    # for a password or security key once the identity-provider session has ended, so bring its tab
+    # to the front.
+    surface = threading.Timer(15, call_agent_browser_quietly, ["Target.activateTarget", {"targetId": target}])
+    surface.daemon = True
+    surface.start()
+    pending_surfaces.append(surface)
+    # Each sign-in would otherwise leave its tab behind. By exit the connector has received its
+    # callback or given up.
+    atexit.register(call_agent_browser_quietly, "Target.closeTarget", {"targetId": target})
+    # A command timeout ends a waiting sign-in with SIGTERM, whose default action skips atexit.
+    signal.signal(signal.SIGTERM, lambda *_: sys.exit(128 + signal.SIGTERM))
+    return True
+
+
+def start_agent_browser():
+    try:
+        started = subprocess.run(["chrome-agent"], stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL)
+    except OSError:
+        return False
+    return started.returncode == 0
+
+
+# Without an opened page and without SNOWFLAKE_AUTH_FORCE_SERVER, the connector asks for a pasted
 # redirect URL and aborts on a non-interactive stdin. Agents read that prompt as a dead end, so
 # name the way out beside it. The connector looks open_new up on the module. Print to stdout as
 # the connector does: while connecting, the CLI shows stdout and discards stderr.
 def open_sign_in_page(url):
-    opened = open_new(url) or open_through_rex(url)
+    # Open at most once: a tab whose creation reply timed out may still have opened.
+    opened = (agent_browser_answers() or start_agent_browser()) and open_in_agent_browser(url)
     if not opened and os.environ.get("SNOWFLAKE_AUTH_FORCE_SERVER", "").lower() != "true":
         print(
-            "snow: the sign-in page could not be opened from this shell call. If a command sandbox "
-            "blocked the launch, rerun the query as a single bare `snow` command, with no pipe, "
-            "redirection, or other command beside it."
+            "snow: the sign-in page could not be opened in the agents' browser from this shell call. "
+            "If a command sandbox blocked starting that browser, rerun the query as a single bare "
+            "`snow` command, with no pipe, redirection, or other command beside it."
         )
     return opened
 

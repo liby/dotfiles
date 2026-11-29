@@ -147,6 +147,13 @@ url = "https://developers.openai.com/mcp"
 [mcp_servers.superlogical]
 url = "https://www.superlogical.com/rex/community-mcp"
 
+# Codex rejects the fragment's other keys, such as description.
+[mcp_servers.chrome-agent]
+{{ with index (includeTemplate "mcp/servers.json" . | fromJson) "chrome-agent" -}}
+command = {{ .command | quote }}
+args = {{ .args | toJson }}
+{{- end }}
+
 [mcp_servers.node_repl]
 # Keep Desktop's runtime-generated launch fields explicit to avoid apply/startup drift.
 command = "/Applications/ChatGPT.app/Contents/Resources/cua_node/bin/node_repl"

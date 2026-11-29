@@ -83,6 +83,8 @@ cask "codex"
 cask "font-inconsolata-lgc-nerd-font"
 # Web browser
 cask "google-chrome"
+# Web browser that agents drive, a separate app from the personal Chrome
+cask "google-chrome@beta"
 # Inngest CLI and development server
 cask "inngest/tap/inngest", trusted: true
 # Tool for multi-language users

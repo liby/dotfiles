@@ -3,10 +3,13 @@
       from the `--browser-model-strategy` flag, as in oracle skill runs. */ -}}
 {
   "browser": {
-    "approvalWaitMs": 1800000,
     "attachRunning": true,
     "modelStrategy": "current",
-    "noFocus": true
+    "noFocus": true,
+    "remoteChrome": {
+      "host": "127.0.0.1",
+      "port": 9333
+    }
   },
   "notify": {
     "enabled": false

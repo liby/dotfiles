@@ -5,15 +5,5 @@
   "copyOnSelect": false,
   "externalEditorContext": true,
   "leftArrowOpensAgents": false,
-  "mcpServers": {
-    "chrome-devtools": {
-      "type": "stdio",
-      "command": "npx",
-      "args": ["-y", "chrome-devtools-mcp@latest", "--autoConnect"]
-    },
-    "superlogical": {
-      "type": "http",
-      "url": "https://www.superlogical.com/rex/community-mcp"
-    }
-  }
+  "mcpServers": {{ includeTemplate "mcp/servers.json" . | trim }}
 }

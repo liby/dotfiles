@@ -1,0 +1,11 @@
+{{- /* chezmoi:modify-template */ -}}
+{{- $current := .chezmoi.stdin | default "{}" | fromJson -}}
+{{- $out := deepCopy $current -}}
+{{- range $name, $server := includeTemplate "mcp/servers.json" . | fromJson -}}
+  {{- $out = setValueAtPath (list "mcpServers" $name) $server $out -}}
+{{- end -}}
+{{- if deepEqual $current $out -}}
+  {{- .chezmoi.stdin -}}
+{{- else -}}
+  {{- $out | toPrettyJson -}}
+{{- end -}}

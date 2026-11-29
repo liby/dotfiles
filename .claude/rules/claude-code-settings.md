@@ -108,7 +108,7 @@ The classifier reads `autoMode` only from user, managed, and `--settings` flag s
 
 ## Integrations
 
-- Keep `CLAUDE_CODE_ENABLE_CFC=0` explicit: unset, the client falls back to `claudeInChromeDefaultEnabled` in `~/.claude.json`. It does not govern the `chrome-devtools` MCP tools.
+- Keep `CLAUDE_CODE_ENABLE_CFC=0` explicit: unset, the client falls back to `claudeInChromeDefaultEnabled` in `~/.claude.json`. It does not govern the `chrome-agent` and `chrome-user` MCP tools.
 - `CLAUDE_CODE_DISABLE_CRON=1` removes `/loop` and the Cron tools, but `ScheduleWakeup` still registers, hence its deny. Remove the deny only after a fresh and a resumed session with the flag both expose no way to create, keep, or run a scheduled wakeup.
 - `disableBundledSkills=true` keeps the repository-managed skill registry authoritative. Keep `disableWorkflows` unset because `ultracode` depends on dynamic workflows.
 - `preallow@entwining-mods` is the user's own plugin; its README says what it reads. Keep `pluginConfigs` undeclared so its per-machine `model` and `effort` survive applies.

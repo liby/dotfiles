@@ -1,0 +1,16 @@
+{
+  "chrome-agent": {
+    "command": "chrome-agent",
+    "args": ["npx", "-y", "chrome-devtools-mcp@latest", "--browserUrl", "http://127.0.0.1:9333", "--backgroundNewPages"],
+    "description": "Default browser: the agents' own Chrome, signed in to ChatGPT and the work services agents use, such as error, log, and workflow monitoring. On a sign-in page, continue only when the page names the account, such as a remembered work account; otherwise ask the user which account and method to use, and leave passwords and MFA to the user"
+  },
+  "chrome-user": {
+    "command": "npx",
+    "args": ["-y", "chrome-devtools-mcp@latest", "--autoConnect", "--backgroundNewPages"],
+    "description": "The user's own Chrome, with their personal sign-ins and open tabs; each connection waits for the user to click Allow, so use it only when a task needs them"
+  },
+  "superlogical": {
+    "type": "http",
+    "url": "https://www.superlogical.com/rex/community-mcp"
+  }
+}

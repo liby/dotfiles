@@ -48,6 +48,8 @@ After setup, run `gh auth login`: Git uses that sign-in over HTTPS to push to Gi
 
 If you use [Rex](https://www.superlogical.com/rex), install and open it manually, then run `setup-rex` once from an ordinary Rex pane. Rex settings that `chezmoi apply` writes take effect after you reopen the app.
 
+In Google Chrome Beta, the [agent browser](CONCEPTS.md#agent-browser) that the first Claude Code or Pi session starts (or `chrome-agent` from a terminal), sign in to ChatGPT, your organization's identity provider, and the work services agents use; `snow` signs in again through that identity-provider session. Keep other personal accounts out of this browser: if you sign in to ChatGPT through Google, sign out of Google afterwards, which leaves ChatGPT signed in.
+
 ## Common operations
 
 Use [chezmoi's daily workflow](https://www.chezmoi.io/user-guide/daily-operations/) to edit and apply managed files. When troubleshooting this repository's bootstrap, run `chezmoi apply -v` to stream each script step's full output.

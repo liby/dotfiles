@@ -29,6 +29,8 @@ POLICY = {
     "com.apple.mobilephone": {"allow": False},
     "com.apple.tips": {"allow": False},
     "com.google.Chrome": SILENT_BANNERS,
+    "com.google.Chrome.beta": {"allow": False},
+    "com.google.Chrome.beta.framework.AlertNotificationService": {"allow": False},
     "com.google.Chrome.framework.AlertNotificationService": SILENT_BANNERS,
     "com.google.chrome.for.testing": {"allow": False},
     "com.google.chrome.for.testing.framework.AlertNotificationService": {"allow": False},

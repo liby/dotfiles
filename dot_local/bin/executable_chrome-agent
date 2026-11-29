@@ -1,0 +1,75 @@
+#!/bin/zsh
+# Usage: chrome-agent [command [args...]]
+# Starts the agents' own browser unless it already answers on its debugging port, then runs the command.
+set -euo pipefail
+
+# The usual DevTools port, 9222, is where the personal Chrome answers when its remote debugging is on.
+port=9333
+
+answers() {
+  curl --silent --fail --max-time 1 --output /dev/null "http://127.0.0.1:$port/json/version"
+}
+
+if ! answers; then
+  profile="$HOME/Library/Application Support/chrome-agent"
+  mkdir -p "$profile"
+  # Agent sessions that open together each run this, and concurrent starts race on the preferences file and on open.
+  zmodload zsh/system
+  touch "$profile/chrome-agent.lock"
+  if ! zsystem flock -t 30 "$profile/chrome-agent.lock"; then
+    print -u2 "chrome-agent: could not take the start lock."
+    exit 1
+  fi
+  if ! answers; then
+    # With "Reopen windows when logging back in", macOS relaunches Chrome Beta at login without arguments, on its default
+    # data directory, which agents never use, so that instance quits. Chrome's SingletonLock symlink in a data directory
+    # ends with the pid of the browser using it.
+    restored=$(readlink "$HOME/Library/Application Support/Google/Chrome Beta/SingletonLock" 2>/dev/null) || restored=
+    for pid in $(pgrep -u "$UID" -x 'Google Chrome Beta'); do
+      if [[ $pid != "${restored##*-}" ]]; then
+        print -u2 "chrome-agent: Google Chrome Beta (pid $pid) runs without answering on 127.0.0.1:$port; quit it and run chrome-agent again."
+        exit 1
+      fi
+      # Chrome handles SIGTERM as a session end and saves its state.
+      kill -TERM "$pid"
+    done
+    # Any local process that reaches the port can autofill a saved password into a page and read it back, so this
+    # profile offers to save none.
+    prefs="$profile/Default/Preferences"
+    mkdir -p "${prefs:h}"
+    if [[ -s $prefs ]]; then
+      jq '.credentials_enable_service = false' "$prefs" >"$prefs.new" && mv "$prefs.new" "$prefs"
+    else
+      print '{"credentials_enable_service": false}' >"$prefs"
+    fi
+    # open hands the browser to launchd, so it outlives the MCP server that started it: Pi kills a stopped server's whole process group.
+    # -n keeps open from handing the request to a Chrome Beta still running, such as the one quitting, which would raise its window.
+    # Chrome ignores --remote-debugging-port on its default data directory, hence the separate one.
+    # Chrome brings itself to the front when it opens its first window, even under open -g, so it starts without one.
+    open -n -g -a 'Google Chrome Beta' --args \
+      --user-data-dir="$profile" \
+      --remote-debugging-port="$port" \
+      --no-first-run --no-default-browser-check --no-startup-window
+    for _ in {1..50}; do
+      answers && break
+      sleep 0.2
+    done
+    if answers; then
+      # A browser with no page reads to agents as a broken connection, so open a window that stays in the background.
+      node --input-type=module -e '
+        const version = await (await fetch(`http://127.0.0.1:${process.argv[1]}/json/version`)).json();
+        const session = new WebSocket(version.webSocketDebuggerUrl);
+        session.onopen = () => session.send(JSON.stringify({id: 1, method: "Target.createTarget",
+          params: {url: "about:blank", newWindow: true, background: true}}));
+        session.onmessage = () => session.close();
+        session.onerror = () => process.exit(1);
+      ' "$port" || print -u2 "chrome-agent: could not open a background window."
+    else
+      print -u2 "chrome-agent: nothing answers on 127.0.0.1:$port; quit Google Chrome Beta and run chrome-agent again."
+      exit 1
+    fi
+  fi
+fi
+
+(( $# )) && exec "$@"
+answers
