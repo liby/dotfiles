@@ -82,6 +82,20 @@ local function running(block_id)
   return foreground and (foreground.script or foreground.argv0 or foreground.name):match("[^/]+$") or "a program of unknown status"
 end
 
+-- Rex's own close asks before ending a program that reports `working` or
+-- `blocked` (Program Status Protocol), so such a pane needs no alert. For `done`
+-- and `error` it asks only while the user has not seen the result, which the
+-- server cannot report, so those records leave the pane to the foreground
+-- process check. Remove this if Rex's own confirmation can be turned off,
+-- since `working` and `blocked` panes would then close unasked.
+local function rex_asks(block_id)
+  local status = rex.block.call("com.superlogical.terminal", "program_status", { block_id = block_id })
+  for _, record in ipairs(status and status.records or {}) do
+    if record.state == "working" or record.state == "blocked" then return true end
+  end
+  return false
+end
+
 local function warning(programs, target)
   local last = #programs
   local sentence
@@ -96,13 +110,25 @@ local function warning(programs, target)
   return (sentence:gsub("^a program", "A program"))
 end
 
--- The server keeps handling keys and other actions while an action waits for a
--- command (`rex.exec` in Rex's Lua reference), so waiting for the alert here
--- leaves the app usable and lets a close key end it. Focus can move meanwhile,
--- so the action closes its target by ID, and it closes the target itself rather
--- than through the alert, because only the client that requested a close can
--- undo it.
-local function confirm(kind, programs, method, params)
+-- The session's active window and the block focused in it.
+local function focus(session_id)
+  local view = assert(rex.call("session.view", { session_id = session_id }))
+  for _, window in ipairs(view.windows) do
+    if window.window_id == view.active_window_id then return window.window_id, window.focused_block_id end
+  end
+end
+
+-- While an action waits for a command, the server keeps handling keys and
+-- other actions (`rex.exec` in Rex's Lua reference), so a close key can end
+-- the alert. Only the client that requested a close can undo it, so the close
+-- comes from the app's client, never from the alert's process. After an alert,
+-- the app makes the close itself: Rex runs a connection's focus changes in
+-- arrival order (`client.action`), so the focus requests the app sends on
+-- becoming active again run after this action, and a close made here would
+-- come first and make them fail as "The tab could not be activated".
+-- Focus can move while the alert is open, so when the target has lost it, the
+-- action closes the target by ID instead.
+local function confirm(kind, programs, method, params, app_action, targeted)
   if #programs > 0 then
     local dialog = assert(rex.exec.start({
       "osascript", "-l", "JavaScript", "-e", alert, kind, warning(programs, kind:lower()),
@@ -110,6 +136,10 @@ local function confirm(kind, programs, method, params)
     pending = dialog
     local result = assert(dialog:wait())
     if pending ~= dialog or not result.ok or result.stdout:match("^%s*(.-)%s*$") ~= "close" then return end
+    if targeted() then
+      rex.client.queue(app_action)
+      return
+    end
   end
   assert(rex.call(method, params))
 end
@@ -119,12 +149,13 @@ rex.action{
   title = "Close Pane with Confirmation",
   run = function(ctx)
     if pending and pending:running() then pending:kill() end
-    if not ctx.block_id then
+    if not ctx.block_id or rex_asks(ctx.block_id) then
       rex.client.queue("client.close")
       return
     end
     confirm("Pane", { running(ctx.block_id) },
-      "block.close", { session_id = ctx.session_id, block_id = ctx.block_id, undoable = true })
+      "block.close", { session_id = ctx.session_id, block_id = ctx.block_id, undoable = true },
+      "client.close", function() return select(2, focus(ctx.session_id)) == ctx.block_id end)
   end,
 }
 
@@ -138,13 +169,27 @@ rex.action{
       return
     end
     local window_id = assert(rex.call("session.describe_block", { session_id = ctx.session_id, block_id = ctx.block_id })).block.window_id
-    local programs = {}
+    local programs, reporting = {}, {}
     for _, block in ipairs(assert(rex.call("session.list_blocks", { session_id = ctx.session_id })).blocks) do
       if block.window_id == window_id then
-        programs[#programs + 1] = running(block.block_id)
+        if rex_asks(block.block_id) then
+          reporting[#reporting + 1] = block.block_id
+        else
+          programs[#programs + 1] = running(block.block_id)
+        end
       end
     end
+    if #reporting > 0 and #programs == 0 then
+      rex.client.queue("client.tab.close")
+      return
+    end
+    -- The alert also covers the programs Rex would ask about, because when focus
+    -- moves during it the tab closes by ID, which skips Rex's own confirmation.
+    for _, block_id in ipairs(reporting) do
+      programs[#programs + 1] = running(block_id)
+    end
     confirm("Tab", programs,
-      "session.close_window", { session_id = ctx.session_id, window_id = window_id, undoable = true })
+      "session.close_window", { session_id = ctx.session_id, window_id = window_id, undoable = true },
+      "client.tab.close", function() return focus(ctx.session_id) == window_id end)
   end,
 }
