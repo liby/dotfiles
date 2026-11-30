@@ -89,4 +89,6 @@ Use [chezmoi's bucket-wide reset](https://www.chezmoi.io/user-guide/use-scripts-
 
 When updating an existing Mac or merging upstream into a fork, review commits since the version last applied on that machine for retired paths and fields. Check their current contents before removing them, keeping any local changes you still need. Applying the new source [does not clean up all retired configuration](CONCEPTS.md#configuration-ownership), even when `chezmoi status` is empty.
 
+Also look in those commits for one-time steps added to [Set up a new Mac](#set-up-a-new-mac), such as a sign-in or a setup command, and do them on this machine: applying the source does not perform them.
+
 If `.chezmoi.toml.tmpl` changed, run [`chezmoi init`](https://www.chezmoi.io/reference/commands/init/) before applying to regenerate this machine's configuration.
