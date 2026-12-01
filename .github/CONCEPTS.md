@@ -122,6 +122,8 @@ The [Pi extensions package](https://github.com/Entwining/pi-extensions) owns the
 
 The command sandbox runs the `bash` tool and `!` commands under the [sandbox policy](../private_dot_pi/private_agent/extensions/sandbox.json.tmpl) and blocks them while that file is missing. Work the policy keeps out, such as applying chezmoi, Homebrew, or launchd services, runs once you approve that command in Pi; `!` commands have no approval and need a session started with `--no-sandbox`. Pi started from another agent's sandboxed shell blocks commands because Seatbelt does not nest.
 
+`shellCommandPrefix` exports `GIT_EDITOR=true` for the `bash` tool and `!` commands, as Claude Code does for its own shell. Those commands have no terminal and no default timeout, so a Git command that opens an editor, such as `git tag` under `tag.gpgsign` without `-m`, would otherwise wait until someone ends it; with the prefix it fails at once or keeps Git's default message.
+
 Pi's `npmCommand` exempts the whole `@earendil-works/*` scope from npm's [release-age window](https://docs.npmjs.com/cli/v11/using-npm/config/#min-release-age-exclude), because Pi pins sibling packages from the same release and they must update together; third-party packages keep the window. The extensions package checks its development pins with the same window and exemption, because Git package installation resolves them too.
 
 Credentials, sessions, installed packages, and recorded trust decisions under `~/.pi/agent` stay runtime-owned, so never adopt the directory wholesale. Both managed source directories stay `private_` to keep mode `0700`.

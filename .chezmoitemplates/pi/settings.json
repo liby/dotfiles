@@ -16,6 +16,7 @@
     "rc-gateway/deepseek/deepseek-v4.1-flash-1017": "max"
   },
   "shellPath": "/opt/homebrew/bin/bash",
+  "shellCommandPrefix": "export GIT_EDITOR=true",
   "npmCommand": [
     "npm",
     "--min-release-age-exclude=@earendil-works/*"
