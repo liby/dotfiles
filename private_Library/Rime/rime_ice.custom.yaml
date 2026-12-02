@@ -1,7 +1,9 @@
 patch:
+  # The trace runs first so that it can name the key behind an edit a later processor makes.
+  engine/processors/@before 0: lua_processor@*typing_trace*processor
   # The spacer runs before the Caps Lock processor so its space is committed before the letter.
-  engine/processors/@before 0: lua_processor@*han_alnum_spacer*processor
-  engine/processors/@before 1: lua_processor@*caps_lock_passthrough
+  engine/processors/@before 1: lua_processor@*han_alnum_spacer*processor
+  engine/processors/@before 2: lua_processor@*caps_lock_passthrough
   # Try the pinyin swap only after English guesses. Space the resulting candidates last.
   engine/filters/+:
     - lua_filter@*cn_en_spacer
@@ -32,6 +34,9 @@ patch:
     - derive/([qypjlxbnm])in$/$1ni/
     - derive/([qrtysdghjklzxc])un$/$1nu/
     - derive/([qtpdjlxbnm])ian$/$1ain/
+    # rime-ice derives ioa and oia for iao but not aio (bijaio → 比较).
+    # An ai syllable followed by 哦 then needs the separator (lai'o).
+    - derive/([qtpdjlxbnm])iao$/$1aio/
     # Typo fix for an i typed before its initial (ixang → xiang). Syllables ending in that i (bi, di,
     # li, ...) are left out so English such as index and intel survives; in and it still lose page
     # one to completions of these spellings.

@@ -9,6 +9,7 @@ set -euo pipefail
 # han_alnum_spacer.lua hash: {{ include "private_Library/Rime/lua/han_alnum_spacer.lua" | sha256sum }}
 # english_guess_filter.lua hash: {{ include "private_Library/Rime/lua/english_guess_filter.lua" | sha256sum }}
 # swapped_initial_filter.lua hash: {{ include "private_Library/Rime/lua/swapped_initial_filter.lua" | sha256sum }}
+# typing_trace.lua hash: {{ include "private_Library/Rime/lua/typing_trace.lua" | sha256sum }}
 
 # Squirrel caches Lua across reloads. On the next input, macOS starts it fresh and it redeploys changed configuration.
 pkill -u "$UID" -x Squirrel || [[ $? == 1 ]]

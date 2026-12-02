@@ -91,9 +91,16 @@ function processor.func(key, env)
     return kNoop
   end
 
+  local code = key.keycode
+  -- librime records a passed-through key only when it carries no modifier, so a space typed with
+  -- Shift or Caps Lock still held would leave the history ending in the text before it.
+  if code == 0x20 and key.modifier ~= 0 then
+    history:push("thru", " ")
+    return kNoop
+  end
+
   -- Digits, and letters typed with Caps Lock on, reach the app without a candidate for the filter
   -- to space.
-  local code = key.keycode
   if (key:caps() or (code >= 0x30 and code <= 0x39)) and needs_space(previous, code) then
     env.engine:commit_text(" ")
   end
