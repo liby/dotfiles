@@ -1,7 +1,7 @@
 ---
 name: commit
-description: Create or amend local Git commits from the relevant changes. Use for every commit operation, regardless of how the request arrived, which repository it targets, or what tooling wraps git. Stage only in-scope files and write repository-matching messages. Not for message drafts or branch creation.
-argument-hint: "[additional context]"
+description: Create or amend local Git commits from the relevant changes, and create a new branch for a task using the repository's naming convention. Use for every commit operation, regardless of how the request arrived, which repository it targets, or what tooling wraps git, and when the user asks to create a branch or a requested task such as opening an MR or PR needs one as a step. Stage only in-scope files and write repository-matching messages. Not for message drafts or switching to an existing branch.
+argument-hint: "[ticket-number] [additional context]"
 allowed-tools:
   - Bash(git:*)
   - Bash(rg:*)
@@ -15,6 +15,7 @@ allowed-tools:
 - Honor explicit scope, grouping, staged-only choices, and amend or fixup targets without asking again. A fixup does not authorize a later rebase or autosquash.
 - Resolve the delivery repository, checkout, and branch or detached HEAD from the request and source ownership, not from the cwd: linked worktrees share a repository but not a delivery state. Use plain `git` when the call already runs inside that checkout, and `git -C <checkout>` only when it does not.
 - Pass each path as its own quoted `':(top,literal)<path>'` argument, so it resolves from the checkout root and glob characters such as `[id]` stay literal; `--` does not stop pathspec matching. Do not set literal pathspecs process-wide, which also changes Git calls inside hooks.
+- When the user asks to create a branch, or the requested workflow needs a new one, such as opening an MR or PR while the checkout is on its target branch, read [Create a branch](references/new-branch.md) before choosing the branch name or base and create it before deciding the unit. A request only for a branch ends with the branch report and no commit; when creating the branch stops or fails, commit none of the work that depended on it.
 - Never stage or commit secret plaintext or content that may be secret and is unresolved, including content an earlier step already staged: if a staged-only commit would include it, stop and leave the index as it is. Keep established ciphertext bodies out of every diff.
 
 ## Decide the unit
@@ -80,6 +81,7 @@ After success, verify the new commit's parent, tree, and message in the recorded
 
 ## Report
 
+- Branch: the result the branch workflow reports, when this request created or tried to create one.
 - Commit: the delivery checkout and branch or detached HEAD, with the short hash and subject of each created or amended commit, or `none` with the blocking reason.
 - Included beyond initial staging: paths or hunks added beyond the original index, or `none`.
 - Leftover: preserved staged content and remaining modified or untracked paths with their relation to the task, counts only for protected or unresolved material, and any unresolved failure or verification gap. A requested delivery stays incomplete while any of its commits is missing.

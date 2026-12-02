@@ -1,13 +1,6 @@
----
-name: new-branch
-description: Create a new Git branch for a task using the repository's naming convention. Use when the user asks to create a branch, or a requested task such as opening an MR or PR needs one as a step. Not for switching to an existing branch.
-argument-hint: "[ticket-number] [additional context]"
-allowed-tools:
-  - Bash(git:*)
-  - Read
----
+# Create a branch
 
-## Naming Rules
+## Naming rules
 
 - Use an explicit user-provided branch name when it is valid and unambiguous.
 - If local instructions, the user, or the active agent runtime explicitly require one fixed prefix, use that prefix.
@@ -35,6 +28,6 @@ allowed-tools:
 7. Create the branch with `git switch --no-track -c <branch-name> [<base-ref>]`, passing `<base-ref>` only when the user or repository instructions require one.
 8. Verify `git branch --show-current` exactly equals `<branch-name>`.
 
-## Output
+## Report
 
-Return the new branch name, the base ref and its short commit when a base was used, and the validation result. If creation failed, return the failing command and stderr summary.
+Report the new branch name, the base ref and its short commit when a base was used, and the validation result. If creation failed, report the failing command and stderr summary.
