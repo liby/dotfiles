@@ -40,6 +40,7 @@ mkdir "$fetch"
 cat > "$fetch/curl" <<EOF
 #!/bin/sh
 printf '%s\n' "\$@" > "$fixture/argv"
+printf 'x\n' >> "$fixture/requests"
 cat > "$fixture/headers"
 while [ \$# -gt 0 ]; do
   [ "\$1" = -o ] && printf '%s' "\$FETCH_BODY" > "\$2"
@@ -68,6 +69,10 @@ fetch_tick '{"error":{"type":"rate_limit_error"}}'
 [ ! -e "$cache/usage.json" ]
 [ "$(cat "$cache/usage.retry")" = 200 ]
 jq -e '.error' "$cache/usage-last-error.json" >/dev/null
+# and the next tick waits out the backoff
+rm -f "$fixture/requests"
+fetch_tick '{"limits":[]}'
+[ ! -e "$fixture/requests" ]
 printf 'statusline fetch: passed\n'
 
 # Rate-limit sharing: ticks find no OAuth token, so usage.json holds whatever
@@ -88,12 +93,13 @@ snapshot() { # session_percent session_resets_at_iso [age in seconds, default 1h
   snapshot_limits "[{\"kind\":\"session\",\"percent\":$1,\"resets_at\":\"$2+00:00\"}]" "${3:-3600}"
 }
 # The script keys its record on its parent, the Claude Code process: ticks
-# run straight from this shell share one process, and each ( tick ) is a new one
+# run straight from this shell share one process, and each ( tick ) is a new one.
+# With $token set, a fetch reaches the recording curl and gets $fetched.
 tick() { # rate_limits JSON or empty, [session id]; writes the rate rows that rows prints
   local limits=${1:-null}
   printf '{%s,"cwd":"%s","session_id":"%s","version":"test","rate_limits":%s}' "$cc_fields" "$fixture" "${2:-s}" "$limits" |
-    env -u CLAUDE_CODE_OAUTH_TOKEN -u CLAUDE_CODE_USE_VERTEX HOME="$home" XDG_CACHE_HOME="$home/.cache" TEST_NOW="${at:-}" TEST_PROCESS_AGE="${age:-}" \
-      PATH="$stubs:/usr/bin:$PATH" COLUMNS=120 /bin/bash "$SOURCE" |
+    env -u CLAUDE_CODE_USE_VERTEX HOME="$home" XDG_CACHE_HOME="$home/.cache" TEST_NOW="${at:-}" TEST_PROCESS_AGE="${age:-}" \
+      CLAUDE_CODE_OAUTH_TOKEN="${token:-}" FETCH_BODY="${fetched:-}" PATH="$fetch:$stubs:/usr/bin:$PATH" COLUMNS=120 /bin/bash "$SOURCE" |
     sed $'s/\033\\[[0-9;]*m//g' | grep -E '^(5h|7d|Fable) ' > "$fixture/rows" || true
 }
 rows() { cat "$fixture/rows"; }
@@ -158,7 +164,7 @@ tick "$(five 1 "$reset")"
 expect 'reset lowers usage within the window' "$(rows)" '^5h .* 1% ∙'
 [ "$(shared_five)" = 1 ]
 ( tick )
-expect 'another session follows the reset' "$(rows)" '^5h .* 1% ∙ .*≈'
+expect 'another session follows the reset' "$(rows)" '^5h .* 1% ∙ .*≈$'
 
 # After a reset the endpoint can report no open window at all
 reset_state
@@ -170,12 +176,12 @@ expect 'a later snapshot without a window clears the old one' "$(rows)" '^5h .* 
 # A snapshot can outlive the refetch interval, as when refetch backs off after a
 # 401, and must not carry the same marker as a neighbour's fresh value
 reset_state
-snapshot_limits '[{"kind":"session","percent":0,"resets_at":null}]' $(( 7 * 3600 ))
+snapshot_limits '[{"kind":"session","percent":0,"resets_at":null}]' $(( 50 * 3600 ))
 printf '401' > "$cache/usage.retry"
 printf '{"seven_day":{"used_percentage":30,"resets_at":%s,"observed_at":%s}}\n' "$week" $(( now - 9000 )) > "$cache/rate-limits.json"
 ( tick )
-expect 'a value past the 3h refetch interval is marked stale' "$(rows)" '^5h .* 0% ∙ +-- +≋$'
-expect 'a younger one keeps the shared marker' "$(rows)" '^7d .*30% ∙ .*≈$'
+expect 'a value past the 3h refetch interval is marked stale' "$(rows)" '^5h .* 0% ∙ +-- +≋ 2d$'
+expect 'a younger one keeps the shared marker' "$(rows)" '^7d .*30% ∙ .*≈ 2h$'
 
 # A snapshot fetched after the process's last change wins
 reset_state; snapshot 0.0 "$reset_iso"
@@ -253,9 +259,74 @@ expect 'no snapshot keeps the stdin window' "$(rows)" '^5h .*20% ∙'
 reset_state
 snapshot_limits "$(printf '[{"kind":"weekly_all","percent":45,"resets_at":"%s+00:00"},{"kind":"weekly_scoped","percent":37,"resets_at":"%s+00:00","scope":{"model":{"id":null,"display_name":"Fable"},"surface":null}}]' "$week_iso" "$week_iso")" 60
 tick "$(seven 45)"
-expect 'scoped row' "$(rows)" '^Fable .*37% ∙ +[0-9-]+ [0-9:]+ ≈$'
+expect 'scoped row' "$(rows)" '^Fable .*37% ∙ +[0-9-]+ [0-9:]+ ≈ 1m$'
 expect 'stdin rows sort first' "$(rows | head -1)" '^7d '
 [ "$(awk '{ print index($0, "∙") }' "$fixture/rows" | sort -u | wc -l)" -eq 1 ]
+
+# Early refetch: 7d has risen past a snapshot that carries a scoped row
+scoped_limits() { # weekly_all_percent fable_percent
+  printf '[{"kind":"weekly_all","percent":%s,"resets_at":"%s+00:00"},{"kind":"weekly_scoped","percent":%s,"resets_at":"%s+00:00","scope":{"model":{"id":null,"display_name":"Fable"},"surface":null}}]' "$1" "$week_iso" "$2" "$week_iso"
+}
+fetched="{\"limits\":$(scoped_limits 71 56)}"
+early_case() { # weekly_all_percent [snapshot age, default 2h] [limits JSON]
+  reset_state; rm -f "$fixture/requests"
+  snapshot_limits "${3:-$(scoped_limits "$1" 22)}" "${2:-7200}"
+}
+
+early_case 66
+token=SYNTHETIC_AUDIT_SENTINEL tick "$(seven 71)"
+[ "$(wc -l < "$fixture/requests")" -eq 1 ]
+expect 'an early refetch shows the new scoped value' "$(rows)" '^Fable .*56% ∙ .*≈$'
+early_case 67
+token=SYNTHETIC_AUDIT_SENTINEL tick "$(seven 71)"
+[ ! -e "$fixture/requests" ]
+expect 'a smaller rise keeps the snapshot' "$(rows)" '^Fable .*22% ∙ .*≈ 2h$'
+early_case 49 1700
+token=SYNTHETIC_AUDIT_SENTINEL tick "$(seven 71)"
+[ ! -e "$fixture/requests" ]
+early_case 49 7200 '[{"kind":"weekly_all","percent":49,"resets_at":null}]'
+token=SYNTHETIC_AUDIT_SENTINEL tick "$(seven 71)"
+[ ! -e "$fixture/requests" ]
+# A failed fetch backs off a full TTL while a snapshot exists, a credential
+# failure only 5 minutes
+early_case 49
+printf '429' > "$cache/usage.retry"
+touch -t "$(date -r $(( now - 600 )) +%Y%m%d%H%M.%S)" "$cache/usage.retry"
+token=SYNTHETIC_AUDIT_SENTINEL tick "$(seven 71)"
+[ ! -e "$fixture/requests" ]
+early_case 49
+printf 'token' > "$cache/usage.retry"
+touch -t "$(date -r $(( now - 600 )) +%Y%m%d%H%M.%S)" "$cache/usage.retry"
+token=SYNTHETIC_AUDIT_SENTINEL tick "$(seven 71)"
+[ "$(wc -l < "$fixture/requests")" -eq 1 ]
+# Another session's 7d triggers it too
+early_case 49
+printf '{"seven_day":{"used_percentage":71,"resets_at":%s,"observed_at":%s}}\n' "$week" $(( now - 60 )) > "$cache/rate-limits.json"
+token=SYNTHETIC_AUDIT_SENTINEL tick
+[ "$(wc -l < "$fixture/requests")" -eq 1 ]
+# Another session fetches while this one waits for the lock
+early_case 49
+cat > "$stubs/mkdir" <<EOF
+#!/bin/sh
+printf '%s' '$fetched' > "$cache/usage.json"
+exec /bin/mkdir "\$@"
+EOF
+chmod +x "$stubs/mkdir"
+token=SYNTHETIC_AUDIT_SENTINEL tick "$(seven 71)"
+rm "$stubs/mkdir"
+[ ! -e "$fixture/requests" ]
+expect "another session's refetch shows on this tick" "$(rows)" '^Fable .*56% ∙ .*≈$'
+# or fails, which starts the backoff
+early_case 49
+cat > "$stubs/mkdir" <<EOF
+#!/bin/sh
+printf '429' > "$cache/usage.retry"
+exec /bin/mkdir "\$@"
+EOF
+chmod +x "$stubs/mkdir"
+token=SYNTHETIC_AUDIT_SENTINEL tick "$(seven 71)"
+rm "$stubs/mkdir"
+[ ! -e "$fixture/requests" ]
 
 printf 'statusline rate-limit sharing: passed\n'
 
