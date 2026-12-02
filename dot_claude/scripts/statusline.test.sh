@@ -15,6 +15,10 @@ home="$fixture/home"
 cache="$home/.cache/claude-statusline"
 stubs="$fixture/stubs"
 mkdir -p "$cache" "$stubs"
+# Fields Claude Code always sends, for sections that do not test them; it also
+# passes the compact window from the settings env
+export CLAUDE_CODE_AUTO_COMPACT_WINDOW=350000
+cc_fields='"model":{"id":"claude-opus-5-5[1m]","display_name":"M"},"context_window":{"context_window_size":1000000,"current_usage":null}'
 printf '#!/bin/sh\nexit 7\n' > "$stubs/curl"
 printf '#!/bin/sh\nexit 44\n' > "$stubs/security"
 cat > "$stubs/date" <<'EOF'
@@ -45,7 +49,7 @@ printf 200
 EOF
 chmod +x "$fetch/curl"
 fetch_tick() { # response body
-  printf '{"cwd":"%s","session_id":"s","version":"test"}' "$fixture" |
+  printf '{%s,"cwd":"%s","session_id":"s","version":"test"}' "$cc_fields" "$fixture" |
     env -u CLAUDE_CODE_USE_VERTEX HOME="$home" XDG_CACHE_HOME="$home/.cache" CLAUDE_CODE_OAUTH_TOKEN=SYNTHETIC_AUDIT_SENTINEL FETCH_BODY="$1" \
       PATH="$fetch:$stubs:/usr/bin:$PATH" /bin/bash "$SOURCE" > /dev/null
 }
@@ -87,7 +91,7 @@ snapshot() { # session_percent session_resets_at_iso [age in seconds, default 1h
 # run straight from this shell share one process, and each ( tick ) is a new one
 tick() { # rate_limits JSON or empty, [session id]; writes the rate rows that rows prints
   local limits=${1:-null}
-  printf '{"cwd":"%s","session_id":"%s","version":"test","rate_limits":%s}' "$fixture" "${2:-s}" "$limits" |
+  printf '{%s,"cwd":"%s","session_id":"%s","version":"test","rate_limits":%s}' "$cc_fields" "$fixture" "${2:-s}" "$limits" |
     env -u CLAUDE_CODE_OAUTH_TOKEN -u CLAUDE_CODE_USE_VERTEX HOME="$home" XDG_CACHE_HOME="$home/.cache" TEST_NOW="${at:-}" TEST_PROCESS_AGE="${age:-}" \
       PATH="$stubs:/usr/bin:$PATH" COLUMNS=120 /bin/bash "$SOURCE" |
     sed $'s/\033\\[[0-9;]*m//g' | grep -E '^(5h|7d|Fable) ' > "$fixture/rows" || true
@@ -260,64 +264,39 @@ printf 'statusline rate-limit sharing: passed\n'
 reset_state; rm -f "$fixture/argv"
 weekly="[{\"kind\":\"weekly_all\",\"percent\":45,\"resets_at\":\"$week_iso+00:00\"}]"
 snapshot_limits "$weekly" 14400
-gateway_out=$(printf '{"cwd":"%s","session_id":"s","version":"test","cost":{"total_cost_usd":1.2367}}' "$fixture" |
+gateway_out=$(printf '{%s,"cwd":"%s","session_id":"s","version":"test","cost":{"total_cost_usd":1.2367}}' "$cc_fields" "$fixture" |
   env HOME="$home" XDG_CACHE_HOME="$home/.cache" CLAUDE_CODE_OAUTH_TOKEN=SYNTHETIC_AUDIT_SENTINEL \
     CLAUDE_CODE_USE_VERTEX=1 LC_ALL=de_DE.UTF-8 FETCH_BODY="{\"limits\":$weekly}" PATH="$fetch:$stubs:/usr/bin:$PATH" COLUMNS=120 /bin/bash "$SOURCE" |
   sed $'s/\033\\[[0-9;]*m//g')
 [ "$(wc -l <<< "$gateway_out")" -eq 2 ]
 expect 'gateway session cost' "$(tail -1 <<< "$gateway_out")" '^s ∙ \$1\.237$'
-gateway_free=$(printf '{"cwd":"%s","session_id":"s","version":"test","cost":{"total_cost_usd":0}}' "$fixture" |
+gateway_free=$(printf '{%s,"cwd":"%s","session_id":"s","version":"test","cost":{"total_cost_usd":0}}' "$cc_fields" "$fixture" |
   env HOME="$home" XDG_CACHE_HOME="$home/.cache" CLAUDE_CODE_USE_VERTEX=1 PATH="$stubs:/usr/bin:$PATH" /bin/bash "$SOURCE" |
   sed $'s/\033\\[[0-9;]*m//g')
 expect 'gateway zero cost hidden' "$(tail -1 <<< "$gateway_free")" '^s$'
+gateway_unparsed=$(printf '{%s,"cwd":"%s","session_id":"s","version":"test","cost":{"total_cost_usd":1.2367}}' "$cc_fields" "$fixture" |
+  env HOME="$home" XDG_CACHE_HOME="$home/.cache" CLAUDE_CODE_OAUTH_TOKEN=SYNTHETIC_AUDIT_SENTINEL CLAUDE_CODE_USE_VERTEX=1 \
+    CLAUDE_CODE_AUTO_COMPACT_WINDOW=350k FETCH_BODY="{\"limits\":$weekly}" PATH="$fetch:$stubs:/usr/bin:$PATH" COLUMNS=120 /bin/bash "$SOURCE" |
+  sed $'s/\033\\[[0-9;]*m//g')
+expect 'an unparsed window keeps a gateway session off the subscription' "$(tail -1 <<< "$gateway_unparsed")" '^s ∙ \$1\.237$'
 [ ! -e "$fixture/argv" ]
 [ ! -e "$cache/rate-limits.json" ]
 printf 'statusline gateway: passed\n'
 
-# Line 1 for a Vertex model id holding 153000 context tokens; Context % is
-# their share of CC's auto-compact threshold
-line1() { # window settings_json [env...]; prints line 1
-  local window=$1 settings=$2; shift 2
-  printf '%s' "$settings" > "$home/.claude/settings.json"
-  printf '{"cwd":"%s","model":{"id":"claude-opus-5-5@20260101","display_name":"M"},"context_window":{"context_window_size":%s,"current_usage":%s}}' \
-    "$fixture" "$window" "$usage" |
-    env -u CLAUDE_CODE_OAUTH_TOKEN -u CLAUDE_CODE_USE_VERTEX -u DISABLE_COMPACT -u DISABLE_AUTO_COMPACT \
-      -u CLAUDE_CODE_AUTO_COMPACT_WINDOW -u CLAUDE_CODE_MAX_OUTPUT_TOKENS \
-      HOME="$home" XDG_CACHE_HOME="$home/.cache" PATH="$stubs:/usr/bin:$PATH" "$@" /bin/bash "$SOURCE" |
+# Line 1 for a model holding 153000 context tokens; Context % is their share
+# of CC's auto-compact threshold
+line1() { # window; prints line 1
+  printf '{"cwd":"%s","model":{"id":"claude-opus-5-5[1m]","display_name":"M"},"context_window":{"context_window_size":%s,"current_usage":%s}}' \
+    "$fixture" "$1" "$usage" |
+    env -u CLAUDE_CODE_OAUTH_TOKEN -u CLAUDE_CODE_USE_VERTEX HOME="$home" XDG_CACHE_HOME="$home/.cache" PATH="$stubs:/usr/bin:$PATH" /bin/bash "$SOURCE" |
     sed $'s/\033\\[[0-9;]*m//g' | head -1
 }
 usage='{"input_tokens":1000,"output_tokens":2000,"cache_creation_input_tokens":30000,"cache_read_input_tokens":120000}'
-mkdir -p "$home/.claude"
-top_400k='{"autoCompactWindow":400000}'
-opus_200k='{"autoCompactWindow":400000,"modelSettings":{"claude-opus-5-5":{"autoCompactWindow":200000}}}'
-alias_200k='{"autoCompactWindow":400000,"modelSettings":{"claude-opus-5-5@20260101":{"autoCompactWindow":200000}}}'
-alias_then_canonical='{"modelSettings":{"claude-opus-5-5-20260101":{"autoCompactWindow":400000},"claude-opus-5-5":{"autoCompactWindow":200000}}}'
-opus_auto='{"autoCompactWindow":400000,"modelSettings":{"claude-opus-5-5":{"autoCompactWindow":"auto"}}}'
-no_usable_entry='{"modelSettings":{"claude-sonnet-5-5":{"autoCompactWindow":200000},"claude-opus-5-5":{"autoCompactWindow":50000}},"autoCompactWindow":400000}'
-top_150k='{"autoCompactWindow":150000}'
-off_150k='{"autoCompactEnabled":false,"autoCompactWindow":150000}'
-expect 'per-model window wins, a canonical key over its alias' "$(line1 1000000 "$alias_then_canonical")" '^Context 91% '
-expect "an alias spelling of the model's id matches" "$(line1 1000000 "$alias_200k")" '^Context 91% '
-expect 'per-model auto falls back to the model window' "$(line1 1000000 "$opus_auto")" '^Context 15% '
-expect "another model's or an out-of-range entry falls back to the top level" "$(line1 1000000 "$no_usable_entry")" '^Context 41% '
-expect 'env window, digit separators included, beats settings' "$(line1 1000000 "$top_400k" CLAUDE_CODE_AUTO_COMPACT_WINDOW=200_000)" '^Context 91% '
-expect 'auto-compact off in settings uses the bare window' "$(line1 200000 "$off_150k")" '^Context 85% '
-expect 'auto-compact off in env uses the bare window' "$(line1 200000 "$top_150k" 'DISABLE_AUTO_COMPACT= TRUE ')" '^Context 85% '
-expect 'small output budget shrinks the reserve' "$(line1 1000000 "$opus_200k" CLAUDE_CODE_MAX_OUTPUT_TOKENS=1000)" '^Context 82% '
-expect 'no effort segment without effort.level' "$(line1 1000000 '{}')" '∙ M$'
-expect 'usage CC has not reported yet is unknown, not 0%' "$(usage=null line1 1000000 '{}')" '^Context ◌ '
-
-# settings.json can carry credentials in its env block; they stay out of argv
-cat > "$stubs/jq" <<EOF
-#!/bin/sh
-printf '%s\n' "\$@" >> "$fixture/jq-argv"
-exec /usr/bin/jq "\$@"
-EOF
-chmod +x "$stubs/jq"
-line1 1000000 '{"env":{"ANTHROPIC_API_KEY":"SYNTHETIC_AUDIT_SENTINEL"}}' > /dev/null
-rm "$stubs/jq"
-[ -s "$fixture/jq-argv" ]
-if grep -q 'SYNTHETIC_AUDIT_SENTINEL' "$fixture/jq-argv"; then exit 1; fi
+expect 'the env sets the compact window' "$(CLAUDE_CODE_AUTO_COMPACT_WINDOW=200000 line1 1000000)" '^Context 91% '
+expect 'a smaller model window caps it' "$(line1 300000)" '^Context 57% '
+expect 'a window jq cannot parse leaves Context unknown' "$(CLAUDE_CODE_AUTO_COMPACT_WINDOW=350k line1 1000000)" '^Context ◌ '
+expect 'no effort segment without effort.level' "$(line1 1000000)" '∙ M$'
+expect 'usage CC has not reported yet is unknown, not 0%' "$(usage=null line1 1000000)" '^Context ◌ '
 
 # The dirty marker follows content, and computing it never writes the index
 git init -q "$fixture"
@@ -326,8 +305,8 @@ git -C "$fixture" add tracked
 git -C "$fixture" -c user.name=t -c user.email=t@t -c commit.gpgSign=false commit -qm init
 touch -t 202001010000 "$fixture/tracked"
 cp "$fixture/.git/index" "$fixture/index.before"
-expect 'mtime-only change is clean' "$(line1 1000000 '{}')" ':[^ ]*[^*] ∙ M$'
+expect 'mtime-only change is clean' "$(line1 1000000)" ':[^ ]*[^*] ∙ M$'
 cmp -s "$fixture/index.before" "$fixture/.git/index"
 printf 'b\n' > "$fixture/tracked"
-expect 'content change is dirty' "$(line1 1000000 '{}')" '\* ∙ M$'
+expect 'content change is dirty' "$(line1 1000000)" '\* ∙ M$'
 printf 'statusline line 1: passed\n'

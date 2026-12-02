@@ -7,6 +7,7 @@
     "ANTHROPIC_DEFAULT_SONNET_MODEL": "claude-sonnet-5-5",
     "CLAUDE_AUTO_BACKGROUND_TASKS": "1",
     "CLAUDE_BASH_MAINTAIN_PROJECT_WORKING_DIR": "1",
+    "CLAUDE_CODE_AUTO_COMPACT_WINDOW": "350000",
     "CLAUDE_CODE_DISABLE_CRON": "1",
     "CLAUDE_CODE_ENABLE_CFC": "0",
     "CLAUDE_CODE_EXPERIMENTAL_AGENT_TEAMS": "1",
@@ -256,7 +257,6 @@
       "Vibing"
     ]
   },
-  "autoCompactWindow": 350000,
   "promptCacheTtl": "1h",
   "awaySummaryEnabled": false,
   "showThinkingSummaries": true,

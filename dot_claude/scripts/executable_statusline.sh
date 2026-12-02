@@ -111,11 +111,6 @@ queue_extra_rate_row() {
   queue_row "Ex" "$extra_pct_raw" "$extra_reset" " ${dim}\$${extra_used}/\$${extra_limit}${reset}"
 }
 
-# Read by file, not --arg: settings.json can hold credentials in its env block,
-# and other processes can read a command's arguments
-settings_path="$HOME/.claude/settings.json"
-[ -r "$settings_path" ] || settings_path=/dev/null
-
 # ── Extract JSON data (single jq call) ──────────────────
 {
   read -r compact_at
@@ -132,46 +127,21 @@ settings_path="$HOME/.claude/settings.json"
   read -r claude_version
   read -r vertex
   read -r session_cost
-} < <(jq -r --rawfile settings "$settings_path" '
-  # Context % is measured against the token count where CC auto-compacts, which
-  # stdin does not carry. This mirrors CC 2.1.296 for the env and
-  # user settings.json inputs below; with auto-compact off, CC measures against
-  # the model window less the output reserve and ignores the settings window.
-  # Not modeled: project and local settings, an autoCompactEnabled left in
-  # ~/.claude.json by older CC versions, CLAUDE_AUTOCOMPACT_PCT_OVERRIDE, model
-  # ids CC resolves through its model catalog rather than by spelling (an
-  # undated claude-opus-4), and the server and model-catalog defaults for the
-  # window and output budget, so a model with no autoCompactWindow configured
-  # may compact earlier than this shows.
+} < <(jq -r '
   def env_on($name): $ENV[$name] // "" | ascii_downcase | sub("^\\s+|\\s+$"; ""; "g") | IN("1", "true", "yes", "on");
-  # CC reads digit separators, as in 200_000, 200,000 or 200 000
-  def env_tokens($name): $ENV[$name] // "" | gsub("[_, \u00a0\u202f]"; "") | tonumber? // null | if . and . > 0 then floor else null end;
-  # CC drops a value outside its settings schema as if it were unset
-  def window_setting: if . == "auto" or (type == "number" and . == floor and . >= 100000 and . <= 1000000) then . else null end;
-  # CC matches modelSettings keys and the model id by canonical name, ignoring
-  # their [1m], dated, and Vertex spellings
-  def model_key: ascii_downcase | sub("(-[0-9]{8})?(@[0-9]{8})?(\\[1m\\])?$"; "");
-  ($settings | fromjson? // {}) as $s
-  | (.context_window.context_window_size // 200000) as $window
-  | ((env_on("DISABLE_COMPACT") or env_on("DISABLE_AUTO_COMPACT") or $s.autoCompactEnabled == false) | not) as $auto
-  | (.model.id // "" | model_key) as $model_key
-  # A per-model entry wins even when it is "auto", which leaves CC on its
-  # default; a canonical key beats an alias spelling of the same model
-  | ([$s.modelSettings // {} | to_entries[]
-      | select((.key | model_key) == $model_key and (.value.autoCompactWindow | window_setting))]
-     | sort_by(.key != $model_key) | first.value.autoCompactWindow
-       // ($s.autoCompactWindow | window_setting)) as $configured
-  | (env_tokens("CLAUDE_CODE_AUTO_COMPACT_WINDOW") | if . then [., 100000] | max else null end) as $env_window
-  | (if $env_window then $env_window
-     elif $auto and ($configured | type) == "number" then $configured
-     else $window end) as $compact_window
-  | ([$window, $compact_window] | min)
-      - ([env_tokens("CLAUDE_CODE_MAX_OUTPUT_TOKENS") // 20000, 20000] | min)
-      - (if $auto then 13000 else 0 end),
+  # Context % is measured against the token count where CC auto-compacts, which
+  # stdin does not carry: CLAUDE_CODE_AUTO_COMPACT_WINDOW, which CC passes to
+  # this script from the settings env and which outranks every autoCompactWindow
+  # setting, capped at the model window, less the min(max output tokens, 20000)
+  # plus 13000 buffer that CC reserves. A value jq cannot parse leaves Context
+  # unknown instead of failing the call, which would also drop the Vertex flag
+  # and send a gateway session to the subscription endpoints.
+  (($ENV.CLAUDE_CODE_AUTO_COMPACT_WINDOW // "") | tonumber? // null) as $window
+  | (if $window then ([.context_window.context_window_size, $window] | min) - 33000 else 0 end),
   # CC sends null until the first response after a start or a compaction. The
   # postTokens of the compaction record leaves out the system prompt, tools, and
   # re-attached files, so it cannot stand in for the real size.
-  (.context_window.current_usage != null),
+  (.context_window.current_usage != null and $window != null),
   (.context_window.current_usage.input_tokens // 0),
   (.context_window.current_usage.output_tokens // 0),
   (.context_window.current_usage.cache_creation_input_tokens // 0),
@@ -186,11 +156,6 @@ settings_path="$HOME/.claude/settings.json"
   (.cost.total_cost_usd | if . > 0 then . * 1000 | round | "$\(. / 1000 | floor).\(. % 1000 + 1000 | tostring | .[1:])" else "" end)
 ' <<< "$input")
 
-current=$(( input_tokens + output_tokens + cache_create + cache_read ))
-(( compact_at < 1 )) && compact_at=1
-pct_used=$(( current * 100 / compact_at ))
-(( pct_used > 100 )) && pct_used=100
-
 # ── LINE 1: Context % │ Dir:branch │ Model │ Effort ──
 dir_name="${cwd##*/}"
 
@@ -204,6 +169,8 @@ git_branch=$(git -C "$cwd" symbolic-ref --short HEAD 2>/dev/null) && {
 }
 
 if [ "$usage_known" = true ]; then
+  pct_used=$(( (input_tokens + output_tokens + cache_create + cache_read) * 100 / compact_at ))
+  (( pct_used > 100 )) && pct_used=100
   color_for_pct "$pct_used"
   line1="${sky}Context${reset} ${_pct_color}${pct_used}%${reset}"
 else
