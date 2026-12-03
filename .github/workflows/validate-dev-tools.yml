@@ -29,7 +29,7 @@ jobs:
         with:
           persist-credentials: false
       - name: Set up Node.js
-        uses: actions/setup-node@v7.1.0
+        uses: actions/setup-node@v7.2.0
         with:
           node-version: "lts/*"
       # Apply the installer's release-age window, which also covers transitive dependencies.
@@ -39,7 +39,7 @@ jobs:
           min_release_age="$(sed -n 's/^npm config set min-release-age //p' ../../.chezmoiscripts/run_onchange_after_reconcile-dev-tools.sh.tmpl)"
           npm install --dry-run --engine-strict --ignore-scripts --package-lock=false --min-release-age="${min_release_age:?not set by the installer}"
       - name: Set up uv
-        uses: astral-sh/setup-uv@v10.4.0
+        uses: astral-sh/setup-uv@v10.4.1
       # pip ignores the release-age window in dot_config/uv/uv.toml and would accept versions
       # the installer refuses.
       - name: Resolve Python tools
