@@ -93,6 +93,8 @@ cask "input-source-pro"
 cask "itsycal"
 # Credentials in iCloud Keychain, passed to commands as masked variables
 cask "entwining/tap/maskey", trusted: true
+# Official Notion CLI for workspace page lookups
+cask "notion-cli"
 # Replacement for Docker Desktop
 cask "orbstack"
 # Control your tools with a few keystrokes
