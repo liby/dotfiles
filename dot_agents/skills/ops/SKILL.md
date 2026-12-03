@@ -8,12 +8,12 @@ Before the first command for each service, read its reference in full. Use each 
 - [Jira](references/jira.md) — `twg` for JQL and ticket comments.
 - [Sentry](references/sentry.md) — `sentry` for errors, affected users, issue comments and resolution.
 - [Datadog](references/datadog.md) — `pup` for log counts, model calls and tool calls.
-- [Inngest](references/inngest.md) — `inngest` for function runs and failed steps.
+- [Inngest](references/inngest.md) — `inngest` for events, function runs and step traces.
 - [Snowflake](references/snowflake.md) — `snow` for warehouse queries and sign-in recovery.
 - [Slack](references/slack.md) — `slackcli` for message search and thread replies by permalink.
 - [Notion](references/notion.md) — `ntn` for page title search, page content, and database row properties.
 
-Run pipelines with `set -o pipefail`. Keep each response's pagination, totals and partial-result warnings in the projection, even on an empty page, and follow every page before stating a count or an absence.
+Run pipelines with `set -o pipefail`. Keep pagination, totals and partial-result warnings in the projection, even on empty pages. Use a service-reported total when it covers the requested scope. When counting or ruling out matches from individual rows, follow every page.
 
 Use the bundled instructions first. For an operation they omit, consult the vendor's documentation or published skill for the installed version.
 
