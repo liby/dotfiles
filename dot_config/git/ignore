@@ -1,6 +1,8 @@
 ## Claude Code runtime directories
 **/.claude/.cc-writes/
 **/.claude/worktrees/
+# Claude Code appends this exact line when it is missing; keeping it here stops `chezmoi apply` drift.
+**/.claude/settings.local.json
 
 ## Local-only overrides
 *.local.*
