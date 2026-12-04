@@ -17,8 +17,18 @@ function run(argv) {
   alert.informativeText = message
   // `rex.icon` is the bundle icon, not the one the user chose.
   const choice = $.NSUserDefaults.alloc.initWithSuiteName("com.superlogical.rex").stringForKey("Workspace.appIcon").js
-  const chosen = choice && $.NSBundle.bundleWithURL(rex.bundleURL).imageForResource("PlainAppIcon" + choice[0].toUpperCase() + choice.slice(1))
-  alert.icon = chosen && !chosen.isNil() ? chosen : rex.icon
+  const art = choice && $.NSBundle.bundleWithURL(rex.bundleURL).imageForResource(choice[0].toUpperCase() + choice.slice(1) + "AppIcon")
+  if (art && !art.isNil()) {
+    // The alternate artwork fills its canvas, while macOS icons, the bundle icon
+    // included, keep the body within 824 of 1024 points.
+    const icon = $.NSImage.alloc.initWithSize($.NSMakeSize(1024, 1024))
+    icon.lockFocus
+    art.drawInRectFromRectOperationFraction($.NSMakeRect(100, 100, 824, 824), $.NSZeroRect, $.NSCompositingOperationSourceOver, 1)
+    icon.unlockFocus
+    alert.icon = icon
+  } else {
+    alert.icon = rex.icon
+  }
   alert.addButtonWithTitle("Close")
   alert.addButtonWithTitle("Cancel")
   alert.window.animationBehavior = $.NSWindowAnimationBehaviorNone

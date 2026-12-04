@@ -6,26 +6,26 @@ source "$CHEZMOI_SOURCE_DIR/.chezmoiscripts/.lib/step.zsh"
 # The app reads these at launch; apply leaves relaunching it to the user.
 domain=com.superlogical.rex
 defaults write $domain RexAppUpdateChannel -string snapshot
-defaults write $domain Shortcuts.newSessionSwapPrompt -string asked
 defaults write $domain Workspace.activePaneBorderOpacity -float 0.15
 # Without the migration marker, Rex replaces the saved grouping with priority at launch.
 defaults write $domain Workspace.activityGroupingResetToPriority -bool true
 defaults write $domain Workspace.activityGrouping -string session
-defaults write $domain Workspace.appIcon -string dark
+defaults write $domain Workspace.appIcon -string vibe
 defaults write $domain Workspace.appIconVisibility -string dockOnly
 defaults write $domain Workspace.appearance -string dark
 defaults write $domain Workspace.cursorShader -string comet
 defaults write $domain Workspace.cursorShadersEnabled -bool true
 defaults write $domain Workspace.experiments.usesNewQuickSwitcher -bool true
 defaults write $domain Workspace.hiddenChromeButtons -array commandPalette newTab
-defaults write $domain Workspace.inactivePaneFadeMode -string text
+defaults write $domain Workspace.hiddenPaneButtons -array close float minimize splitDown splitRight zoom
+defaults write $domain Workspace.inactivePaneSurfaceOpacity -float 1
 defaults write $domain Workspace.interfaceStyle -string useTheme
 defaults write $domain Workspace.paneDensity -string compact
 defaults write $domain Workspace.paneHeaderVisibility -string always
 defaults write $domain Workspace.playsProgramActivitySounds -bool false
 defaults write $domain Workspace.showsActivePaneBorder -bool true
 defaults write $domain Workspace.showsProgramActivityDockBadge -bool false
-defaults write $domain Workspace.sidebarShowsActivity -bool true
+defaults write $domain Workspace.sidebarShowsActivity -bool false
 defaults write $domain Workspace.tabIconColorMode -string activePanes
 defaults write $domain Workspace.tabStyle -string vertical
 # Keep a 35 px cell at 12 pt on 2x displays; re-tune for other fonts, sizes, or scales.
@@ -45,7 +45,6 @@ defaults write $domain Workspace.terminalPaddingY -float 10
 defaults write $domain Workspace.terminalSelectionRoundedCorners -bool false
 defaults write $domain Workspace.terminalSmoothScrolling -bool true
 defaults write $domain Workspace.terminalUsesDisplayP3 -bool true
-defaults write $domain Workspace.usesStandardInactiveWindowPaneStyles -bool false
 defaults write $domain rex.agents.names-sessions -bool false
 defaults write $domain rex.client.remoteControl -bool true
 # The experimental quick switcher needs Developer Mode.
