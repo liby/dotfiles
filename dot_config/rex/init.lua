@@ -1,9 +1,11 @@
 require("actions.confirm_close")
+require("actions.quote_selection")
 
 -- Ctrl+_ (decimal 31) is the undo key of zsh's line editor and of agent prompts such as Claude Code's and Pi's.
 rex.bind("cmd+z", "com.superlogical.terminal.write", { data = "\031" })
 rex.bind("cmd+w", "confirm_close")
 rex.bind("alt+cmd+w", "confirm_close_tab")
+rex.bind("shift+cmd+r", "quote_selection")
 
 -- Rexume reopens these agents' conversations. Rex's Claude Code hook reports a resume command that
 -- the built-in rule would run in the same pane, racing Rexume, and that command reruns the launch
