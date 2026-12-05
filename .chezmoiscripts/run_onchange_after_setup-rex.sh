@@ -14,7 +14,7 @@ defaults write $domain Workspace.activePaneBorderOpacity -float 0.15
 # Without the migration marker, Rex replaces the saved grouping with priority at launch.
 defaults write $domain Workspace.activityGroupingResetToPriority -bool true
 defaults write $domain Workspace.activityGrouping -string session
-defaults write $domain Workspace.appIcon -string vibe
+defaults write $domain Workspace.appIcon -string default
 defaults write $domain Workspace.appIconVisibility -string dockOnly
 defaults write $domain Workspace.appearance -string dark
 defaults write $domain Workspace.cursorShader -string comet
