@@ -5,3 +5,7 @@ patch:
   ascii_composer/switch_key/Caps_Lock: noop
   ascii_composer/switch_key/Shift_L: noop
   menu/page_size: 7
+  # Control+Delete deletes the highlighted candidate's learned entry, but on Mac keyboards the key
+  # labelled Delete sends BackSpace, so Delete needs Fn. Control+D reaches it without Fn.
+  key_binder/bindings/+:
+    - { when: has_menu, accept: Control+d, send: Control+Delete }
