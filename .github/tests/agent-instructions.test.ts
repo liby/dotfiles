@@ -19,15 +19,19 @@ const exists = (path: string) =>
     ? new Bun.Glob(path).scanSync({ cwd: ROOT, dot: true }).next().done === false
     : existsSync(join(ROOT, path));
 
+test("Claude Code can load the repository AGENTS.md natively", () => {
+  for (const path of ["CLAUDE.md", ".claude/CLAUDE.md", "CLAUDE.local.md"]) {
+    expect(existsSync(join(ROOT, path)), path).toBe(false);
+  }
+});
+
 // Rejects a pre-action route whose trigger names a repository path that a
 // rename or deletion left behind, so edits to the moved file are no longer
 // routed to their owner.
 test("pre-action route triggers name existing paths", () => {
-  const rows = [...read(AGENTS).matchAll(/^\| ([^|]+?) \| ([^|]+?) \| ([^|]+?) \|$/gm)];
-  // Only list items that are wholly one code span name a repository path.
-  const triggers = rows.flatMap((row) =>
-    row[2].split(/,\s*/).flatMap((item) => item.replace(/^and\s+/, "").match(/^`([^`~/][^`]*)`$/)?.[1] ?? []),
-  );
+  const section = read(AGENTS).split("## Before inspecting, changing, or running a matching surface\n")[1].split("\n## ")[0];
+  // Inline code in the navigation section names repository paths.
+  const triggers = [...section.matchAll(/`([^`\n]+)`/g)].map((match) => match[1]);
   expect(triggers.length).toBeGreaterThan(0);
   for (const trigger of triggers) {
     expect({ trigger, exists: exists(trigger) }).toEqual({ trigger, exists: true });

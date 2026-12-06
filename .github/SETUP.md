@@ -73,7 +73,7 @@ key=$(chezmoi cat "$target" | shasum -a 256 | cut -d ' ' -f 1)
 chezmoi state delete --bucket=scriptState --key="$key"
 ```
 
-After either deletion, check that status marks the selected script for execution, review the script in the diff, then apply it. If one script depends on another, [apply each target separately in dependency order](CONCEPTS.md#bootstrap).
+On a fresh init, status marks every script with `R`. Plain `run_after_` scripts without `once_` or `onchange_` show `R` on every run. After either deletion, check that status marks the selected script for execution, review the script in the diff, then apply it. If one script depends on another, [apply each target separately in dependency order](CONCEPTS.md#bootstrap).
 
 ```sh
 chezmoi status --exclude=encrypted "$target"
@@ -81,9 +81,7 @@ chezmoi diff --recursive --exclude=encrypted "$target"
 chezmoi apply "$target"
 ```
 
-Deleting the whole `entryState` bucket also erases chezmoi's record of the last write to each managed file. A subsequent default apply can overwrite local edits without a conflict prompt. Preserve any local changes before clearing that bucket.
-
-Use [chezmoi's bucket-wide reset](https://www.chezmoi.io/user-guide/use-scripts-to-perform-actions/#clear-the-state-of-all-run_onchange_-and-run_once_-scripts) only when you intend to reschedule an entire class. Clearing `scriptState` reschedules all `run_once` scripts. Clearing `entryState` reschedules all `run_onchange` scripts, including the YubiKey-dependent GPG setup. Be ready for their interactive steps before a full apply.
+Use [chezmoi's bucket-wide reset](https://www.chezmoi.io/user-guide/use-scripts-to-perform-actions/#clear-the-state-of-all-run_onchange_-and-run_once_-scripts) only to reschedule a whole class. Clearing `scriptState` reschedules all `run_once` scripts. Clearing `entryState` reschedules all `run_onchange` scripts, including GPG setup that requires the YubiKey, and erases the last-write records that protect local edits. Preserve those edits before clearing the bucket because the next default apply can overwrite them without prompting. Be ready for interactive steps before a full apply.
 
 ## Update an existing Mac
 

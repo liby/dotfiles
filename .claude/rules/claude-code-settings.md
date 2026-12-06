@@ -12,15 +12,15 @@ paths:
 
 # Claude Code settings
 
-This file records why the managed Claude Code configuration is the way it is, where the configuration and the [settings](https://code.claude.com/docs/en/settings), [environment variable](https://code.claude.com/docs/en/env-vars), and [sandbox](https://code.claude.com/docs/en/sandboxing) references do not show it: motives, user decisions, runtime traps, and when each choice stops applying. Re-check runtime-dependent claims after a Claude Code upgrade.
+After a Claude Code upgrade, recheck runtime-dependent behavior against the [settings](https://code.claude.com/docs/en/settings), [environment variable](https://code.claude.com/docs/en/env-vars), and [sandbox](https://code.claude.com/docs/en/sandboxing) references.
 
 ## Ownership
 
-`~/.claude/settings.json` and `~/.claude.json` stay partially managed per the [configuration ownership boundary](../../.github/CONCEPTS.md#configuration-ownership), so that keys Claude Code writes at runtime survive applies. Do not turn their modifiers into complete templates; `chezmoi re-add` cannot reconcile these targets.
+Keep `~/.claude/settings.json` and `~/.claude.json` [partially managed](../../.github/CONCEPTS.md#configuration-ownership) to preserve runtime writes. `chezmoi re-add` cannot reconcile their modifiers.
 
-A top-level key in `settings.json` is managed (declared in `.chezmoitemplates/claude/settings.json`, overwritten on every apply), a seed (declared in `$seeds` in `dot_claude/modify_private_settings.json`, written only when missing), or undeclared (left as Claude Code wrote it). Removing a key from the fragment makes it undeclared without deleting its live value, so retiring a key also means deleting it from the live file.
+Apply replaces top-level keys declared in `.chezmoitemplates/claude/settings.json`, fills missing `$seeds` from `dot_claude/modify_private_settings.json`, and preserves other keys. Delete a retired key from the live file too.
 
-Only `model` is a seed, because `/model` changes it routinely and restoring it on every apply would undo that use. Choosing Default in `/model` removes the key, so `chezmoi status` then reports `settings.json` as changed and the next apply writes `opus` again; that is expected drift, not a choice to report, while `opus` resolves to the same model as Default. It seeds the `opus` alias rather than a model ID, because a seed is written once and an ID would freeze each machine on the generation current at its first apply. Being editable inside Claude Code does not make a key a seed: `permissions` changes through `/permissions` and stays managed, so make such changes durable in the fragment.
+Seed only `model` so `/model` choices survive apply and the `opus` alias follows new generations. Choosing Default deletes the key. While Default resolves to the same model, treat the next apply restoring `opus` as expected drift. `/permissions` also writes settings, but durable permission changes belong in the managed fragment.
 
 Declare no effort setting. `/effort` saves per-model levels under `modelSettings`, which a managed subtree would erase on every apply; Opus 5.5 ignores a top-level `effortLevel`, so it cannot serve as a seed, and a new machine starts at `medium` until `/effort` saves a level. `CLAUDE_CODE_EFFORT_LEVEL` overrides every session and makes `/effort` report that its change was not applied.
 
@@ -30,8 +30,8 @@ Declare no effort setting. `/effort` saves per-model levels under `modelSettings
 
 ## Session behavior
 
-- `CLAUDE_CODE_RETRY_WATCHDOG=1` keeps unattended sessions waiting through retryable capacity errors. Keep `fallbackModel` unset while it is on: a fallback would silently downgrade the runs the watchdog exists to keep on the requested model.
-- `tui` stays `fullscreen` because clients with different terminal widths attach to the same sessions, and classic rendering leaves hard-wrapped copies in scrollback after a resize. Leave `CLAUDE_CODE_DISABLE_MOUSE` unset: fullscreen does its own scrolling, and that override blocks wheel and touch scrolling.
+- Leave `fallbackModel` unset with `CLAUDE_CODE_RETRY_WATCHDOG=1` so unattended sessions retry capacity errors on the requested model.
+- Keep `tui` fullscreen: resizing a shared session in classic mode leaves hard-wrapped copies in scrollback. Leave `CLAUDE_CODE_DISABLE_MOUSE` unset for wheel and touch scrolling.
 - `CLAUDE_CODE_SHELL` points the Bash tool at Homebrew bash, for the reason in [Shell startup](../../.github/CONCEPTS.md#shell-startup). macOS `/bin/bash` would not do: Claude Code refuses commands it judges too complex for bash 3 and makes the agent rewrite them. Claude Code silently falls back to zsh when the path stops being a working bash, and a project's own `CLAUDE_CODE_SHELL` overrides this one. Without a shell snapshot Claude Code runs a login bash, whose `path_helper` puts the system directories ahead of the toolchain and no bash startup file restores the order; add one only if snapshot failures show up in practice.
 - `CLAUDE_CODE_FORK_SUBAGENT=1` makes `claude -p` and the Agent SDK background subagents with the fork prompt, as interactive sessions already do, so headless replays and probes exercise the same subagent behavior as the terminal.
 
@@ -110,8 +110,8 @@ The classifier reads `autoMode` only from user, managed, and `--settings` flag s
 - Keep `CLAUDE_CODE_ENABLE_CFC=0` explicit: unset, the client falls back to `claudeInChromeDefaultEnabled` in `~/.claude.json`. It does not govern the `chrome-agent` and `chrome-user` MCP tools.
 - `CLAUDE_CODE_DISABLE_CRON=1` removes `/loop` and the Cron tools, but `ScheduleWakeup` still registers, hence its deny. Remove the deny only after a fresh and a resumed session with the flag both expose no way to create, keep, or run a scheduled wakeup.
 - `disableBundledSkills=true` keeps the repository-managed skill registry authoritative. Keep `disableWorkflows` unset because `ultracode` depends on dynamic workflows.
-- `preallow@entwining-mods` is the user's own plugin; its README says what it reads. Keep `pluginConfigs` undeclared so its per-machine `model` and `effort` survive applies.
+- Leave `pluginConfigs` undeclared so the user’s `preallow@entwining-mods` plugin keeps its per-machine model and effort.
 - Keep `leftArrowOpensAgents: false` to prevent accidental backgrounding of Rexume workers. Rexume binds a task to one conversation, and backgrounding with `←` continues the conversation under a new session ID, so the task stops collecting its turns while `task send` still targets the original one. The setting disables only the foreground `←` shortcut; `claude agents` and `/bg` remain available. Re-enable the shortcut once backgrounding a registered worker preserves turn collection and request delivery.
 - `crossSessionInbound: "accept"` is a user decision. Unset, Claude Code holds a peer message for approval when the sender's permission-mode class differs from the receiver's, and holds one that asserts no class, as Rexume's do, while the receiver bypasses permission prompts; Rexume's plugin cannot cover the window after the user stops a turn, so a bypass worker would wait for the user there. The hold guards little on this machine, because any session that can run Bash already reaches unsandboxed execution through the Rex socket; revisit it if that socket leaves `allowUnixSockets`.
-- Rex's `SessionStart` command and Rexume's `SessionStart`, `UserPromptSubmit`, `Stop`, and `StopFailure` commands stay verbatim so [their installers recognize the source-owned registrations](../../.github/CONCEPTS.md#rex-integration).
+- Preserve [the hook commands recognized by the Rex and Rexume installers](../../.github/CONCEPTS.md#rex-integration).
 - `worktree.baseRef` stays unset, so new worktrees branch from `origin/<default-branch>` rather than carrying local HEAD state.

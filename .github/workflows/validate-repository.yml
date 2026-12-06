@@ -30,6 +30,8 @@ jobs:
         uses: oven-sh/setup-bun@v2.2.0
       - name: Test repository contracts
         run: bun test ./.github/tests/
+      - name: Check Markdown paragraphs
+        run: pipx run .github/tests/check_markdown_paragraphs.py
       - name: Test bootstrap logic
         run: python3 -m unittest discover --start-directory .github/tests
 
