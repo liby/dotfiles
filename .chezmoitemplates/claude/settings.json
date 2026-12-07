@@ -228,18 +228,18 @@
   },
   "enabledPlugins": {
     "gopls-lsp@claude-plugins-official": true,
-    "preallow@entwining-mods": true,
+    "preallow@entwining-claude-marketplace": true,
     "pyright-lsp@claude-plugins-official": true,
     "rexume@rexume": true,
     "rust-analyzer-lsp@claude-plugins-official": true,
     "typescript-lsp@claude-plugins-official": true
   },
   "extraKnownMarketplaces": {
-    "entwining-mods": {
+    "entwining-claude-marketplace": {
       "autoUpdate": true,
       "source": {
         "source": "github",
-        "repo": "Entwining/claude-code-mods"
+        "repo": "Entwining/claude-marketplace"
       }
     },
     "rexume": {
