@@ -32,7 +32,7 @@ function run(argv) {
     return
   }
   const saved = JSON.parse($.NSString.alloc.initWithDataEncoding($.NSFileHandle.fileHandleWithStandardInput.readDataToEndOfFile, $.NSUTF8StringEncoding).js)
-  const deadline = Date.now() + 500
+  const deadline = Date.now() + Number(argv[1])
   while (pb.changeCount <= saved.count) {
     if (Date.now() > deadline) return
     delay(0.01)
@@ -59,18 +59,34 @@ local saved
 -- Another program could read Cmd+C as something else.
 local copies_on_cmd_c = { claude = true, codex = true }
 
+local function program(block_id)
+  local info = rex.block.call(terminal, "process", { block_id = block_id })
+  local process = info and info.foreground
+  return process and (process.argv0 or process.name or ""):match("[^/]*$")
+end
+
+-- Pi reports mouse events only in fullscreen, where it keeps the mouse
+-- selection itself.
+local function tracks_mouse(block_id)
+  local info = rex.block.call(terminal, "modes", { block_id = block_id })
+  for _, mode in ipairs(info and info.modes or {}) do
+    if mode.number == 1000 then return mode.set end
+  end
+  return false
+end
+
 local function selection(block_id)
   local snapshot = saved
   saved = nil
   if not snapshot then return "" end
-  local info = rex.block.call(terminal, "process", { block_id = block_id })
-  local process = info and info.foreground
-  -- A selection of Rex's own, such as one in Pi or a Shift-drag one, is
-  -- already on the pasteboard, so `take` returns it first.
-  if process and copies_on_cmd_c[(process.argv0 or process.name or ""):match("[^/]*$")] then
+  -- A selection of Rex's own, such as a Shift-drag one, is already on the
+  -- pasteboard, so `take` returns it at once and waits only for Cmd+C.
+  local cmd_c = copies_on_cmd_c[program(block_id)]
+  if cmd_c then
     assert(rex.block.call(terminal, "input", { block_id = block_id, parts = { { key = "cmd+c" } } }))
   end
-  local result = rex.exec({ "osascript", "-l", "JavaScript", "-e", pasteboard, "take" }, { stdin = snapshot })
+  local wait = cmd_c and "500" or "0"
+  local result = rex.exec({ "osascript", "-l", "JavaScript", "-e", pasteboard, "take", wait }, { stdin = snapshot })
   return result and result.ok and result.stdout or ""
 end
 
@@ -123,7 +139,15 @@ rex.action{
       return
     end
     local lines = quote(selection(ctx.block_id))
-    if not lines then return end
+    if not lines then
+      -- Fullscreen Pi holds its own selection and the prompt in one process,
+      -- where the Pi extensions package's Alt+Shift+Q quotes it without the
+      -- pasteboard.
+      if program(ctx.block_id) == "pi" and tracks_mouse(ctx.block_id) then
+        assert(rex.block.call(terminal, "input", { block_id = ctx.block_id, parts = { { key = "alt+shift+q" } } }))
+      end
+      return
+    end
     -- Enter submits in agent prompts, so the quote brings the blank lines that
     -- separate it from text already typed and from the reply that follows.
     -- Claude Code collapses a paste of three or more lines into a placeholder

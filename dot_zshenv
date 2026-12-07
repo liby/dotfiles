@@ -9,6 +9,9 @@ export GOTOOLCHAIN=local
 # but only so configurations made before that default keep working; select it explicitly.
 export GLAB_CONFIG_DIR="$HOME/.config/glab-cli"
 export ORACLE_ENGINE="browser"
+# Pi sends a copy to the viewing terminal over OSC 52 only in an SSH or Mosh session, which a Rex
+# pane viewed from the other Mac is not, so its copies would stay on the hosting Mac.
+export PI_CLIPBOARD_OSC52=1
 # These turn off requests that tools send beside their real work; under Codex, a request outside
 # the agent sandbox allowlist fails the whole command. Snowflake's connector probes cloud metadata
 # endpoints at every login. Storybook's host is allowlisted for its version and What's New
