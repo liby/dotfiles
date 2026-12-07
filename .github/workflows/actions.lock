@@ -9,7 +9,7 @@ workflows:
         - 'actions/checkout@v7.0.1'
         - 'actions/setup-go@v7.1.0'
         - 'actions/setup-node@v7.2.0'
-        - 'astral-sh/setup-uv@v10.4.1'
+        - 'astral-sh/setup-uv@v10.4.2'
     '.github/workflows/validate-hooks.yml':
         - 'actions/checkout@v7.0.1'
         - 'oven-sh/setup-bun@v2.2.0'
@@ -35,9 +35,9 @@ dependencies:
         commit: 'sha1-8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce'
         owner_id: 44036562
         repo_id: 189476904
-    'astral-sh/setup-uv@v10.4.1':
-        ref: 'v10.4.1'
-        commit: 'sha1-2a39bcff78b189a5800d31cfcf0205c7a3e8381e'
+    'astral-sh/setup-uv@v10.4.2':
+        ref: 'v10.4.2'
+        commit: 'sha1-36300bab3f61b84e19f32b6bd26b7897f3c7e951'
         owner_id: 115962839
         repo_id: 846733598
     'lycheeverse/lychee-action@v2.9.0':
