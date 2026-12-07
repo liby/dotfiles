@@ -34,6 +34,8 @@ jobs:
         run: pipx run .github/tests/check_markdown_paragraphs.py
       - name: Test bootstrap logic
         run: python3 -m unittest discover --start-directory .github/tests
+      - name: Test Git push hook
+        run: bash dot_config/git/git-protect-branches.test.sh
 
   macos:
     runs-on: macos-latest

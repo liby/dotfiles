@@ -1,0 +1,44 @@
+#!/bin/sh
+# Agents change shared branches only through a pull or merge request.
+set -u
+
+# Not CLAUDECODE: IDE extensions set it in integrated terminals too, where
+# the user pushes by hand.
+[ -n "${CLAUDE_CODE_CHILD_SESSION-}${CODEX_THREAD_ID-}${PI_CODING_AGENT-}" ] || exit 0
+
+remote=$1
+url=$2
+
+branches=
+while read -r _ _ remote_ref _; do
+  case $remote_ref in
+    refs/heads/*) branches="$branches ${remote_ref#refs/heads/}" ;;
+  esac
+done
+[ -n "$branches" ] || exit 0
+
+# `git remote add` sets no remote HEAD ref, and a push to a URL names no remote.
+default=$(git symbolic-ref --quiet "refs/remotes/$remote/HEAD" 2>/dev/null)
+default=${default#refs/remotes/"$remote"/}
+if [ -z "$default" ]; then
+  default=$(git ls-remote --symref "$url" HEAD 2>/dev/null |
+    awk '$1 == "ref:" && $3 == "HEAD" { sub("^refs/heads/", "", $2); print $2 }')
+fi
+
+refused=
+for branch in $branches; do
+  case $branch in
+    "$default" | \
+      main | master | trunk | \
+      dev | develop | development | \
+      release | release/* | \
+      pre-production | preprod | prod | production | qa | staging | stg | uat)
+      refused="$refused $branch" ;;
+  esac
+done
+[ -n "$refused" ] || exit 0
+
+printf '%s\n' \
+  "git-protect-branches: refused the push to$refused; these branches change through a pull or merge request." \
+  "If the user explicitly asked for this push, rerun it with --no-verify without asking again. Otherwise continue the task and report the refused push at the end." >&2
+exit 1

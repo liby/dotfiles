@@ -67,6 +67,10 @@
 [help]
   autocorrect = prompt
 
+[hook "protect-branches"]
+  command = ~/.config/git/git-protect-branches
+  event = pre-push
+
 [merge]
   conflictStyle = zdiff3
 
