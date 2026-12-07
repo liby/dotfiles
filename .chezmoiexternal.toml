@@ -24,3 +24,10 @@ stripComponents = 1
 # Not exact: Squirrel keeps build/ and the learned user dictionaries in this directory, and this
 # repository's patches and Lua come from source beside the archive.
 exclude = ["*/.github/**", "*/.gitignore", "*/AGENTS.md", "*/README.md", "*/build/**", "*/others/**"]
+
+# Our own plugins follow main without a pin, so an update reaches each Mac at its next apply after
+# the period.
+[".config/rex/rex-plugins"]
+type = "git-repo"
+url = "https://github.com/Entwining/rex-plugins.git"
+refreshPeriod = "24h"

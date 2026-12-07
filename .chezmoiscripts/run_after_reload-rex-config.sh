@@ -3,12 +3,9 @@ set -euo pipefail
 
 source "$CHEZMOI_SOURCE_DIR/.chezmoiscripts/.lib/step.zsh"
 
-# init.lua hash: {{ include "dot_config/rex/init.lua" | sha256sum }}
-# confirm_close.lua hash: {{ include "dot_config/rex/actions/confirm_close.lua" | sha256sum }}
-# quote_selection.lua hash: {{ include "dot_config/rex/actions/quote_selection.lua" | sha256sum }}
-
-# The server reads init.lua when it starts and does not watch it, so only a running one needs
-# to reread it.
+# Runs on every apply because the rex-plugins external can pull new plugin code without a change
+# in source. The server reads init.lua when it starts and does not watch it, so only a running one
+# needs to reread it.
 if (( $+commands[rex] )) && rex --autostart=false server status >/dev/null 2>&1; then
   # The plain output leads with the server's load count, which means nothing here, and `step` would
   # hide the warnings that Rex reports with exit status 0, so print only the diagnostics.
