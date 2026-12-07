@@ -156,9 +156,9 @@ Rex's Integrations settings own its installed skill, but their switches also edi
 
 The hook reports the `REX_*` that its process inherited, and `rex whoami` accepts any pane that still exists, so those variables must come from the agent's own pane. [Codex configuration](#codex-configuration) therefore keeps Codex TUIs off a shared app-server daemon, and because an app launched from a pane keeps the pane's `REX_*` and passes them to the terminals and agents it starts, [`~/.local/bin/open`](../dot_local/bin/executable_open) launches apps from a pane with a Dock launch's environment.
 
-### Review guide and hook drift
+### Hook drift
 
-The [apply-time version check](../.chezmoiscripts/run_after_check-skill-versions.sh.tmpl) compares Rex's guide with the Rex version and guide hash that `rexume skill status` reports as the basis of its last review, and checks Rex's hook state separately, so a missing or older Rexume skips only the guide check. With an older server, update or restart it before acting on either report: the `rex` on PATH belongs to the running server, which can lag behind the updated app. A guide warning repeats on every apply until a Rexume release carrying that review is installed.
+Every apply writes the source copies of Rex's hook entries back, and their commands discard Rex's errors, so an entry that a newer Rex no longer accepts would stop giving agents Rex's context without any error. The [hook check](../.chezmoiscripts/run_after_check-rex-hooks.sh) therefore warns about each detected agent's hook that `rex skill status` does not call current. Before acting on a warning, check that the running server is not older than the app: the `rex` on PATH belongs to that server, which an app update does not replace, and an older one calls entries written for the newer Rex outdated. Update it through Rex's server settings after saving ongoing work, because the restart closes every session.
 
 For a hook warning, run `rex skill setup --session-naming=false` with HOME set to an empty temporary directory and copy its generated entry into the source registrations. When that entry already matches source, Rex is comparing the hooks with an installed skill stub older than the source flags; run the same command once outside the sandbox from a Rex pane, which updates the stubs and leaves the hooks unchanged.
 
