@@ -3,6 +3,7 @@ tap "entwining/tap"
 tap "getsentry/tools"
 tap "inngest/tap"
 tap "resend/cli"
+tap "shaharia-lab/tap"
 tap "steipete/tap"
 
 # Static checker for GitHub Actions workflow files
@@ -65,6 +66,8 @@ brew "ripgrep"
 brew "getsentry/tools/sentry", trusted: true
 # Index local coding agent session logs for lookup and counts
 brew "entwining/tap/sessidx", trusted: true
+# Slack CLI - Interact with Slack from command line
+brew "shaharia-lab/tap/slackcli", trusted: true
 # Official command-line client for Snowflake
 brew "snowflake-cli"
 # Cross-shell prompt for astronauts
