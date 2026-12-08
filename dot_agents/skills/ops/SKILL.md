@@ -13,8 +13,8 @@ Before the first command for each service, read its reference in full. Use each 
 - [Slack](references/slack.md) — `slackcli` for message search and thread replies by permalink.
 - [Notion](references/notion.md) — `ntn` for page title search, page content, and database row properties.
 
-Run pipelines with `set -o pipefail`. Keep pagination, totals and partial-result warnings in the projection, even on empty pages. Use a service-reported total when it covers the requested scope. When counting or ruling out matches from individual rows, follow every page.
+Run pipelines with `set -o pipefail`. These CLIs can write errors, warnings and progress lines to stderr: merged into jq's input with `2>&1` they break the parse, and discarded with `2>/dev/null` they leave a failure without its cause, so leave stderr unredirected. Keep pagination, totals and partial-result warnings in the projection, even on empty pages. Use a service-reported total when it covers the requested scope. When counting or ruling out matches from individual rows, follow every page.
 
 Use the bundled instructions first. For an operation they omit, consult the vendor's documentation or published skill for the installed version.
 
-Read by default. The only writes in scope are Sentry issue comments and resolution, at the user's direction.
+Read by default. Write, such as a Sentry comment, resolution or archive or a Slack message edit, only at the user's direction for that action and target.
