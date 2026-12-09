@@ -17,6 +17,7 @@
   "index.crates.io",
   "static.crates.io",
   "api.datadoghq.com",
+  "api.fxtwitter.com",
   "ghcr.io",
   "github.com",
   "*.github.com",
