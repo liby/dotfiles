@@ -125,6 +125,8 @@ allow_local_binding = true
 inherit = "all"
 # Retain case-insensitive *KEY*, *SECRET*, and *TOKEN* filters on inherited names; other names can still carry secrets, so credentials belong in Maskey.
 ignore_default_excludes = false
+# The *KEY* filter drops GIT_CONFIG_KEY_<n> but keeps the count and values, so Git fails every command with `missing config key`; drop them too until Codex filters the group as one (openai/codex#56955).
+exclude = ["GIT_CONFIG_COUNT", "GIT_CONFIG_VALUE_*"]
 
 [shell_environment_policy.set]
 # Keep Snowflake's localhost SAML listener alive so the ops skill can open an
