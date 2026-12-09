@@ -19,7 +19,7 @@ stripComponents = 1
 ["Library/Rime"]
 type = "archive"
 # renovate: currentValue=main
-url = "https://github.com/iDvel/rime-ice/archive/88bf44d41b4f33ed2578b896e9d9606b572f7592.tar.gz"
+url = "https://github.com/iDvel/rime-ice/archive/31ab2d1b4d0b12e94ec7346d9994998c4b02ff25.tar.gz"
 stripComponents = 1
 # Not exact: Squirrel keeps build/ and the learned user dictionaries in this directory, and this
 # repository's patches and Lua come from source beside the archive.
