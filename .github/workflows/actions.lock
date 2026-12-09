@@ -3,6 +3,7 @@
 # Docs: https://gh.io/actions-lockfile
 version: 'v0.0.3'
 workflows:
+    '.github/workflows/rerun-unacquired-jobs.yml': []
     '.github/workflows/validate-actions-lock.yml':
         - 'actions/checkout@v7.0.1'
     '.github/workflows/validate-dev-tools.yml':

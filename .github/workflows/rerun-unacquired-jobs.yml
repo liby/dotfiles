@@ -1,0 +1,56 @@
+name: rerun-unacquired-jobs
+
+# GitHub sometimes never starts a hosted macOS arm64 job and cancels it about 15 minutes later
+# with no steps (actions/runner-images#15291). Nothing ran, yet the run, its commit, and its pull
+# request show a failure, and Renovate's automerge waits on it, so rerun such a run's failed jobs.
+# The rerun's completion triggers this workflow again.
+on:
+  workflow_run:
+    workflows: [validate-*]
+    types: [completed]
+
+permissions:
+  actions: write
+  checks: read
+
+jobs:
+  rerun:
+    if: github.event.workflow_run.conclusion == 'failure' && github.event.workflow_run.run_attempt < 4
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - name: Rerun jobs that never got a runner
+        env:
+          GH_TOKEN: ${{ github.token }}
+          GH_REPO: ${{ github.repository }}
+          RUN_ID: ${{ github.event.workflow_run.id }}
+          ATTEMPT: ${{ github.event.workflow_run.run_attempt }}
+          WORKFLOW_ID: ${{ github.event.workflow_run.workflow_id }}
+          BRANCH: ${{ github.event.workflow_run.head_branch }}
+          EVENT: ${{ github.event.workflow_run.event }}
+        run: |
+          jobs=$(gh api "repos/$GH_REPO/actions/runs/$RUN_ID/attempts/$ATTEMPT/jobs" \
+            --jq '.jobs[] | select(.conclusion != "success")
+              | "\(.id) \(.conclusion) \(.steps | length)"')
+          # `--failed` reruns every one of these jobs, including one that timed out as `cancelled`.
+          while read -r job conclusion steps; do
+            if [[ $conclusion != cancelled || $steps != 0 ]]; then
+              echo "Job $job ended $conclusion after $steps steps; the failure stands"
+              exit 0
+            fi
+            not_acquired=$(gh api "repos/$GH_REPO/check-runs/$job/annotations" \
+              --jq 'any(.[]; .message | contains("was not acquired by Runner"))')
+            if [[ $not_acquired != true ]]; then
+              echo "Job $job was cancelled before its first step for another reason; the failure stands"
+              exit 0
+            fi
+          done <<< "$jobs"
+          newest=$(gh api -X GET "repos/$GH_REPO/actions/workflows/$WORKFLOW_ID/runs" \
+            -f branch="$BRANCH" -f event="$EVENT" -F per_page=1 \
+            --jq '.workflow_runs[0] | "\(.id) attempt \(.run_attempt) \(.status)"')
+          # Someone may have rerun this run since the event; its `status` changes before its `run_attempt`.
+          if [[ $newest != "$RUN_ID attempt $ATTEMPT completed" ]]; then
+            echo "Newest run is $newest, not run $RUN_ID attempt $ATTEMPT completed"
+            exit 0
+          fi
+          gh run rerun "$RUN_ID" --failed
