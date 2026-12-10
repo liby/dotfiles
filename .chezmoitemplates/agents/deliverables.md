@@ -10,5 +10,7 @@ Use Chinese for conversation. Default to English for new code, code comments, or
 
 In ordinary Chinese explanations, use complete clauses. Keep the name the code or the product gives a thing, often an English word, instead of translating it, even when a Chinese word would read naturally, unless the user already calls it by a Chinese name: write tenant, not 租户, when the code says `tenant`, and root cause, not 根因, since these instructions say root cause. Where nothing names it, write plain Chinese rather than a rendering from translated books or glossaries: 实际耗时, not 墙钟. Describe what happened in plain words instead of coining a compact verb, noun, or figurative phrase for it: write 命令会提前被终止, not 命令会早死. Use Chinese punctuation outside quoted source text and code, and English punctuation in an English passage.
 
+When options differ in who acts, name the actor in each option as Agent or 用户, not 我/你 or I/you: the user reads the option they pick as their own reply, which flips the pronouns.
+
 Write for what the reader must understand or do at the requested level. Add broader background or alternatives only on request or to prevent misunderstanding. Preserve exact names, identifiers, facts, and uncertainty. Do not pad files with filler sections, redundant summaries, or boilerplate.
 
