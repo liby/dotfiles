@@ -90,7 +90,7 @@
     "filesystem": {
       "allowWrite": {{ concat (includeTemplate "sandbox/allowed-write-paths.json" . | fromJson) (includeTemplate "sandbox/credential-write-paths.json" . | fromJson) (list "~/.claude" "~/.codex") | toPrettyJson | indent 6 | trim }},
       "denyRead": {{ includeTemplate "sandbox/denied-read-paths.json" . }},
-      "allowRead": {{ includeTemplate "sandbox/allowed-read-paths.json" . }}
+      "allowRead": {{ concat (includeTemplate "sandbox/allowed-read-paths.json" . | fromJson) (list "~/.gnupg") | toPrettyJson | indent 6 | trim }}
     },
     "network": {
       "allowedDomains": {{ includeTemplate "sandbox/allowed-domains.json" . }},
