@@ -44,7 +44,7 @@ sh -c "$(curl -fsLS https://get.chezmoi.io)" -- -b "$(mktemp -d)" init --apply l
 
 If setup fails, resolve the reported error and rerun the command you used to continue under [chezmoi's script lifecycle](https://www.chezmoi.io/user-guide/use-scripts-to-perform-actions/).
 
-After setup, run `gh auth login`: Git uses that sign-in over HTTPS to push to GitHub and to fetch private repositories, and the background upgrade job updates gh extensions only with it.
+After setup, run `gh auth login -p https`: Git uses that sign-in over HTTPS to push to GitHub and to fetch private repositories, and the background upgrade job updates gh extensions only with it.
 
 If you use [Rex](https://www.superlogical.com/rex), install and open it manually, then run `setup-rex` once from an ordinary Rex pane. Rex settings that `chezmoi apply` writes take effect after you reopen the app.
 

@@ -21,7 +21,7 @@ host={{ .private.gitlabHost | quote }}
 # registry domains, which it pre-fills from the current repository's remote and the saved
 # configuration.
 if [[ -z $(/opt/homebrew/bin/glab config get user --host "$host") ]]; then
-  /opt/homebrew/bin/glab auth login --web --hostname "$host" --api-host "$host" -p https -g ssh --ssh-hostname "$host" --container-registry-domains "$(/opt/homebrew/bin/glab config get container_registry_domains --host "$host")" --insecure-storage
+  /opt/homebrew/bin/glab auth login --web --hostname "$host" --api-host "$host" -p https -g https --ssh-hostname "$host" --container-registry-domains "$(/opt/homebrew/bin/glab config get container_registry_domains --host "$host")" --insecure-storage
 fi
 
 # configure-docker finds glab on PATH to decide where to install Docker's helper, and fails without

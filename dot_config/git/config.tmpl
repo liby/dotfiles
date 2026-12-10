@@ -93,6 +93,11 @@
 [status]
   showStash = true
 
+# The private GitLab serves Git over HTTPS only, while its repositories still commit SSH URLs, such as Cargo git dependencies.
+[url "https://{{ .private.gitlabHost }}/"]
+  insteadOf = git@{{ .private.gitlabHost }}:
+  insteadOf = ssh://git@{{ .private.gitlabHost }}/
+
 [include]
   path = github.config
 
