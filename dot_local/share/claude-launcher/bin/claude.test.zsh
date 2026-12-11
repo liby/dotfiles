@@ -19,7 +19,7 @@ cp "$repo_root/dot_local/share/claude-launcher/bin/executable_claude" "$launcher
 # The mk entries gateway mode exports; with the two Vertex switches they select the gateway in Claude Code.
 entry_vars=(ANTHROPIC_AUTH_TOKEN ANTHROPIC_VERTEX_BASE_URL ANTHROPIC_VERTEX_PROJECT_ID)
 gateway_vars=($entry_vars CLAUDE_CODE_SKIP_VERTEX_AUTH CLAUDE_CODE_USE_VERTEX)
-traced_vars=($gateway_vars CLAUDE_CODE_GB_DISK_CACHE_WHEN_TELEMETRY_OFF FORCE_HYPERLINK)
+traced_vars=($gateway_vars CLAUDE_CODE_DISABLE_DANGEROUS_RM_TIMEOUT CLAUDE_CODE_GB_DISK_CACHE_WHEN_TELEMETRY_OFF FORCE_HYPERLINK)
 
 {
   print -r -- '#!/bin/zsh -f'
@@ -95,16 +95,16 @@ typeset -a claude_args=(
   '*'
 )
 expected_claude=$(format_call claude "${claude_args[@]}")
-expected_subscription="$expected_claude with CLAUDE_CODE_GB_DISK_CACHE_WHEN_TELEMETRY_OFF=1"
+expected_subscription="$expected_claude with CLAUDE_CODE_DISABLE_DANGEROUS_RM_TIMEOUT=1 CLAUDE_CODE_GB_DISK_CACHE_WHEN_TELEMETRY_OFF=1"
 expected_mk_gets=$(for name in $entry_vars; do format_call mk get --store icloud claude-gateway/$name; done)
-expected_gateway="$expected_mk_gets"$'\n'"$expected_claude with ANTHROPIC_AUTH_TOKEN=synthetic-ANTHROPIC_AUTH_TOKEN ANTHROPIC_VERTEX_BASE_URL=synthetic-ANTHROPIC_VERTEX_BASE_URL ANTHROPIC_VERTEX_PROJECT_ID=synthetic-ANTHROPIC_VERTEX_PROJECT_ID CLAUDE_CODE_SKIP_VERTEX_AUTH=1 CLAUDE_CODE_USE_VERTEX=1"
+expected_gateway="$expected_mk_gets"$'\n'"$expected_claude with ANTHROPIC_AUTH_TOKEN=synthetic-ANTHROPIC_AUTH_TOKEN ANTHROPIC_VERTEX_BASE_URL=synthetic-ANTHROPIC_VERTEX_BASE_URL ANTHROPIC_VERTEX_PROJECT_ID=synthetic-ANTHROPIC_VERTEX_PROJECT_ID CLAUDE_CODE_SKIP_VERTEX_AUTH=1 CLAUDE_CODE_USE_VERTEX=1 CLAUDE_CODE_DISABLE_DANGEROUS_RM_TIMEOUT=1"
 
 run_claude subscription "${claude_args[@]}"
-assert_equal "$(< "$trace_file")" "$expected_subscription" "subscription mode did not call only the native Claude executable with the flag-cache switch"
+assert_equal "$(< "$trace_file")" "$expected_subscription" "subscription mode did not call only the native Claude executable with the dangerous-removal and flag-cache switches"
 assert_declares subscription "subscription mode did not declare itself"
 
 run_claude gateway "${claude_args[@]}"
-assert_equal "$(< "$trace_file")" "$expected_gateway" "gateway mode did not give the native executable the gateway entries from mk and the switches"
+assert_equal "$(< "$trace_file")" "$expected_gateway" "gateway mode did not give the native executable the gateway entries from mk and the switches, the dangerous-removal one included"
 assert_declares gateway "gateway mode did not declare itself"
 
 run_claude subscription --gateway "${claude_args[@]}"
