@@ -136,7 +136,7 @@ SNOWFLAKE_AUTH_FORCE_SERVER = "true"
 # Tools such as tsx and mbx bind randomly named sockets under TMPDIR. The system
 # temp directory also holds other apps' sockets (VS Code's Git askpass, Chrome),
 # so it cannot be opened to sandboxed commands; this directory and its socket
-# entry give commands their own.
+# entry give commands their own. mcp/allowed-directories.json lists it too.
 TMPDIR = "{{ .chezmoi.homeDir }}/.cache/codex-tmp"
 
 [tui]

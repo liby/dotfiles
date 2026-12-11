@@ -1,0 +1,6 @@
+[
+  "{{ output "getconf" "DARWIN_USER_TEMP_DIR" | trim | trimSuffix "/" }}",
+  "/private/tmp",
+  "{{ .chezmoi.homeDir }}/.cache/codex-tmp",
+  "{{ .chezmoi.homeDir }}/Code/worktrees"
+]
