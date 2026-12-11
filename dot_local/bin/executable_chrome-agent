@@ -35,10 +35,12 @@ if ! answers; then
     done
     # Any local process that reaches the port can autofill a saved password into a page and read it back, so this
     # profile offers to save none.
+    # A saved window placement that fills the screen reopens the window zoomed, which can undo the minimizing below and
+    # makes DevTools report the window maximized even when it is minimized.
     prefs="$profile/Default/Preferences"
     mkdir -p "${prefs:h}"
     if [[ -s $prefs ]]; then
-      jq '.credentials_enable_service = false' "$prefs" >"$prefs.new" && mv "$prefs.new" "$prefs"
+      jq '.credentials_enable_service = false | del(.browser.window_placement)' "$prefs" >"$prefs.new" && mv "$prefs.new" "$prefs"
     else
       print '{"credentials_enable_service": false}' >"$prefs"
     fi
@@ -57,15 +59,32 @@ if ! answers; then
       sleep 0.2
     done
     if answers; then
-      # A browser with no page reads to agents as a broken connection, so open a window that stays in the background.
+      # A browser with no page reads to agents as a broken connection, so open a window. A background window still sits
+      # onscreen behind the active app, covering the desktop and catching clicks meant for it, so it is minimized.
+      # Target.createTarget's windowState leaves the first window of a cold start onscreen, so the window is minimized
+      # after it exists, and the state is read back because a successful minimize can still be undone.
       node --input-type=module -e '
         const version = await (await fetch(`http://127.0.0.1:${process.argv[1]}/json/version`)).json();
         const session = new WebSocket(version.webSocketDebuggerUrl);
-        session.onopen = () => session.send(JSON.stringify({id: 1, method: "Target.createTarget",
-          params: {url: "about:blank", newWindow: true, background: true}}));
-        session.onmessage = () => session.close();
+        const send = (id, method, params) => session.send(JSON.stringify({id, method, params}));
+        let targetId;
+        session.onopen = () => send(1, "Target.createTarget", {url: "about:blank", newWindow: true, background: true});
+        session.onmessage = (event) => {
+          const {id, result} = JSON.parse(event.data);
+          if (id === 1 && result?.targetId) {
+            targetId = result.targetId;
+            send(2, "Browser.getWindowForTarget", {targetId});
+          } else if (id === 2 && result?.windowId) {
+            send(3, "Browser.setWindowBounds", {windowId: result.windowId, bounds: {windowState: "minimized"}});
+          } else if (id === 3 && result) {
+            send(4, "Browser.getWindowForTarget", {targetId});
+          } else {
+            session.close();
+            if (id !== 4 || result?.bounds?.windowState !== "minimized") process.exit(1);
+          }
+        };
         session.onerror = () => process.exit(1);
-      ' "$port" || print -u2 "chrome-agent: could not open a background window."
+      ' "$port" || print -u2 "chrome-agent: could not open a minimized window."
     else
       print -u2 "chrome-agent: nothing answers on 127.0.0.1:$port; quit Google Chrome Beta and run chrome-agent again."
       exit 1
