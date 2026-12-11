@@ -45,11 +45,13 @@ if ! answers; then
     # open hands the browser to launchd, so it outlives the MCP server that started it: Pi kills a stopped server's whole process group.
     # -n keeps open from handing the request to a Chrome Beta still running, such as the one quitting, which would raise its window.
     # Chrome ignores --remote-debugging-port on its default data directory, hence the separate one.
-    # Chrome brings itself to the front when it opens its first window, even under open -g, so it starts without one.
+    # Chrome brings itself to the front when it opens its first window, even under open -g, so it starts without one
+    # through --silent-launch: --no-startup-window with a debugging port keeps Chrome running after Quit, a restart's
+    # included, until a DevTools client closes it.
     open -n -g -a 'Google Chrome Beta' --args \
       --user-data-dir="$profile" \
       --remote-debugging-port="$port" \
-      --no-first-run --no-default-browser-check --no-startup-window
+      --no-first-run --no-default-browser-check --silent-launch
     for _ in {1..50}; do
       answers && break
       sleep 0.2
