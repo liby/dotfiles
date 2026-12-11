@@ -44,6 +44,14 @@ if ! answers; then
     else
       print '{"credentials_enable_service": false}' >"$prefs"
     fi
+    # Chrome Beta warns before quitting by default, which the user does not want for this browser. Chrome reads that
+    # setting from Local State, not from the profile's Preferences.
+    state="$profile/Local State"
+    if [[ -s $state ]]; then
+      jq '.browser.confirm_to_quit = false' "$state" >"$state.new" && mv "$state.new" "$state"
+    else
+      print '{"browser": {"confirm_to_quit": false}}' >"$state"
+    fi
     # open hands the browser to launchd, so it outlives the MCP server that started it: Pi kills a stopped server's whole process group.
     # -n keeps open from handing the request to a Chrome Beta still running, such as the one quitting, which would raise its window.
     # Chrome ignores --remote-debugging-port on its default data directory, hence the separate one.
