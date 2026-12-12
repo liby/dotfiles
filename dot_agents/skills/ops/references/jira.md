@@ -1,5 +1,7 @@
 Sign in with `twg login` in an interactive terminal with text output; without a terminal it cannot prompt for the browser sign-in.
 
+Create a ticket about a Sentry issue from Sentry, as the [Sentry reference](sentry.md) describes, so the two stay linked.
+
 Read a ticket and its discussion together. Omit `--comments` when you only need the ticket fields.
 
 ```sh

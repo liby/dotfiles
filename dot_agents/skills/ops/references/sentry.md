@@ -28,3 +28,12 @@ Resolve immediately with `sentry issue resolve "$org/$id"`, then verify the stat
 ```sh
 sentry issue view "$org/$id" --fresh --json | jq -r '[.id,.shortId,.status] | @tsv'
 ```
+
+Create the Jira ticket for an issue through Sentry's Jira integration rather than in Jira, so the two link both ways; a branch and merge request named with its key then link the code too. Reuse a ticket already in the issue's `externalIssues`; a failed or ambiguous lookup does not show that none exists. Otherwise read the integration's creation form, whose defaults are what Sentry's Create Jira Issue button fills in: the exception message as the title, and a description that links back to the issue above its stack trace:
+
+```sh
+sentry api "organizations/$org/issues/$id/integrations/" --json | jq -c 'if .status < 300 then .body[] | {id,provider:.provider.key,externalIssues:[.externalIssues[]? | {key,url}]} else . end'
+sentry api "organizations/$org/issues/$id/integrations/$integration_id/?action=create" --json | jq -c 'if .status < 300 then .body.createIssueConfig[] | select(.default != null or .required) | {name,label,required,default} else . end'
+```
+
+The ticket is for the people who track the work; the linked issue keeps the events and stack trace, and the merge request carries the investigation, cause and fix. Title it with the failure as its users or operators meet it, not the exception message, which can carry customer identifiers, or internal function and step names. Below the prefilled link, replace the stack trace with a sentence or two on what was observed to go wrong and what it affected, and leave out the cause, the fix and anything not yet established, even when the ticket is filed after the fix. Preview the project, title and description and wait for approval, then create it with `-X POST` on the form's path without the query, passing the field names and values as the JSON `--input`; `PUT` on that path links an existing ticket instead. Confirm the new key in the issue's `externalIssues`. When the fix has already merged without a ticket, the same preview can propose moving the new ticket to the done status with `twg jira workitem transition` and putting its key at the start of the merge request title.

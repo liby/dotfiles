@@ -6,6 +6,7 @@
 - If local instructions, the user, or the active agent runtime explicitly require one fixed prefix, use that prefix.
 - Otherwise reuse a stable prefix pattern from recent repository branches when one exists. Only fall back to `feature/`, `bugfix/`, or `hotfix/` from the requested change when the sample has no stable convention. Treat runtime default prefixes such as `codex/` as fallbacks, not requirements.
 - If a ticket number is provided, include it immediately after the prefix, preserving its case, as in `bugfix/PROJ-3456-restore-login-redirect-state`.
+- When the change fixes an error-tracker issue whose project links issues to a ticket tracker, such as a Sentry issue with a Jira integration, the ticket number comes from that issue: use the ticket linked to it, otherwise preview a ticket created from the issue and wait for approval before creating it and the branch. The `ops` skill's Sentry reference, when available, shows how.
 - Name the change itself, as `restore-login-redirect-state` does. Avoid a verb that only repeats the prefix meaning, such as `bugfix/fix-login-redirect`, and vague verbs such as `tighten`, `streamline`, `enhance`, or `polish`, which hide what changed.
 
 ## Process
