@@ -1,23 +1,12 @@
 [alias]
-  st = status
-
   aa = "!git add -A && git commit --amend --no-edit"
-  as = commit --amend --no-edit
 
   lg = log --graph --abbrev-commit --date=short --boundary --pretty=format:'%Cred%h%Creset -%C(yellow)%d%Creset %s %Cgreen(%cd) %Cblue[%cn]%Creset'
 
   pf = push --force-with-lease
 
-  fix = "!f() { git add -A && git commit --fixup $1 && GIT_SEQUENCE_EDITOR=true git rebase -i $1^; }; f"
-  rb = rebase
-  rba = rebase --abort
-  rbc = rebase --continue
-  rbs = rebase --skip
-
   base = !git fetch origin && git reset --hard origin/HEAD
   sync = !git fetch origin && git reset --hard @{u}
-
-  lt = for-each-ref --merged=HEAD --sort=-creatordate --count=1 --format='%(refname:short)' refs/tags
 
 [branch]
   autosetuprebase = always
