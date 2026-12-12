@@ -12,7 +12,7 @@
 
 ### 共享的 instructions
 
-三个 agent [共用一套全局 instructions（英文设计说明）](CONCEPTS.md#shared-agent-instructions)，Markdown 片段按主题放在 [`.chezmoitemplates/agents/`](../.chezmoitemplates/agents/)。chezmoi 用它们生成 `~/.claude/CLAUDE.md`、`~/.codex/AGENTS.md` 和 `~/.pi/agent/AGENTS.md`，其中针对 Claude Code 还加了几条有关它自身工具的规则，比如 LSP、WebFetch 和 sandbox。一处修改，所有 agent 同时生效。
+三个 agent [共用一套全局 instructions（英文设计说明）](CONCEPTS.md#shared-agent-instructions)，Markdown 片段按主题放在 [`.chezmoitemplates/agents/`](../.chezmoitemplates/agents/)。chezmoi 用它们生成 `~/.claude/CLAUDE.md`、`~/.codex/AGENTS.md` 和 `~/.pi/agent/AGENTS.md`，其中针对 Claude Code 还加了几条有关它自身工具的规则，比如 WebFetch 和 sandbox。一处修改，所有 agent 同时生效。
 
 ### 共享的 skills
 

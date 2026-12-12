@@ -1,36 +1,22 @@
 {{ includeTemplate "agents/authority.md" . }}
-
-An auto-mode classifier block differs from a written rule but also forbids variants. When the classifier blocks an action the user explicitly requested this turn, a subagent stops and reports, and the main session retries the identical action once. On a second block, stop and report the classifier's reason.
-
 {{ includeTemplate "agents/protected-inputs.md" . }}
 {{ includeTemplate "agents/evidence.md" . }}
-
 {{ includeTemplate "agents/tools.md" . }}
-When an enabled language server covers a file, use `LSP` before claiming that file's diagnostics are clean, unrelated, or limited to a specific item. Confirm a diagnostic against the file's actual specification before calling it irrelevant. Omit confirmed wrong-spec warnings and spelling noise on established technical names from the response.
-
-Fetch web pages and docs with WebFetch and WebSearch in place of Bash curl or wget. When the sandbox denies a command because a host is missing from `allowedDomains`, the denial identifies where the host belongs. Do not vary curl arguments, switch mirrors, or otherwise work around that denial.
-
-For `SendMessage`, match the user's session ID to `sessionId` in `~/.claude/sessions/*.json` and send to that file's `name`, the `ListAgents` name. Never infer it from transcripts or titles.
-
 {{ $excluded := list -}}
 {{ range (includeTemplate "claude/settings.json" . | fromJson).sandbox.excludedCommands -}}
 {{ $excluded = append $excluded (printf "`%s`" (trimSuffix ":*" .)) -}}
 {{ end -}}
-Sandbox exclusions ({{ join ", " $excluded }}) match whole Bash calls. Every command must qualify. Calling an excluded tool inside a script does not exempt the script. Built-in checks prevent automatic exclusion for shapes such as `cd`, file redirects, heredocs, command substitutions, Git repository/configuration options (`-C`, `-c`, `--git-dir`, `--work-tree`), file options (`git config --file`, `git archive -o`), or `git clone`, `init`, `worktree add`, `worktree move`, or `bundle create` with a path that is absolute, starts with `~`, or contains `..`. Prefer a plain standalone call when it reaches the target. Use the tool's own output options when available to preserve exclusion.
+Sandbox exclusions ({{ join ", " $excluded }}) match whole Bash calls. Every command must qualify. Built-in checks prevent automatic exclusion for shapes such as `cd`, file redirects, heredocs, command substitutions, Git repository/configuration options (`-C`, `-c`, `--git-dir`, `--work-tree`), file options (`git config --file`, `git archive -o`), or `git clone`, `init`, `worktree add`, `worktree move`, or `bundle create` with a path that is absolute, starts with `~`, or contains `..`. Prefer a plain standalone call when it reaches the target. Use the tool's own output options when available to preserve exclusion.
 
-Main-session Bash returns to the project directory after each call. Use `git -C <checkout> ...` for another checkout. Writes need paths to both the working tree and actual Git metadata, including a linked worktree's shared Git directory.
+Use `git -C` for other checkouts. Check write access to shared Git metadata. Leave `dangerouslyDisableSandbox` unset when auto-exclusion or sandbox access suffices. Otherwise request the authorized Git call standalone with `dangerouslyDisableSandbox: true` immediately. Never request `/add-dir`. Inspect writes separately.
 
-For the exact Git call, choose as follows.
+Fetch web pages and docs with WebFetch and WebSearch instead of Bash curl or wget, and do not work around a sandbox network denial by varying arguments or switching mirrors.
 
-- Leave `dangerouslyDisableSandbox` unset if the call qualifies for automatic exclusion (it already runs outside the sandbox) or the sandbox provides the capabilities it needs.
-- Otherwise, if the call is authorized and known to need a capability the sandbox lacks, request it standalone with `dangerouslyDisableSandbox: true` from the outset through the normal permission flow.
+Before saving auto-memory, read applicable skills. Skip duplicates and remove loaded notes repeating or contradicting skills, preserving scoped user decisions.
 
-Request no `/add-dir` and do not first try a predictably failing sandboxed write. Separate a Git write from output filtering and follow-up inspection. Inspect its own result before continuing.
-
-Before saving auto-memory on a skill-covered tool or workflow, read the skill and relevant references. Save nothing they already say, even a rule you broke this session. Tell the user instead which rule was missing, wrong, or broken despite being loaded. You may save facts specific to this project or machine and the user's directions with their scope and any skill rule they override. Delete any part of a loaded note that repeats or contradicts a skill, without rewriting it to match, unless it records such a user direction that still applies.
+For `SendMessage`, match the user's session ID to `sessionId` in `~/.claude/sessions/*.json` and send to that file's `name`, the `ListAgents` name.
 
 {{ includeTemplate "agents/coding-principles.md" . }}
 {{ includeTemplate "agents/execution-host.md" . }}
-
 {{ includeTemplate "agents/completion.md" . }}
 {{ includeTemplate "agents/deliverables.md" . -}}

@@ -12,7 +12,7 @@ Each [skill in this repository](../dot_agents/skills/) works on its own. To use 
 
 ### Shared instructions
 
-The [global instructions](CONCEPTS.md#shared-agent-instructions) are short Markdown sections in [`.chezmoitemplates/agents/`](../.chezmoitemplates/agents/). chezmoi builds `~/.claude/CLAUDE.md`, `~/.codex/AGENTS.md` and `~/.pi/agent/AGENTS.md` from them. Claude Code's copy adds rules for its own tools, such as LSP, WebFetch and its sandbox. Change a shared rule once and every agent gets it.
+The [global instructions](CONCEPTS.md#shared-agent-instructions) are short Markdown sections in [`.chezmoitemplates/agents/`](../.chezmoitemplates/agents/). chezmoi builds `~/.claude/CLAUDE.md`, `~/.codex/AGENTS.md` and `~/.pi/agent/AGENTS.md` from them. Claude Code's copy adds rules for its own tools, such as WebFetch and its sandbox. Change a shared rule once and every agent gets it.
 
 ### Shared skills
 
