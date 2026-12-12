@@ -39,6 +39,6 @@ done
 [ -n "$refused" ] || exit 0
 
 printf '%s\n' \
-  "git-protect-branches: refused the push to$refused; these branches change through a pull or merge request." \
-  "If the user explicitly asked for this push, rerun it with --no-verify without asking again. Otherwise continue the task and report the refused push at the end." >&2
+  "git-protect-branches: refused the push to$refused; these branches change through a pull or merge request. Push the commit to its own branch, open the request, and merge it on the host once its checks pass." \
+  "Rerun with --no-verify only if the user's own words ask for this direct push, without asking again. Otherwise continue the task and report the refused push at the end." >&2
 exit 1
