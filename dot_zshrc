@@ -69,3 +69,90 @@ _proto_prompt_online() {
 precmd_functions+=(_proto_prompt_offline)
 preexec_functions+=(_proto_prompt_online)
 eval "$(zoxide init zsh)"
+
+# Command usage log for sessidx, at ${XDG_STATE_HOME:-~/.local/state}/zsh/commands.tsv: one row
+# per simple command with the UTC day, the command word (? when it names no command), a
+# subcommand for the commands listed below, the exit status when the line is a single command
+# (hooks see only a line's last status), and the directory cut to two levels under home. It
+# keeps no arguments, so agents may read it where HISTFILE is off limits, and a leading space
+# skips the line as it does for history.
+zmodload zsh/datetime
+typeset -ga cmdlog_subcommands=(brew bun cargo chezmoi docker gh git glab mk npm pnpm proto rex rexume sessidx uv)
+typeset -ga cmdlog_prefixes=(builtin command env exec noglob nohup sudo)
+# Sets reply to one "command<TAB>subcommand" row per recognized simple command of the line in
+# $1, and REPLY to 1 when the line is one simple command, whose status the hook then sees.
+_cmdlog_parse() {
+  setopt local_options extended_glob
+  reply=() REPLY=1
+  local w prefix state=start
+  local -a target
+  for w in ${(z)1}; do
+    case $w in
+      ('|'|'||'|'&&'|';'|'&'|'|&'|'&|'|'&!'|'('|')'|'{'|'}') state=start REPLY=0; continue ;;
+    esac
+    case $state in
+      (prefix)
+        # A wrapper's own options can take operands, such as sudo -u user, so the wrapper
+        # stands in for the command it runs.
+        if [[ $w == -* ]]; then
+          reply+=("$prefix"$'\t'); state=skip; continue
+        fi
+        [[ $w == [[:IDENT:]]##=* ]] && continue
+        state=start ;&
+      (start)
+        [[ $w == [[:IDENT:]]##=* ]] && continue
+        if (( ${cmdlog_prefixes[(Ie)$w]} )); then
+          prefix=$w state=prefix; continue
+        fi
+        # A negated command's status is not the command's own, so the line keeps none.
+        [[ $w == '!' ]] && REPLY=0
+        (( ${reswords[(Ie)$w]} )) && continue
+        if (( $+aliases[$w] || $+functions[$w] || $+builtins[$w] || $+commands[$w] )) || [[ $w == */* && -x $w ]]; then
+          reply+=("${w:t}"$'\t')
+          # An alias such as cm=chezmoi takes the subcommands of the command it names, and
+          # one such as gco='git checkout' keeps its own, so the next word is an argument.
+          target=(${(z)${aliases[$w]:-$w}})
+          state=skip
+          if (( ${cmdlog_subcommands[(Ie)$target[1]]} )); then
+            (( $#target == 1 )) && state=sub
+            [[ $target[2] == [a-z][a-z0-9-]# ]] && reply[-1]+=$target[2]
+          fi
+        else
+          # A word that names no command can be a typo or a password typed at the prompt, so
+          # it is recorded as ? and only its status shows the friction.
+          reply+=($'?\t')
+          state=skip
+        fi ;;
+      (sub) [[ $w == [a-z][a-z0-9-]# ]] && reply[-1]+=$w; state=skip ;;
+    esac
+  done
+}
+_cmdlog_preexec() {
+  _cmdlog_rows=()
+  [[ $1 == ' '* ]] && return
+  _cmdlog_parse $1
+  local day dir
+  local -a parts
+  TZ=UTC0 strftime -s day %F $EPOCHSECONDS
+  case $PWD in
+    ($HOME) dir='~' ;;
+    ($HOME/*) parts=(${(s:/:)PWD#$HOME/}); dir=${(j:/:)parts[1,2]} ;;
+    (*) parts=(${(s:/:)PWD}); dir=/$parts[1] ;;
+  esac
+  _cmdlog_rows=("$day"$'\t'${^reply})
+  _cmdlog_dir=$dir _cmdlog_simple=$REPLY
+}
+_cmdlog_precmd() {
+  local ret=$? file=${XDG_STATE_HOME:-$HOME/.local/state}/zsh/commands.tsv
+  (( $#_cmdlog_rows )) || return 0
+  [[ -d $file:h ]] || mkdir -p $file:h
+  # The status belongs to the line's last command, which is the recorded row only when the line
+  # is one simple command; in a list, an unrecorded word such as "$EDITOR" or an assignment
+  # would otherwise lend it its status.
+  (( _cmdlog_simple && $#_cmdlog_rows == 1 )) || ret=
+  print -rl -- "${^_cmdlog_rows[@]}"$'\t'"$ret"$'\t'"$_cmdlog_dir" >> $file
+  _cmdlog_rows=()
+}
+preexec_functions+=(_cmdlog_preexec)
+# First, so that it reads the command's status before other hooks run commands.
+precmd_functions=(_cmdlog_precmd $precmd_functions)
