@@ -77,10 +77,9 @@ extract_model = "gpt-6.2-sol"
 hide_rate_limit_model_nudge = true
 
 [permissions.development.filesystem]
-# Sandboxed commands write where Claude Code's and Pi's do. Codex write entries
-# also take only exact paths or a trailing `/**`, so the shared list's
-# /private/tmp globs are covered by :slash_tmp instead. A write outside these
-# needs an approved escalation, which grants root write.
+# Codex write entries take only exact paths or a trailing `/**`, so :slash_tmp
+# covers the shared list's /private/tmp globs. A write outside these needs an
+# approved escalation, which grants root write.
 ":root" = "read"
 ":slash_tmp" = "write"
 ":tmpdir" = "write"

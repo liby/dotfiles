@@ -4,7 +4,7 @@ A supplied page link gives you the page ID for `ntn pages get`. Otherwise search
 
 For a remembered topic or passage, try likely title words and synonyms in the languages used for titles. Shortlist distinct pages by title before fetching Markdown. For a single document, stop when its contents support the answer and cite the passage. A miss covers only the pages checked.
 
-The search example lists candidate titles. For row fields or the containing document, select the requested `.properties` or `.parent.data_source_id` inside the same `map`.
+For row fields or the containing document, select the requested `.properties` or `.parent.data_source_id` inside the search example's `map`.
 
 ```sh
 ntn api v1/search "query=$title" 'filter:={"property":"object","value":"page"}' | jq -c '.results |= map({id,url,title:([.properties[]? | select(.type=="title") | .title[].plain_text] | join(""))})'

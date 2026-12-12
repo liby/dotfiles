@@ -1,9 +1,8 @@
 #!/opt/homebrew/opt/snowflake-cli/libexec/bin/python
-# Run Homebrew's Snowflake CLI with its browser-SSO tokens cached in a file, so one sign-in serves
-# every later snow process until the token expires. On macOS the connector caches tokens only in
-# the Keychain, whose approvals bind to the code signature of Homebrew's ad hoc-signed Python and
-# lapse at every Python upgrade, prompting again in each concurrent process. Its Linux cache,
-# ~/.cache/snowflake/credential_cache_v1.json, is a mode 0600 file-locked JSON file instead.
+# Run Homebrew's Snowflake CLI with its browser-SSO tokens in the connector's Linux cache, a mode
+# 0600 file-locked JSON file, so one sign-in serves every later snow process until the token
+# expires. The macOS Keychain cache prompts again in each concurrent process after every Homebrew
+# Python upgrade, because its approvals bind to that ad hoc-signed Python's code signature.
 import atexit
 import json
 import os
@@ -95,8 +94,6 @@ def open_in_agent_browser(url):
     surface.daemon = True
     surface.start()
     pending_surfaces.append(surface)
-    # Each sign-in would otherwise leave its tab behind. By exit the connector has received its
-    # callback or given up.
     atexit.register(call_agent_browser_quietly, "Target.closeTarget", {"targetId": target})
     # A command timeout ends a waiting sign-in with SIGTERM, whose default action skips atexit.
     signal.signal(signal.SIGTERM, lambda *_: sys.exit(128 + signal.SIGTERM))

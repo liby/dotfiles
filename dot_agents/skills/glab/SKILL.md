@@ -8,7 +8,7 @@ allowed-tools:
   - Read
 ---
 
-Use `glab` for GitLab reads and writes. The rules below cover what `glab` does that its help does not make obvious.
+Use `glab` for GitLab reads and writes.
 
 ## Before a call
 
@@ -19,8 +19,6 @@ Do not run `glab auth status` unless a `glab` command fails with an auth or host
 Check an unfamiliar flag in that subcommand's help filtered to the flag, such as `glab mr merge --help | rg -- --sha`; whole help pages are large.
 
 For a workflow or behavior neither this skill nor the relevant subcommand's filtered help covers, `glab skills get glab` prints the guide bundled with the installed CLI. Use it as a syntax and capability reference; this skill governs conflicts, and the guide grants no authorization for pushes or other writes. Installed command help takes precedence over the guide on CLI behavior. If `glab skills get glab` fails, use command help instead.
-
-These calls fail in ways that recur:
 
 - `glab api` has no `--jq`, and on an HTTP error it prints the error body to stdout and exits non-zero, so start the same shell command with `set -o pipefail;` before piping it into `jq`; otherwise the pipeline takes `jq`'s exit status and the error can come out as `null` with exit 0. Keep `2>&1` out of that pipe, because glab's stderr then reaches `jq` as unparseable input, and do not cut the stream short with `head`: closing the pipe early kills glab with SIGPIPE, and pipefail reports the correct output as exit 141. Save the output to a file first when you need only part of it. Other commands print JSON with `-F json`, not `--json`, and accept `--jq` only together with `-F json`, and only where their help lists `-F --output`.
 - Quote every `glab api` path that contains `?`, `[`, or `*`; zsh otherwise aborts with `no matches found`.

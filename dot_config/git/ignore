@@ -1,4 +1,3 @@
-## Claude Code runtime directories
 **/.claude/.cc-writes/
 **/.claude/worktrees/
 # Claude Code appends this exact line when it is missing; keeping it here stops `chezmoi apply` drift.
@@ -7,26 +6,16 @@
 ## Local-only overrides
 *.local.*
 
-## General
 *.log
 ._*
 
 ## proto per-project tool pins
 .prototools
 
-## JetBrains
 .idea/
-
-## macOS
 .DS_Store
-
-## Node.js
 node_modules/
-
-## Python
 __pycache__/
 *.py[cod]
 .pytest_cache/
-
-## Visual Studio Code
 .vscode/

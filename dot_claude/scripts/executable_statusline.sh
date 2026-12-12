@@ -3,7 +3,6 @@ set -f
 
 input=$(</dev/stdin)
 
-# ── Colors ──────────────────────────────────────────────
 cyan='\033[38;2;86;182;194m'
 sky='\033[38;2;200;210;235m'
 amber='\033[38;2;224;168;112m'
@@ -23,19 +22,15 @@ reset='\033[0m'
 
 sep=" ${dim}∙${reset} " # U+2219 bullet operator: lower profile than │, distinct from the effort circle glyphs
 
-# ── Epoch (single fork) ─────────────────────────────────
 read -r _now _month < <(date "+%s %m")
 
-# ── Terminal width (CC passes COLUMNS/LINES as env to statusline) ──
-# Absent for non-tty -> fall back to 80. Scales the branch label and
-# rate-bar width down on narrow terminals.
+# Claude Code passes COLUMNS to the statusline when it runs on a TTY.
 cols=${COLUMNS:-80}
 if   (( cols < 60 ));  then branch_max=16; bar_width=6
 elif (( cols < 100 )); then branch_max=28; bar_width=8
 else                        branch_max=40; bar_width=10
 fi
 
-# ── Helpers ─────────────────────────────────────────────
 file_mtime() {
   stat -f %m "$1" 2>/dev/null || echo 0
 }
@@ -43,7 +38,7 @@ file_mtime() {
 # Render helpers return via globals (_pct_color, _bar, _row, _dollars) instead
 # of $( ) command substitution: each $( ) forks a subshell (~0.4 ms measured on
 # this machine) and these run per row on every statusline tick.
-color_for_pct() { # sets _pct_color
+color_for_pct() {
   if (( $1 >= 90 )); then _pct_color=$red
   elif (( $1 >= 70 )); then _pct_color=$coral
   elif (( $1 >= 50 )); then _pct_color=$cyan
@@ -51,7 +46,7 @@ color_for_pct() { # sets _pct_color
   fi
 }
 
-build_bar() { # sets _bar, _pct_color
+build_bar() {
   local pct=$1 width=$2
   (( pct < 0 )) && pct=0
   (( pct > 100 )) && pct=100
@@ -70,7 +65,7 @@ build_bar() { # sets _bar, _pct_color
   _bar="${_pct_color}${fill_buf}${faint}${empty_buf}${reset}"
 }
 
-cents_to_dollars() { # sets _dollars
+cents_to_dollars() {
   local raw
   printf -v raw "%.0f" "$1"
   local whole=$(( raw / 100 )) rem=$(( raw % 100 ))
@@ -79,7 +74,7 @@ cents_to_dollars() { # sets _dollars
   fi
 }
 
-render_rate_row() { # sets _row
+render_rate_row() {
   local label="$1" pct_raw="$2" reset_time="$3" suffix="$4"
   local pct pct_fmt
   printf -v pct "%.0f" "$pct_raw"
@@ -111,7 +106,6 @@ queue_extra_rate_row() {
   queue_row "Ex" "$extra_pct_raw" "$extra_reset" " ${dim}\$${extra_used}/\$${extra_limit}${reset}"
 }
 
-# ── Extract JSON data (single jq call) ──────────────────
 {
   read -r compact_at
   read -r usage_known
@@ -130,12 +124,12 @@ queue_extra_rate_row() {
 } < <(jq -r '
   def env_on($name): $ENV[$name] // "" | ascii_downcase | sub("^\\s+|\\s+$"; ""; "g") | IN("1", "true", "yes", "on");
   # Context % is measured against the token count where CC auto-compacts, which
-  # stdin does not carry: CLAUDE_CODE_AUTO_COMPACT_WINDOW, which CC passes to
-  # this script from the settings env and which outranks every autoCompactWindow
-  # setting, capped at the model window, less the min(max output tokens, 20000)
-  # plus 13000 buffer that CC reserves. A value jq cannot parse leaves Context
-  # unknown instead of failing the call, which would also drop the Vertex flag
-  # and send a gateway session to the subscription endpoints.
+  # stdin does not carry: CLAUDE_CODE_AUTO_COMPACT_WINDOW, which outranks every
+  # autoCompactWindow setting, capped at the model window, less the reserve of
+  # min(max output tokens, 20000) + 13000 that CC keeps, a fixed 33000 while the
+  # pinned models keep output budgets above 20000. A value jq cannot parse leaves
+  # Context unknown instead of failing the call, which would also drop the
+  # Vertex flag and send a gateway session to the subscription endpoints.
   (($ENV.CLAUDE_CODE_AUTO_COMPACT_WINDOW // "") | tonumber? // null) as $window
   | (if $window then ([.context_window.context_window_size, $window] | min) - 33000 else 0 end),
   # CC sends null until the first response after a start or a compaction. The
@@ -156,7 +150,6 @@ queue_extra_rate_row() {
   (.cost.total_cost_usd | if . > 0 then . * 1000 | round | "$\(. / 1000 | floor).\(. % 1000 + 1000 | tostring | .[1:])" else "" end)
 ' <<< "$input")
 
-# ── LINE 1: Context % │ Dir:branch │ Model │ Effort ──
 dir_name="${cwd##*/}"
 
 git_dirty=""
@@ -186,10 +179,9 @@ if [ -n "$git_branch" ]; then
   line1+="${muted}:${rose}${git_branch}${ruby}${git_dirty}${reset}"
 fi
 line1+="${sep}${claude}${model_name}${reset}"
-# effort.level is absent when the model has no effort parameter. Symbols mirror
-# the CLI's own effort ladder (○ ◐ ● ◉ ◈); colors run cold-to-hot like
-# color_for_pct. No ultracode display: it runs at any effort level and stdin
-# does not carry it.
+# effort.level is absent when the model has no effort parameter. The symbols
+# mirror the CLI's effort ladder. Ultracode is not shown: it runs at any effort
+# level and stdin does not carry it.
 if [ -n "$effort" ]; then
   line1+="${sep}"
   case "$effort" in
@@ -214,7 +206,6 @@ if [ "$vertex" = true ]; then
   exit 0
 fi
 
-# ── OAuth token resolution ──────────────────────────────
 # Claude Code's default macOS sources: the env token, else the Keychain item,
 # or the plaintext file CC writes when the Keychain is unavailable
 get_oauth_token() {
@@ -227,18 +218,15 @@ get_oauth_token() {
     jq -r '.claudeAiOauth.accessToken // empty' 2>/dev/null
 }
 
-# ── Fetch usage data (API, cached) ──────────────────────
 # The usage endpoint 429s aggressively (per-token window of ~5 requests,
 # retry-after often 0: https://github.com/anthropics/claude-code/issues/30930),
-# and CC's own background polling shares the same account budget. usage.json is
-# written only on verified success; failures back off via usage.retry; sessions
-# serialize fetches through refresh.lock. The cache lives outside /tmp so the
-# last snapshot survives reboots (startup renders before stdin has rate_limits).
-# rate-limits.json holds the latest observation of each limit merged from every
-# session's stdin and the API snapshot, so a new session starts from its
-# neighbours' live values instead of a snapshot up to a TTL old; a tick that
-# advances it publishes under refresh.lock. processes/<pid> records when each
-# Claude Code process's stdin last changed per window.
+# and CC's own background polling shares the same account budget, so sessions
+# fetch one at a time, back off after failures, and keep only verified
+# snapshots. The cache lives outside /tmp so the last snapshot survives reboots,
+# since startup renders before stdin has rate_limits. rate-limits.json merges
+# every session's latest observation of each limit with the snapshot, so a new
+# session starts from its neighbours' live values instead of a snapshot up to a
+# TTL old.
 cache_dir="${XDG_CACHE_HOME:-$HOME/.cache}/claude-statusline"
 usage_file="${cache_dir}/usage.json"
 rate_file="${cache_dir}/rate-limits.json"
@@ -246,9 +234,9 @@ retry_file="${cache_dir}/usage.retry"
 error_file="${cache_dir}/usage-last-error.json"
 lock_dir="${cache_dir}/refresh.lock"
 processes_dir="${cache_dir}/processes"
-retry_backoff_cold=300      # cold start or credential problem: retry soon
-cache_max_age_enabled=300   # 5 min when extra is active
-cache_max_age_disabled=10800 # 3h when extra is off (re-check if user enabled it)
+retry_backoff_cold=300
+cache_max_age_enabled=300
+cache_max_age_disabled=10800
 # Rows only the snapshot carries, such as a per-model weekly limit, would lag a
 # whole TTL. Usage under such a limit also counts toward 7d, so once 7d has
 # risen this many points past the snapshot, a snapshot at least this old is
@@ -285,7 +273,6 @@ read_usage_state() {
     # newer body too early instead of an older body too late
     usage_mtime=$(file_mtime "$usage_file")
     usage_data=$(<"$usage_file")
-    # Detect extra via pattern match (no fork); it also picks the TTL
     if [[ "$usage_data" =~ \"is_enabled\"[[:space:]]*:[[:space:]]*true ]]; then
       cache_max_age=$cache_max_age_enabled
       extra_active=1
@@ -342,9 +329,8 @@ refresh_usage_cache() { # [snapshot mtime an early refetch was decided on]
         # tuple so the Ex row and cache policy match the fresh response.
         read_usage_state
       else
-        # Keep the last failed body for post-hoc diagnosis; kept across later
-        # successes, so its mtime dates the last failure. Marker vocabulary is
-        # classified by read_usage_state.
+        # Keep the last failed body for diagnosis; successes leave it in place,
+        # so its mtime dates the last failure. retry_backed_off reads the marker.
         mv "$body_file" "$error_file" 2>/dev/null || rm -f "$body_file"
         printf '%s' "${http_code:-000}" > "$retry_file"
       fi
@@ -357,7 +343,6 @@ refresh_usage_cache() { # [snapshot mtime an early refetch was decided on]
 
 $needs_refresh && refresh_usage_cache
 
-# ── Rate limit lines ────────────────────────────────────
 # stdin rate_limits are process state in Claude Code: filled by API responses,
 # replayed unchanged while idle and across /clear (observed on 2.1.296), and a
 # window is present only while the API reports it and its reset has not passed
@@ -429,8 +414,6 @@ merge_rate_limits() { # shared_json; sets process_record, merged_limits, refetch
           then .[$k] = $pick else . end)) as $merged
     | (if $seen != "" and $record == $p then "" else $record | tojson end),
       (if $merged == $s then "" else $merged | tojson end),
-      # The merged 7d is the latest observation, so a lead over the snapshot
-      # is usage since the fetch
       (($a.seven_day | win) as $snap
         | $snap != null and ($a | keys | any(stdin_window | not))
           and $merged.seven_day.used_percentage - $snap.used_percentage >= $early_points
@@ -458,7 +441,6 @@ merge_rate_limits "$shared_data"
 if [ "$refetch_early" = true ] && ! retry_backed_off; then
   early_from=$usage_mtime
   refresh_usage_cache "$early_from"
-  # Show and publish the new snapshot on this tick
   [ "$usage_mtime" = "$early_from" ] || merge_rate_limits "$shared_data"
 fi
 # Replace the record whole: a torn one would make the next tick's replay look
@@ -524,7 +506,6 @@ for _i in "${!row_labels[@]}"; do
   rate_lines+="${rate_lines:+\n}${_row}"
 done
 
-# ── Output ──────────────────────────────────────────────
 printf "%b\n%b" "$line1" "$line2"
 [ -n "$rate_lines" ] && printf "\n%b" "$rate_lines"
 
