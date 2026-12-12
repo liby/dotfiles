@@ -6,13 +6,13 @@ My coding-agent setup supports Apple Silicon Macs only. Claude Code, Codex and P
 
 ## Use it
 
-Each [skill in this repository](../dot_agents/skills/) works on its own. To use one, copy its directory into your agent's skills directory. The full setup depends on my YubiKey and Maskey entries. Before installing it, [adapt the encrypted files and credential settings in your fork](SETUP.md#adapt-it).
+You can borrow a single [skill](../dot_agents/skills/) without the rest of this setup. The full setup depends on my YubiKey and Maskey entries. [The setup guide](SETUP.md#adapt-it) covers copying a skill and adapting the encrypted files and credential settings in your fork.
 
 ## What's inside
 
 ### Shared instructions
 
-The [global instructions](CONCEPTS.md#shared-agent-instructions) are short Markdown sections in [`.chezmoitemplates/agents/`](../.chezmoitemplates/agents/). chezmoi builds `~/.claude/CLAUDE.md`, `~/.codex/AGENTS.md` and `~/.pi/agent/AGENTS.md` from them. Claude Code's copy adds rules for its own tools, such as WebFetch and its sandbox. Change a shared rule once and every agent gets it.
+The [global instructions](CONCEPTS.md#shared-agent-instructions) are short Markdown sections in [`.chezmoitemplates/agents/`](../.chezmoitemplates/agents/). chezmoi builds `~/.claude/CLAUDE.md`, `~/.codex/AGENTS.md` and `~/.pi/agent/AGENTS.md` from them. Claude Code and Codex each add a few rules for their own tools, such as Claude Code's command sandbox. Change a shared rule once and every agent gets it.
 
 ### Shared skills
 
@@ -28,11 +28,11 @@ API keys live in [Maskey](https://github.com/Entwining/maskey), whose `icloud` s
 
 ### Agent orchestration in Rex
 
-I use [Rex](https://www.superlogical.com/rex) panes and [Rexume](https://github.com/Entwining/rexume) for multi-agent work. An orchestrator can hand review, research, or implementation to other agents as workers, such as Codex reviewing a Claude Code change. Each worker is a full CLI session in its own pane that you can step into. The orchestrator does not have to wait on its workers: Rexume saves each result and notifies it when a worker finishes. When the Rex server restarts, Rexume reopens the conversation in every pane: an interrupted turn continues, and the model, effort, and permission mode stay as they were. [`setup-rex`](../dot_local/bin/executable_setup-rex) installs the skills for Rex and Rexume, and this repository [manages Rex's settings and hooks](CONCEPTS.md#rex-integration).
+I use [Rex](https://www.superlogical.com/rex) panes and [Rexume](https://github.com/Entwining/rexume) for multi-agent work. An orchestrator can hand review, research, or implementation to other agents as workers, such as Codex reviewing a Claude Code change. Each worker is a full CLI session in its own pane that you can step into. The orchestrator does not have to wait on its workers: Rexume saves each result and notifies it when a worker finishes. When the Rex server restarts, Rexume's daemon reopens the agent conversations it supports: an interrupted turn continues, and the model, effort, and permission mode stay as they were. This repository [manages Rex's settings and hooks](CONCEPTS.md#rex-integration).
 
 ### A new Mac in one command
 
-The [chezmoi setup command](SETUP.md#set-up-a-new-mac) deploys the dotfiles, including the agents' shared instructions and skills. It also installs Homebrew packages, App Store apps and the coding agents. Setup asks for sign-ins, `sudo` and the YubiKey's PIN to decrypt files. If you use Rex, install the app separately and run `setup-rex`.
+The [chezmoi setup command](SETUP.md#set-up-a-new-mac) deploys the dotfiles, including the agents' shared instructions and skills. It also installs Homebrew packages, App Store apps and the coding agents. Setup asks for sign-ins, `sudo` and the YubiKey's PIN to decrypt files. If you use Rex, install the app separately and run [`setup-rex`](../dot_local/bin/executable_setup-rex), which installs the skills for Rex and Rexume.
 
 ## What it does not do
 

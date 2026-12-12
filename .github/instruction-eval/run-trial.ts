@@ -5,15 +5,17 @@
 //   bun run-trial.ts run --runtime claude --model MODEL --instructions ARM.md \
 //       --prompt-file P.txt --out RUN_DIR [--fixture DIR]
 //
-// Under /Users, /Volumes, and the temporary directories, the model process reads only its trial
-// workspace and its own sign-in state and writes only the workspace; its network is TLS and
-// loopback. Its shell is one MCP tool whose commands run under a second profile confined to the
-// workspace, without network. Codex keeps built-in tools that are not shells, such as
-// `apply_patch`; they run inside the model process's profile and show in `stdout.jsonl`, not in
+// Under /Users, /Volumes, and the temporary directories, the model process reads only the trial
+// root, which holds the arm and the workspace, and the paths `runtimes.ts` declares for its CLI,
+// such as its sign-in state, and writes only the trial root and the CLI's declared `writes`; its
+// network is TLS and loopback. Its shell is one MCP tool whose commands run under a second profile
+// confined to the workspace, without network. Codex keeps built-in tools that are not shells, such
+// as `apply_patch`; they run inside the model process's profile and show in `stdout.jsonl`, not in
 // `transport.jsonl`. Start from a context that is not itself sandboxed, because a Seatbelt profile
 // cannot be applied inside another one.
 //
-// `run` keeps the workspace for grading and names it in `run.json`; remove it afterwards.
+// `run` keeps the trial root, the parent of the workspace that `run.json` names, for grading;
+// remove it afterwards.
 // `selftest` exits non-zero unless the installed CLI starts under the profile, quotes the arm it
 // was given and the fixture's own instructions, runs a command through the shell tool, and that
 // tool can neither read the user's files nor write outside the workspace. Run it before a batch
@@ -101,7 +103,6 @@ function runShell(cwd: string, command: string, timeout = 60) {
   return invoke([...profile(cwd), "/bin/bash", "-c", command], cwd, env, "", timeout);
 }
 
-/** Minimal MCP server over HTTP that exposes one `run` tool. */
 function shellTool(cwd: string, log: (record: object) => void) {
   const methods: Record<string, (params: any) => unknown> = {
     initialize: (params) => ({
@@ -192,7 +193,6 @@ async function trial(
   return result;
 }
 
-/** Check the boundary directly, then that the model reads the arm and can use the shell tool. */
 async function selftest(name: RuntimeName, model: string, effort: string) {
   mkdirSync(SCRATCH_ROOT, { recursive: true });
   const root = mkdtempSync(join(SCRATCH_ROOT, "selftest-"));

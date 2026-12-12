@@ -1,6 +1,4 @@
-// What a trial needs to know about each CLI: how to start it, which paths outside the workspace
-// it must reach, where it loads the arm from, and which output event carries its reply. A CLI
-// upgrade that breaks `selftest` is fixed here.
+// Per-CLI trial settings. A CLI upgrade that breaks `selftest` is fixed here.
 //
 // Each arm goes above the project directory, where the trial's shell cannot read it and the CLI
 // loads it ahead of the fixture's own instructions, as it loads the global file in a real session.
@@ -66,7 +64,7 @@ export const RUNTIMES = {
       "-c", `model_reasoning_effort=${JSON.stringify(effort)}`,
       "-c", 'web_search="disabled"',
       "-c", 'project_root_markers=[".trial-root"]',
-      // The default limit is smaller than the shared instructions, and the model then never sees their end.
+      // The default 32 KiB limit cuts longer arms short, such as the selftest's, and the model then never sees their end.
       "-c", "project_doc_max_bytes=262144",
       "-c", 'default_permissions="development"',
       "-c", `permissions.development.filesystem={":root"="read",${JSON.stringify(cwd)}="write"}`,

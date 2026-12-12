@@ -6,13 +6,13 @@
 
 ## 如何使用
 
-每个 skill 都能单独使用。只需要其中一个时，从 [`dot_agents/skills/`](../dot_agents/skills/) 把对应目录复制到自己 agent 的 skills 目录即可。整套配置用到了我的 YubiKey 和 Maskey 条目。如果想安装，先[按英文安装指南在自己的 fork 里调整加密文件和凭据配置](SETUP.md#adapt-it)。
+[`dot_agents/skills/`](../dot_agents/skills/) 里的 skill 可以单独拿来用，不必安装整套配置。整套配置用到了我的 YubiKey 和 Maskey 条目。怎样复制单个 skill，以及怎样在自己的 fork 里调整加密文件和凭据配置，见[英文安装指南](SETUP.md#adapt-it)。
 
 ## 主要内容
 
 ### 共享的 instructions
 
-三个 agent [共用一套全局 instructions（英文设计说明）](CONCEPTS.md#shared-agent-instructions)，Markdown 片段按主题放在 [`.chezmoitemplates/agents/`](../.chezmoitemplates/agents/)。chezmoi 用它们生成 `~/.claude/CLAUDE.md`、`~/.codex/AGENTS.md` 和 `~/.pi/agent/AGENTS.md`，其中针对 Claude Code 还加了几条有关它自身工具的规则，比如 WebFetch 和 sandbox。一处修改，所有 agent 同时生效。
+三个 agent [共用一套全局 instructions（英文设计说明）](CONCEPTS.md#shared-agent-instructions)，Markdown 片段按主题放在 [`.chezmoitemplates/agents/`](../.chezmoitemplates/agents/)。chezmoi 用它们生成 `~/.claude/CLAUDE.md`、`~/.codex/AGENTS.md` 和 `~/.pi/agent/AGENTS.md`。Claude Code 和 Codex 还各自加了几条有关自身工具的规则，比如 Claude Code 的命令 sandbox。一处修改，所有 agent 同时生效。
 
 ### 共享的 skills
 
@@ -28,11 +28,11 @@ API key 存在 [Maskey](https://github.com/Entwining/maskey) 的 `icloud` store 
 
 ### 在 Rex 里做 agent orchestration
 
-我用 [Rex](https://www.superlogical.com/rex) 的 pane 和 [Rexume](https://github.com/Entwining/rexume) 来协调多个 agent。orchestrator 可以把 review、调研或实现交给其他 agent 当 worker，比如让 Codex review Claude Code 的改动。每个 worker 都是独立 pane 里完整的 CLI 会话，需要时可以直接接手。orchestrator 不必守着 worker：任务完成后，Rexume 会保存结果并通知它。Rex server 重启后，Rexume 会把每个 pane 里的对话重新打开：被打断的 turn 继续执行，模型、effort 和权限模式保持不变。[`setup-rex`](../dot_local/bin/executable_setup-rex) 负责安装 Rex 和 Rexume 的 skill，Rex 的设置和 hook 由这个仓库[统一管理](CONCEPTS.md#rex-integration)。
+我用 [Rex](https://www.superlogical.com/rex) 的 pane 和 [Rexume](https://github.com/Entwining/rexume) 来协调多个 agent。orchestrator 可以把 review、调研或实现交给其他 agent 当 worker，比如让 Codex review Claude Code 的改动。每个 worker 都是独立 pane 里完整的 CLI 会话，需要时可以直接接手。orchestrator 不必守着 worker：任务完成后，Rexume 会保存结果并通知它。Rex server 重启后，Rexume 的后台服务会重新打开它支持的 agent 对话：被打断的 turn 继续执行，模型、effort 和权限模式保持不变。Rex 的设置和 hook 由这个仓库[统一管理](CONCEPTS.md#rex-integration)。
 
 ### 一条命令配置好新设备
 
-[新机安装命令](SETUP.md#set-up-a-new-mac)会部署 dotfiles，包括 agent 共用的 instructions 和 skills，也会安装 Homebrew 包、App Store 里的 App 和 coding agent。中途需要登录账号、输入 `sudo` 密码，解密文件时还要插上 YubiKey 输入 PIN。如果使用 Rex，还需要单独安装 App 并运行 `setup-rex`。
+[新机安装命令](SETUP.md#set-up-a-new-mac)会部署 dotfiles，包括 agent 共用的 instructions 和 skills，也会安装 Homebrew 包、App Store 里的 App 和 coding agent。中途需要登录账号、输入 `sudo` 密码，解密文件时还要插上 YubiKey 输入 PIN。如果使用 Rex，还需要单独安装 App 并运行 [`setup-rex`](../dot_local/bin/executable_setup-rex) 安装 Rex 和 Rexume 的 skill。
 
 ## 注意事项
 

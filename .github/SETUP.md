@@ -6,7 +6,7 @@ Some settings depend on my accounts, GPG keys, and filesystem layout: a `run_onc
 
 ## Adapt it
 
-To borrow a skill such as the [Git commit workflow](../dot_agents/skills/commit/), copy its directory into your agent's skills directory.
+To borrow a skill such as the [Git commit workflow](../dot_agents/skills/commit/), copy its directory into your agent's skills directory. Its files keep chezmoi's source names, so drop the `executable_` prefix from a bundled script and make it executable, as with the glab skill's `scripts/executable_ci-wait`.
 
 For the full setup, fork the repository and adapt `.chezmoi.toml.tmpl`, `Brewfile` and `.chezmoiscripts/` before applying it. Only my YubiKey can decrypt the encrypted `*.asc` files. [Replace the ciphertext and GPG recipients](CONCEPTS.md#identity-and-encrypted-data) with your own, or remove them along with the parts that use them. The recipients are declared in `.chezmoi.toml.tmpl`.
 
