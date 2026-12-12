@@ -49,7 +49,7 @@ gh api -X PUT 'repos/OWNER/REPO/pulls/N/merge-async' -f sha=HEAD_OID -f merge_me
 gh api 'repos/OWNER/REPO/pulls/N/merge-async/UUID' --jq '.status, .details.message'
 ```
 
-Only a `pending` response has a `uuid`; poll it until the status changes. When a request for that PR already exists, the PUT fails with HTTP 409 and prints the existing request's raw body: poll its `uuid` only when its `details.expected_head_sha` and `details.merge_method` match yours, otherwise tell the user. `merged` is done, `enqueued` means the base branch's merge queue took the stack, and `failed` merged nothing. After `merged`, run `gh stack sync` to update the local branches.
+Only a `pending` response has a `uuid`; poll it until the status changes. When a request for that PR already exists, the PUT fails with HTTP 409 and prints the existing request's raw body: poll its `uuid` only when its `details.expected_head_sha` and `details.merge_method` match yours, otherwise tell the user. `merged` is done, `enqueued` means the base branch's merge queue took the stack, and `failed` merged nothing. The status can stay `pending` for minutes after the PRs already show `MERGED`, so read the top PR's `state` at each poll too. After `merged`, run `gh stack sync` to update the local branches.
 
 ## Exit codes
 
@@ -57,6 +57,7 @@ Only a `pending` response has a `uuid`; poll it until the status changes. When a
 | --- | --- | --- |
 | 2 | Not in a stack | `gh stack init`, or `gh stack checkout <target>` |
 | 3 | Rebase conflict | After `rebase`: resolve, `git add`, then `gh stack rebase --continue`, or `--abort` to restore every branch. After `sync`: the branches are already restored; run `gh stack rebase` to reach the conflict. |
+| 4 | `gh stack merge` failed and merged nothing; `Required status check ... is expected` also means the base moved while it requires up-to-date branches | For a moved base: `gh stack sync`, wait for every layer's checks, then merge again with the new top OID |
 | 6 | The branch belongs to several stacks | Check out a branch unique to the intended stack, or pass a stack number |
 | 7 | A rebase is in progress | `gh stack rebase --continue` or `--abort` |
 | 8 | Another `gh stack` process holds the stack lock | Retry after a few seconds; never delete the lock files |
