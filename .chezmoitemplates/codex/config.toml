@@ -97,8 +97,6 @@ hide_rate_limit_model_nudge = true
 
 [permissions.development.filesystem.":workspace_roots"]
 "." = "write"
-".env" = "read"
-".env.local" = "read"
 # Git run later outside the sandbox executes these hooks and honors settings
 # such as core.fsmonitor.
 ".git/config" = "read"
