@@ -8,13 +8,11 @@
 {{ end -}}
 Sandbox exclusions ({{ join ", " $excluded }}) match whole Bash calls. Every command must qualify. Built-in checks prevent automatic exclusion for shapes such as `cd`, file redirects, heredocs, command substitutions, Git repository/configuration options (`-C`, `-c`, `--git-dir`, `--work-tree`), file options (`git config --file`, `git archive -o`), or `git clone`, `init`, `worktree add`, `worktree move`, or `bundle create` with a path that is absolute, starts with `~`, or contains `..`. Prefer a plain standalone call when it reaches the target. Use the tool's own output options when available to preserve exclusion.
 
-Use `git -C` for other checkouts. Check write access to shared Git metadata. Leave `dangerouslyDisableSandbox` unset when auto-exclusion or sandbox access suffices. Otherwise request the authorized Git call standalone with `dangerouslyDisableSandbox: true` immediately. Never request `/add-dir`. Inspect writes separately.
+Use `git -C` for other checkouts. An authorized Git write outside the sandbox's write paths, such as in another checkout or a linked worktree's shared Git metadata, needs `dangerouslyDisableSandbox: true` on that standalone call; otherwise leave it unset. Never request `/add-dir`.
 
-Fetch web pages and docs with WebFetch and WebSearch instead of Bash curl or wget, and do not work around a sandbox network denial by varying arguments or switching mirrors.
+Before saving auto-memory, read applicable skills. Skip what they say, and remove only the parts of loaded notes that repeat or contradict them, preserving scoped user decisions.
 
-Before saving auto-memory, read applicable skills. Skip duplicates and remove loaded notes repeating or contradicting skills, preserving scoped user decisions.
-
-For `SendMessage`, match the user's session ID to `sessionId` in `~/.claude/sessions/*.json` and send to that file's `name`, the `ListAgents` name.
+For `SendMessage`, use an ID the user gave as `to`, otherwise the exact `ListAgents` name; never infer a recipient from titles or transcripts.
 
 {{ includeTemplate "agents/coding-principles.md" . }}
 {{ includeTemplate "agents/execution-host.md" . }}
