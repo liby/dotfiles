@@ -35,7 +35,7 @@ Answer from the complete relevant set. Save context by selecting fields and filt
 
 - Facts and lists: one call with `-F json --jq`, or `glab api` piped into `jq`.
 - A file in a repository: `glab api 'projects/:fullpath/repository/files/:path/raw?ref=<ref>' --placeholder path=<file-path>` returns the file text.
-- Discussion: `glab mr view --comments` hides system activity unless `--system-logs` is passed. Read a whole MR conversation through the `discussions` API with `--paginate`: it keeps each thread with its notes' `resolvable`, `resolved`, and diff `position`, while the `notes` endpoint flattens threads. Read every human note, count skipped system notes, and when the conversation is too large for one read, save it once and read it in order in chunks, reporting how many notes were read. For open review feedback only:
+- Discussion: `glab mr view --comments` hides system activity unless `--system-logs` is passed. Read a whole MR conversation through the `discussions` API with `--paginate`: it keeps each thread with its notes' `resolvable`, `resolved`, and diff `position`, while the `notes` endpoint flattens threads. Read every human note, count skipped system notes, and when the conversation is too large for one read, save it once and read it in order in chunks, reporting how many notes were read. Notes carry no emoji reactions; when an acknowledgement matters, read `projects/:fullpath/merge_requests/<iid>/notes/<note_id>/award_emoji` for the notes in question. For open review feedback only:
 
   ```bash
   set -o pipefail; glab api projects/:fullpath/merge_requests/<iid>/discussions --paginate --output ndjson | jq -c '

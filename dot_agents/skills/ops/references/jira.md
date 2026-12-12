@@ -5,7 +5,7 @@ Create a ticket about a Sentry issue from Sentry, as the [Sentry reference](sent
 Read a ticket and its discussion together. Omit `--comments` when you only need the ticket fields.
 
 ```sh
-twg jira workitem get "$key" --comments -o json | jq -c '(.warnings[]? | {warning:.}), (.data[] | .key as $key | {key,summary,status:.status.name,description}, (.comments[]? | {key:$key,id,created,author:.author.displayName,body}))'
+twg jira workitem get "$key" --comments -o json | jq -c '(.warnings[]? | {warning:.}), (.data[] | .key as $key | {key,summary,status:.status.name,resolution:.resolution.name,description}, (.comments[]? | {key:$key,id,created,author:.author.displayName,body}))'
 ```
 
 For several tickets, pass their keys to one `get`. Read successful tickets from `.data.items[].data` and keep failed items and `.data.summary` when reporting coverage.
