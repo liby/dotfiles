@@ -2,6 +2,14 @@
 {{- $managed := includeTemplate "codex/config.toml" . | fromToml -}}
 {{- $current := .chezmoi.stdin | fromToml -}}
 {{- $out := mergeOverwrite (deepCopy $current) $managed -}}
+{{- range $id, $app := $out.apps -}}
+  {{- if not (hasKey $managed.apps $id) -}}
+    {{- $_ := unset $app "enabled" -}}
+    {{- if not $app -}}
+      {{- $_ := unset $out.apps $id -}}
+    {{- end -}}
+  {{- end -}}
+{{- end -}}
 {{- $out = setValueAtPath "plugins" $managed.plugins $out -}}
 {{- $out = setValueAtPath "permissions.development" $managed.permissions.development $out -}}
 {{- range $name, $server := $managed.mcp_servers -}}
