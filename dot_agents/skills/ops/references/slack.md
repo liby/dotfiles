@@ -1,6 +1,4 @@
-Sign in with `slackcli auth login-auto` outside the command sandbox. It opens a Chromium-family browser with its own profile. Renewals reuse that profile. If it shows Slack's sign-in page, ask the user to sign in there.
-
-On HTTP 403, run `slackcli auth whoami --json` for the same workspace before any other command. If `status` is `ok`, report the original request's 403. For `auth_failed`, follow `error.fix`. For `unreachable` with `auth_type` set to `browser` and `error.http_status` 401 or 403, sign in again and retry. Otherwise report the identity check's error.
+Sign in with `slackcli auth login-auto` outside the command sandbox. It opens a Chromium-family browser with its own profile, not the user's or your browser, and later runs reuse that profile's sign-in. When a command fails with `error.code` `auth_failed`, run `slackcli auth login-auto --headless --workspace-url "$workspace_url"` outside the command sandbox and retry. If headless renewal fails, run it without `--headless`, and ask the user to sign in only when Slack's sign-in page shows.
 
 ```sh
 slackcli conversations read --permalink="$url" --json | jq -c '{channel_id,message_count,has_more,next_oldest}, (.messages[] | {ts,thread_ts,user,text})'
