@@ -16,10 +16,12 @@ setopt INTERACTIVE_COMMENTS NO_BEEP
 
 # History: INC_APPEND_HISTORY (not _TIME) writes entries pre-exec, so a
 # crash keeps the in-flight command at the cost of recorded durations.
+# HIST_IGNORE_SPACE keeps a command typed with a leading space, such as one
+# carrying a token, out of the file.
 HISTFILE="$HOME/.zsh_history"
 HISTSIZE=100000
 SAVEHIST=100000
-setopt EXTENDED_HISTORY INC_APPEND_HISTORY
+setopt EXTENDED_HISTORY INC_APPEND_HISTORY HIST_IGNORE_SPACE
 
 alias c='open -a "Visual Studio Code"'
 alias cc='claude'
