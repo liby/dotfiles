@@ -42,6 +42,8 @@ brew "glab"
 brew "gnupg"
 # Lightweight and flexible command-line JSON processor
 brew "jq"
+# Postgres C API library, with psql and pg_dump; keg-only, so run them from /opt/homebrew/opt/libpq/bin
+brew "libpq"
 # Fast, async, resource-friendly link checker
 brew "lychee"
 # Mac App Store command-line interface
