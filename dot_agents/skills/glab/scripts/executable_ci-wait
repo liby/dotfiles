@@ -1,0 +1,66 @@
+#!/bin/zsh
+# Usage: ci-wait <merge request URL> [--timeout 45m]
+# Waits for a GitLab merge request's head pipeline and exits 0 passed, 1 failed, 2 waiting for a
+# person, or 124 timed out.
+set -uo pipefail
+zmodload zsh/datetime
+
+if [[ ! ${1-} =~ '^https://([^/]+)/(.+)/-/merge_requests/([0-9]+)' ]]; then
+  print -u2 'usage: ci-wait <merge request URL> [--timeout 45m]'
+  exit 64
+fi
+host=$match[1] project=$match[2] iid=$match[3]
+timeout=${3:-45m}
+case $timeout in
+  *m) deadline=$(( EPOCHSECONDS + ${timeout%m} * 60 )) ;;
+  *s) deadline=$(( EPOCHSECONDS + ${timeout%s} )) ;;
+esac
+
+api() { glab api --hostname $host "$@" }
+
+# Succeeds once the MR's head pipeline runs on its current head and no job or bridge is queued or
+# running. Jobs held behind a blocking manual job stay `created`, so `created` is not progress.
+settled() {
+  local fields
+  fields=$(api "projects/:project/merge_requests/$iid" --placeholder project=$project |
+    jq -r '@sh "sha=\(.sha) pipeline=\(.head_pipeline.id // "") project_id=\(.head_pipeline.project_id // "") pipeline_sha=\(.head_pipeline.sha // "") pipeline_ref=\(.head_pipeline.ref // "") pipeline_status=\(.head_pipeline.status // "") pipeline_url=\(.head_pipeline.web_url // "")"') || return
+  eval "$fields"
+  [[ -n $pipeline ]] || return
+  # The MR keeps its previous head pipeline until GitLab creates one for a new push. A merged
+  # results or merge train pipeline runs on a merge commit whose parents include the head.
+  if [[ $pipeline_sha != $sha ]]; then
+    [[ $pipeline_ref == refs/merge-requests/$iid/(merge|train) ]] || return
+    api "projects/$project_id/repository/commits/$pipeline_sha" |
+      jq -e --arg sha $sha '.parent_ids | index($sha)' >/dev/null || return
+  fi
+  jobs=$(api "projects/$project_id/pipelines/$pipeline/jobs?per_page=100" --paginate --output ndjson &&
+    api "projects/$project_id/pipelines/$pipeline/bridges?per_page=100" --paginate --output ndjson) || return
+  [[ -z $(jq -c 'select(.status | IN("pending", "running", "preparing", "waiting_for_resource"))' <<<$jobs) ]]
+}
+
+while :; do
+  # Commit statuses list the pipeline's jobs too; the others come from outside the runners, such as a
+  # review that waits for a person and keeps the pipeline running after every job has finished. A
+  # merged results pipeline carries them on its own SHA.
+  if settled && statuses=$(api "projects/$project_id/repository/commits/$pipeline_sha/statuses?pipeline_id=$pipeline&per_page=100" --paginate --output ndjson); then
+    result=$(jq -rn --slurpfile jobs =(print -r -- $jobs) --slurpfile statuses =(print -r -- $statuses) --arg status $pipeline_status '
+      def line: "  \(.name) (\(.status)) \(.web_url // .target_url // "")\(if .description then ": \(.description)" else "" end)";
+      ($jobs | map(.id)) as $ids
+      | [$statuses[] | select(.id | IN($ids[]) | not)] as $external
+      | [$jobs[], $external[] | select(.status == "failed" and (.allow_failure | not))] as $failed
+      | [($jobs[] | select(.status == "manual" and (.allow_failure | not))), ($external[] | select(.status == "pending" or .status == "running"))] as $person
+      | if $failed != [] then "1 failed", ($failed[] | line)
+        elif $person != [] then "2 needs a person", ($person[] | line)
+        elif $status == "success" then "0 passed"
+        elif $status == "failed" or $status == "canceled" then "1 \($status)"
+        else empty end')
+    if [[ -n $result ]]; then
+      verdict=${result%%$'\n'*}
+      print -r -- "ci-wait: ${verdict#* }: $pipeline_url"
+      [[ $result != *$'\n'* ]] || print -r -- "${result#*$'\n'}"
+      exit ${verdict%% *}
+    fi
+  fi
+  (( EPOCHSECONDS < deadline )) || { print -r -- "ci-wait: timed out after $timeout: $1"; exit 124 }
+  sleep ${CI_WAIT_INTERVAL:-30}
+done
