@@ -84,6 +84,10 @@
 [include]
   path = github.config
 
+# Gists are scratch publications; their commits need no YubiKey signature.
+[includeIf "hasconfig:remote.*.url:https://gist.github.com/**"]
+  path = gist.config
+
 [includeIf "gitdir:~/Code/GitLab/"]
   path = gitlab.config
 
