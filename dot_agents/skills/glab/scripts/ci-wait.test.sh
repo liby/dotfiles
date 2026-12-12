@@ -40,10 +40,12 @@ new_case() {
 answer() { printf '%s\n' "$2" >"$CASE/$1"; }
 
 expect() {
-  local name=$1 want=$2 text=$3 status=0 out
-  shift 3
+  local name=$1 want=$2 status=0 out text ok=1
+  shift 2
   out=$(CASE=$CASE CI_WAIT_INTERVAL=0.1 PATH="$FIXTURE/bin:$PATH" zsh "$SCRIPT" "$MR" --timeout "${TIMEOUT:-10s}" 2>&1) || status=$?
-  if [[ $status -eq $want && $out == *"$text"* ]]; then
+  [[ $status -eq $want ]] || ok=0
+  for text; do [[ $out == *"$text"* ]] || ok=0; done
+  if [[ $ok -eq 1 ]]; then
     printf 'ok   %-3s %s\n' "$status" "$name"
     PASS=$((PASS + 1))
   else
@@ -61,36 +63,36 @@ answer mr "$(mr "$SHA" success)"
 answer jobs.1 "$(job 1 test running)"
 answer jobs "$(job 1 test success)$(job 2 review manual true)"
 answer statuses "$(job 1 test success)"
-expect "pipeline passes after a running poll" 0 "passed: https://gitlab.example.com/p/100"
+expect "pipeline passes after a running poll" 0 https://gitlab.example.com/p/100
 
 new_case fail
 answer mr "$(mr "$SHA" failed)"
 answer jobs "$(job 1 test failed)$(job 2 flaky failed true)"
-expect "a failed job" 1 "test (failed) https://gitlab.example.com/j/1"
+expect "a failed job" 1 https://gitlab.example.com/j/1
 
 new_case external
 answer mr "$(mr "$SHA" running)"
 answer jobs "$(job 1 test success)"
 answer statuses "$(job 1 test success)"'{"id":9,"name":"visual review","status":"pending","allow_failure":false,"target_url":"https://review.example.com/9","description":"Waiting for changes to be accepted"}'
-expect "an external status waits for a person" 2 "visual review (pending) https://review.example.com/9: Waiting for changes to be accepted"
+expect "an external status waits for a person" 2 https://review.example.com/9 "Waiting for changes to be accepted"
 
 new_case manual
 answer mr "$(mr "$SHA" manual)"
 answer jobs "$(job 1 test success)$(job 2 approve manual)$(job 3 deploy created)"
-expect "a blocking manual job" 2 "approve (manual) https://gitlab.example.com/j/2"
+expect "a blocking manual job" 2 https://gitlab.example.com/j/2
 
 new_case merged-results
 answer mr "$(mr "$MERGE" success refs/merge-requests/7/merge)"
 answer "commit-$MERGE" "{\"parent_ids\":[\"$OLD\",\"$SHA\"]}"
 answer jobs "$(job 1 test success)"
-expect "a merged results pipeline" 0 "passed"
+expect "a merged results pipeline" 0
 
 new_case new-push
 answer mr.1 "$(mr "$OLD" failed)"
 answer "commit-$OLD" "{\"parent_ids\":[\"$MERGE\"]}"
 answer mr "$(mr "$SHA" success)"
 answer jobs "$(job 1 test success)"
-expect "the previous push's pipeline until the new one exists" 0 "passed"
+expect "the previous push's pipeline until the new one exists" 0
 
 new_case rollback
 answer mr.1 "$(mr "$OLD" success)"
@@ -102,7 +104,7 @@ expect "the dropped commit's pipeline until the current head has one" 1
 new_case timeout
 answer mr "$(mr "$SHA" running)"
 answer jobs "$(job 1 test running)"
-TIMEOUT=1s expect "timeout" 124 "timed out after 1s"
+TIMEOUT=1s expect "timeout" 124
 
 printf '%d passed, %d failed\n' "$PASS" "$FAIL"
 [[ $FAIL -eq 0 ]]

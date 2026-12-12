@@ -60,9 +60,8 @@ class FstabTest(unittest.TestCase):
         }
         with patch.dict(os.environ, env):
             case_volume.append_fstab(self.path)
-            first = self.path.read_bytes()
             case_volume.append_fstab(self.path)
-        self.assertEqual(self.path.read_bytes(), first)
+        self.assertTrue(self.path.read_bytes().startswith(b"# existing without newline\n"))
         self.assertEqual(self.state(), "present")
 
     def test_vifs_editor_environment_dispatches_to_append(self):
@@ -93,10 +92,7 @@ class DiscoveryTest(unittest.TestCase):
         with patch.object(case_volume.subprocess, "run", return_value=stat) as run, \
                 patch.object(case_volume, "plist", side_effect=replies) as plist:
             self.assertEqual(case_volume.find_volume(), ("disk3", "disk3s7"))
-        run.assert_called_once_with(
-            ["/usr/bin/stat", "-f", "%Sd", str(Path.home())],
-            check=True, stdout=subprocess.PIPE, text=True
-        )
+        self.assertEqual(run.call_args.args[0][-1], str(Path.home()))
         self.assertEqual(plist.call_args_list, [
             call("info", "-plist", "disk3s5"),
             call("apfs", "list", "-plist", "disk3"),

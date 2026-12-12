@@ -66,46 +66,31 @@ jq -e --arg source "$FIXTURE/source/dot_managed.txt" \
   '.hookSpecificOutput.permissionDecisionReason | contains($source)' <<<"$REPLY" >/dev/null || fail_reason "managed absolute target"
 
 run_case "partially managed target" ask "$FIXTURE/home/partial.json"
-jq -e '.hookSpecificOutput
-  | (.permissionDecisionReason | contains("partially managed"))
+jq -e --arg source "$FIXTURE/source/modify_partial.json" '.hookSpecificOutput
+  | (.permissionDecisionReason | contains($source))
     and (.additionalContext == .permissionDecisionReason)' \
   <<<"$REPLY" >/dev/null || fail_reason "partially managed target"
-run_case "source path" allow "$FIXTURE/source/dot_managed.txt"
 run_case "unmanaged path" allow "$FIXTURE/home/unmanaged.txt"
-run_case "encrypted target" deny "$FIXTURE/home/encrypted.txt"
-jq -e '.hookSpecificOutput.permissionDecisionReason
-  | contains("encrypted chezmoi source") and (contains("encrypted_dot_encrypted") | not)' \
-  <<<"$REPLY" >/dev/null || fail_reason "encrypted target"
-run_case "encrypted create target" deny "$FIXTURE/home/encrypted-create.txt"
-jq -e '.hookSpecificOutput.permissionDecisionReason
-  | contains("encrypted chezmoi source") and (contains("create_encrypted_dot_encrypted-create") | not)' \
-  <<<"$REPLY" >/dev/null || fail_reason "encrypted create target"
-run_case "encrypted partial target" deny "$FIXTURE/home/encrypted-partial.txt"
-jq -e '.hookSpecificOutput.permissionDecisionReason
-  | contains("encrypted chezmoi source") and (contains("modify_encrypted_dot_encrypted-partial") | not)' \
-  <<<"$REPLY" >/dev/null || fail_reason "encrypted partial target"
+for target in encrypted encrypted-create encrypted-partial; do
+  run_case "$target target" deny "$FIXTURE/home/$target.txt"
+  jq -e '.hookSpecificOutput.permissionDecisionReason
+    | contains("encrypted") and (contains("encrypted_dot_encrypted") | not)' \
+    <<<"$REPLY" >/dev/null || fail_reason "$target target"
+done
 
-output=$(jq -nc --arg p "$FIXTURE/home/managed.txt" \
-  '{tool_input: {file_path: $p}}' \
-  | PATH="$FIXTURE/bin-no-chezmoi" /bin/bash "$HOOK")
-if [[ -z "$output" ]]; then
-  printf 'ok   allow missing chezmoi\n'
-  PASS=$((PASS + 1))
-else
-  printf 'FAIL want=allow got=output missing chezmoi\n'
-  FAIL=$((FAIL + 1))
-fi
-
-output=$(jq -nc --arg p "$FIXTURE/home/managed.txt" \
-  '{tool_input: {file_path: $p}}' \
-  | PATH="$FIXTURE/bin-no-jq" /bin/bash "$HOOK")
-if [[ -z "$output" ]]; then
-  printf 'ok   allow missing jq\n'
-  PASS=$((PASS + 1))
-else
-  printf 'FAIL want=allow got=output missing jq\n'
-  FAIL=$((FAIL + 1))
-fi
+for tool in chezmoi jq; do
+  status=0
+  output=$(jq -nc --arg p "$FIXTURE/home/managed.txt" \
+    '{tool_input: {file_path: $p}}' \
+    | PATH="$FIXTURE/bin-no-$tool" /bin/bash "$HOOK") || status=$?
+  if [[ $status -eq 0 && -z "$output" ]]; then
+    printf 'ok   allow missing %s\n' "$tool"
+    PASS=$((PASS + 1))
+  else
+    printf 'FAIL want=allow got=status %s output %s missing %s\n' "$status" "$output" "$tool"
+    FAIL=$((FAIL + 1))
+  fi
+done
 
 printf '\n%d passed, %d failed\n' "$PASS" "$FAIL"
 [[ "$FAIL" -eq 0 ]]

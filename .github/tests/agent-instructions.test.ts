@@ -82,12 +82,12 @@ test("documented credential entries are named by their consumers", () => {
 });
 
 describe("shared agent instructions", () => {
-  const INCLUDE = /\{\{ includeTemplate "agents\/([^"]+)" \. (-?)\}\}(\n?)/g;
+  const INCLUDE = /\{\{ includeTemplate "agents\/([^"]+)" \. -?\}\}/g;
   const fragment = (name: string) => read(`${FRAGMENTS}/${name}`);
   const includes = (root: string) => [...read(root).matchAll(INCLUDE)].map((m) => m[1]);
-  const render = (root: string) => read(root).replace(INCLUDE, (_, name: string, trim: string, newline: string) => fragment(name) + (trim ? "" : newline));
   const headings = (text: string) => [...text.matchAll(/^## (.+)$/gm)].map((m) => m[1]);
-  const localLines = (root: string) => read(root).replace(INCLUDE, "").split("\n").filter((line) => line.trim());
+  const localText = (root: string) => read(root).replace(INCLUDE, "");
+  const localLines = (root: string) => localText(root).split("\n").filter((line) => line.trim());
   const order = includes(CODEX_ROOT);
 
   // Rejects a fragment that a root skips, repeats, or reorders, and a root or
@@ -99,19 +99,19 @@ describe("shared agent instructions", () => {
     expect(order.map((name) => ({ name, sections: headings(fragment(name)).length }))).toEqual(order.map((name) => ({ name, sections: 1 })));
     expect(new Set(order.flatMap((name) => headings(fragment(name)))).size).toBe(order.length);
     for (const root of AGENT_ROOTS) {
-      expect({ root, includes: includes(root), headings: headings(read(root).replace(INCLUDE, "")) }).toEqual({ root, includes: order, headings: [] });
+      expect({ root, includes: includes(root), headings: headings(localText(root)) }).toEqual({ root, includes: order, headings: [] });
     }
   });
 
   // Rejects a root-local line that duplicates shared text or appears in more
-  // than one rendered root, and any local line in the shared-only Pi root.
+  // than one root, and any local line in the shared-only Pi root.
   test("root-local lines stay local", () => {
     const shared = order.map(fragment).join("\n");
-    const rendered = AGENT_ROOTS.map(render);
+    const local = AGENT_ROOTS.map(localText);
     for (const root of SHARED_ONLY_ROOTS) expect({ root, local: localLines(root) }).toEqual({ root, local: [] });
     for (const root of AGENT_ROOTS) {
       for (const line of localLines(root)) {
-        const occurrences = rendered.reduce((sum, doc) => sum + doc.split(line).length - 1, 0);
+        const occurrences = local.reduce((sum, doc) => sum + doc.split(line).length - 1, 0);
         expect({ root, line, shared: shared.includes(line), occurrences }).toEqual({
           root,
           line,

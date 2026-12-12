@@ -16,7 +16,6 @@ mkdir -p "${launcher:h}" "${native:h}" "${mode_file:h}" "$test_bin"
 cp "$repo_root/dot_zshenv" "$test_home/.zshenv"
 cp "$repo_root/dot_zprofile" "$test_home/.zprofile"
 cp "$repo_root/dot_local/share/claude-launcher/bin/executable_claude" "$launcher"
-# The mk entries gateway mode exports; with the two Vertex switches they select the gateway in Claude Code.
 entry_vars=(ANTHROPIC_AUTH_TOKEN ANTHROPIC_VERTEX_BASE_URL ANTHROPIC_VERTEX_PROJECT_ID)
 gateway_vars=($entry_vars CLAUDE_CODE_SKIP_VERTEX_AUTH CLAUDE_CODE_USE_VERTEX)
 traced_vars=($gateway_vars CLAUDE_CODE_DISABLE_DANGEROUS_RM_TIMEOUT CLAUDE_CODE_GB_DISK_CACHE_WHEN_TELEMETRY_OFF FORCE_HYPERLINK)
@@ -133,15 +132,12 @@ run_claude subscription "${claude_args[@]}"
 assert_equal "$(< "$trace_file")" "$expected_subscription FORCE_HYPERLINK=0" "the launcher overrode an explicit FORCE_HYPERLINK in Rex"
 inherited_env=()
 
-# An entry without program access must stop the launch with mk's status rather than start Claude
-# without that variable.
 inherited_env=(UNGRANTED_ENTRY=claude-gateway/ANTHROPIC_VERTEX_PROJECT_ID)
 launch_status=0
 run_claude gateway "${claude_args[@]}" || launch_status=$?
 assert_equal "$launch_status $(< "$trace_file")" "11 $expected_mk_gets" "a failed mk get did not stop the launch with its status"
 inherited_env=()
 
-# A mode the launcher cannot pass back to itself must not start Claude or reach a declaration.
 launch_status=0
 run_claude bogus "${claude_args[@]}" 2>/dev/null || launch_status=$?
 assert_equal "$launch_status $(< "$trace_file")" "1 " "an unknown persisted mode did not stop the launch"

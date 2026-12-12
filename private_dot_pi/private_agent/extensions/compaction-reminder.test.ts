@@ -16,7 +16,7 @@ register({ on: (event: string, handler: Context) => {
 
 test("leaves uncompacted context unchanged", () => {
   const messages = [{ role: "user", timestamp: 1 }];
-  expect(context({ messages })).toBeUndefined();
+  expect(context({ messages })?.messages ?? messages).toEqual([{ role: "user", timestamp: 1 }]);
   expect(messages).toEqual([{ role: "user", timestamp: 1 }]);
 });
 

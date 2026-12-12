@@ -13,7 +13,6 @@ test("injects link-placement context even when the prompt has no URLs", () => {
 
   expect(result.exitCode).toBe(0);
   expect(result.stderr.toString()).toBe("");
-  // Assert the payload contract, not the prose: a wording change must not fail here.
   const payload = JSON.parse(result.stdout.toString());
   expect(payload.hookSpecificOutput.hookEventName).toBe("UserPromptSubmit");
   const context = payload.hookSpecificOutput.additionalContext;

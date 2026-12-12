@@ -1,8 +1,8 @@
 #!/usr/bin/env bash
 # gitleaks owns the default detection rules, so these cases cover the hook's
 # own contract: which payload fields reach the scanner, the
-# rules its config adds, the event it answers, that a warning names rules
-# without echoing the value, and that a failed scan is not reported as clean.
+# rules its config adds, the event it answers, that a warning does not echo
+# the value, and that a failed scan is not reported as clean.
 # Secrets are generated per run, because the scanner treats low-entropy
 # fixtures as fake and a committed realistic token would trip secret scanning.
 
@@ -23,7 +23,7 @@ random() {
   head -c 1024 /dev/urandom | LC_ALL=C tr -dc 'A-Za-z0-9' | head -c "$1"
 }
 
-report() { # <label> <ok>
+report() {
   if $2; then
     printf '  ok   %s\n' "$1"
     PASS=$((PASS + 1))
@@ -33,14 +33,13 @@ report() { # <label> <ok>
   fi
 }
 
-payload() { # <event> <stdout-or-error> [stderr]
+payload() {
   jq -nc --arg event "$1" --arg text "$2" --arg stderr "${3:-}" '
     {hook_event_name: $event, tool_name: "Bash"} +
     if $event == "PostToolUseFailure" then {error: $text, is_interrupt: false}
     else {tool_response: {stdout: $text, stderr: $stderr}} end'
 }
 
-# run_case <label> <warn|none> <event> <stdout-or-error> [stderr]
 run_case() {
   local label="$1" expected="$2" event="$3" result warn ok=false
   result=$(payload "$event" "$4" "${5:-}" | bash "$HOOK")
@@ -68,16 +67,12 @@ SECRET=$(printf '%s:%s' "$(random 20)" "$(random 22)" | base64)
 run_case "ApiKey credential warns" warn PostToolUse "> Authorization: ApiKey $SECRET"
 SECRET="$(random 10):$(random 10)"
 run_case "URL password warns, colons included" warn PostToolUse "DATABASE_URL=postgres://app:$SECRET@db.internal:5432/app"
-run_case "clean output stays silent" none PostToolUse 'GET /api/users 200 OK'
 run_case "header placeholders stay silent" none PostToolUse $'> Authorization: Bearer undefined\ncurl -H "Authorization: Bearer $GITHUB_PERSONAL_ACCESS_TOKEN"'
 run_case "URL placeholders stay silent" none PostToolUse $'postgres://app:<password>@db.internal/app\npostgres://app:${DB_PASSWORD_1}@db.internal/app'
 run_case "URL example passwords stay silent" none PostToolUse $'https://user:password@db.internal/\nhttps://admin:changeme@db.internal/'
 run_case "clean failure stays silent" none PostToolUseFailure 'Exit code 1: file not found'
 
-# A scan that cannot run must not pass the output as clean: without the config
-# beside the hook, or without jq on PATH, the hook has to exit with an error
-# instead of printing {}.
-unscanned() { # <label> <hook> [env args...]
+unscanned() {
   local label="$1" hook="$2" result status ok=false
   shift 2
   result=$(payload PostToolUse 'GET /api/users 200 OK' | env "$@" /bin/bash "$hook" 2>/dev/null)

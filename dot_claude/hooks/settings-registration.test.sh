@@ -59,7 +59,6 @@ REX_HOOK="/bin/sh -c 'rex __internal session-start --agent claude --feature-sess
 REXUME_HOOK="rexume report claude"
 
 section "required coverage"
-# The guard covers Bash and the file tools; see CONCEPTS.md#agent-guard.
 for tool in Bash Read Edit Write Grep; do expect_runs PreToolUse "$tool" "$AGENT_GUARD"; done
 for tool in Edit Write; do expect_runs PreToolUse "$tool" "~/.claude/hooks/pre-edit-warn-chezmoi.sh"; done
 # A failed command's output reaches the model too, so the scan runs on both events.
