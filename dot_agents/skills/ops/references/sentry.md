@@ -15,7 +15,9 @@ Count events and affected users with `sentry explore`. For a multi-page export o
 sentry explore "$org/$project" --dataset errors --environment "$environment" --period "$period" -q "$query" -F 'count()' -F 'count_unique(user)' --json | jq -r '["page",.hasMore,.nextCursor], (.data[] | [.["count()"],.["count_unique(user)"]]) | @tsv'
 ```
 
-Before a comment or resolution, read the issue to confirm organization and ID. Resolve when the user asked to resolve that issue. A comment is visible to the organization as soon as it posts, so preview the issue, sending identity and exact comment, and wait for approval unless the user supplied the exact text with an instruction to post it to this issue.
+When a merge request that fixes a Sentry issue merges, or you conclude that an issue is not worth fixing for now, the report that says so also proposes the issue's status change with its comment, rather than leaving it for the user to ask: resolve a fixed issue, or a one-off error that has stopped, with `--in @next` while the fix is not yet deployed; archive one left for now until escalating; merge duplicates into one issue first. Once the user approves both, do both without asking again; when the user has already told you to resolve or archive that issue, change its status and preview the comment as below.
+
+Before a comment or status change, read the issue to confirm organization and ID. The comment tells a later reader why the issue has that status, in a sentence or two: the fix, linked to its merge request, or why it is left for now and what would bring it back, linked to the discussion that decided it. It does not restate the error the issue already shows, and an archive says the issue is not fixed for now rather than never. A comment is visible to the organization as soon as it posts, so preview the issue, sending identity and exact comment, and wait for approval unless the user supplied the exact text with an instruction to post it to this issue.
 
 Comment with `sentry api "organizations/$org/issues/$id/comments/" -X POST --input "$json_file" --json`, passing the approved text in the JSON string field `text`. On success, verify the returned `.body.commentId` and the approved text on the issue:
 
@@ -23,10 +25,10 @@ Comment with `sentry api "organizations/$org/issues/$id/comments/" -X POST --inp
 sentry api "organizations/$org/issues/$id/comments/" --json | jq -c 'if .status < 300 then .body |= map({commentId,text:.data.text,dateCreated}) else . end'
 ```
 
-Resolve immediately with `sentry issue resolve "$org/$id"`, then verify the status with `--fresh`:
+Resolve with `sentry issue resolve "$org/$id"` or archive with `sentry issue archive "$org/$id" --until escalating`; without `--until` it archives forever. Then verify the status with `--fresh`:
 
 ```sh
-sentry issue view "$org/$id" --fresh --json | jq -r '[.id,.shortId,.status] | @tsv'
+sentry issue view "$org/$id" --fresh --json | jq -r '[.id,.shortId,.status,.substatus] | @tsv'
 ```
 
 Create the Jira ticket for an issue through Sentry's Jira integration rather than in Jira, so the two link both ways; a branch and merge request named with its key then link the code too. Reuse a ticket already in the issue's `externalIssues`; a failed or ambiguous lookup does not show that none exists. Otherwise read the integration's creation form, whose defaults are what Sentry's Create Jira Issue button fills in: the exception message as the title, and a description that links back to the issue above its stack trace:
