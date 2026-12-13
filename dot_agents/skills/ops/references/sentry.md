@@ -9,6 +9,8 @@ sentry event list "$issue" --period "$period" --json | jq -r '["page",.hasMore,.
 sentry event view "$org/$project" "$event_id" --json | jq -c '{eventID,groupID,dateCreated,title,culprit}'
 ```
 
+The `event view` projection identifies the event. For the exception itself, select `.entries[]? | select(.type == "exception") | .data.values[]` and read `.stacktrace.frames` as needed; breadcrumbs and the request are sibling entries, and `tags` and `contexts` are top-level fields.
+
 Count events and affected users with `sentry explore`. For a multi-page export of individual events, include `-F id --sort id` for a stable order.
 
 ```sh
