@@ -18,6 +18,7 @@ matcher = "^Bash$"
 type = "command"
 command = "{{ .chezmoi.homeDir }}/.codex/managed-hooks/guard-bash"
 timeout = 5
+onFailure = "block"
 
 [[hooks.UserPromptSubmit]]
 
