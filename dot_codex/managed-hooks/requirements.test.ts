@@ -1,7 +1,7 @@
 import { expect, test } from "bun:test";
 import { readdirSync } from "node:fs";
 
-type Hook = { type: string; command: string; timeout: number };
+type Hook = { type: string; command: string; timeout: number; onFailure?: string };
 // Drop lines whose directive sits outside a string (control flow or a rendered
 // value); a directive inside a quoted string stays as literal text.
 const parse = async <T>(path: string) => Bun.TOML.parse(
@@ -47,8 +47,10 @@ test("managed requirements keep the sole mode and run every managed hook", async
   const sources = readdirSync(import.meta.dir).flatMap((name) => name.match(/^executable_(.+?)(?:\.tmpl)?$/)?.[1] ?? []);
   expect([...new Set(hooks.map(({ command }) => command.slice(managedDir.length + 1)))].sort()).toEqual(sources.sort());
 
-  expect(events.PreToolUse.filter((entry) => entry.matcher === "^Bash$").flatMap((entry) => entry.hooks.map((h) => h.command)))
-    .toEqual([`${managedDir}/guard-bash`]);
+  // A guard that cannot start or times out blocks the call only with onFailure.
+  expect(events.PreToolUse.filter((entry) => entry.matcher === "^Bash$")
+    .flatMap((entry) => entry.hooks.map(({ command, onFailure }) => ({ command, onFailure }))))
+    .toEqual([{ command: `${managedDir}/guard-bash`, onFailure: "block" }]);
   expect(events.SessionStart.filter((entry) => entry.matcher === "compact").flatMap((entry) => entry.hooks.map((h) => h.command)))
     .toEqual([`${managedDir}/compaction-reminder`]);
   expect(events.UserPromptSubmit.flatMap((entry) => entry.hooks.map((h) => h.command)))
