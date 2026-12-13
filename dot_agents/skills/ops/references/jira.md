@@ -2,7 +2,7 @@ Sign in with `twg login` in an interactive terminal with text output; without a 
 
 Create a ticket about a Sentry issue from Sentry, as the [Sentry reference](sentry.md) describes, so the two stay linked.
 
-`twg jira workitem comment create` reads `--body` as HTML unless given `--body-format markdown` or `plain`, and on a Jira Service Management request a comment without `--internal` can reach the customer.
+`twg jira workitem comment create` reads `--body` as HTML unless given `--body-format markdown` or `plain`, and on a Jira Service Management request a comment without `--internal` is visible to everyone who can view the request in its portal, such as the reporter and participants, while `--internal` keeps it to the service project's team.
 
 Read a ticket and its discussion together. Omit `--comments` when you only need the ticket fields.
 
