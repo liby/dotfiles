@@ -5,6 +5,7 @@
         "hooks": [
           {
             "command": "/bin/sh -c 'rex __internal session-start --agent codex --feature-session-naming=false 2>/dev/null || true'",
+            "statusMessage": "Loading Rex terminal context",
             "timeout": 5,
             "type": "command"
           }
@@ -14,6 +15,18 @@
         "hooks": [
           {
             "command": "rexume report codex",
+            "timeout": 5,
+            "type": "command"
+          }
+        ]
+      }
+    ],
+    "UserPromptSubmit": [
+      {
+        "hooks": [
+          {
+            "command": "/bin/sh -c 'rex __internal prompt-submit --agent codex 2>/dev/null || true'",
+            "statusMessage": "Checking which Rex app is in use",
             "timeout": 5,
             "type": "command"
           }
