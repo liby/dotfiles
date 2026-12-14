@@ -1,0 +1,4 @@
+# Rendered from .chezmoitemplates/sandbox/excluded-commands.json.
+{{ range (includeTemplate "sandbox/excluded-commands.json" . | fromJson) -}}
+prefix_rule(pattern={{ splitList " " . | toJson }}, decision="allow")
+{{ end -}}

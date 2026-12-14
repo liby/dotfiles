@@ -24,5 +24,6 @@
     "allowRead": {{ includeTemplate "sandbox/allowed-read-paths.json" . | fromJson | toPrettyJson | indent 4 | trim }},
     "allowWrite": {{ concat (includeTemplate "sandbox/allowed-write-paths.json" . | fromJson) (includeTemplate "sandbox/credential-write-paths.json" . | fromJson) | toPrettyJson | indent 4 | trim }},
     "denyWrite": {{ list (printf "%s/-*" $claudeTmp) (printf "%s/bash-edit-diff" $claudeTmp) (printf "%s/plugin-tool-staging" $claudeTmp) | toPrettyJson | indent 4 | trim }}
-  }
+  },
+  "excludedCommands": {{ includeTemplate "sandbox/excluded-commands.json" . | fromJson | toPrettyJson | indent 2 | trim }}
 }

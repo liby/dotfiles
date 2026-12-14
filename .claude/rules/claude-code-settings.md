@@ -68,6 +68,7 @@ The classifier reads `autoMode` only from user, managed, and `--settings` flag s
 - A sandboxed socket client whose socket is missing from `allowUnixSockets` fails with a bare `Operation not permitted`, and `2>/dev/null` hides even that while the call still fails.
 - `ps` and `pgrep` are excluded because Claude's Seatbelt profile lets a sandboxed process see only processes in the same sandbox, and no setting widens that. A `ps … | grep` pipeline therefore stays sandboxed and fails, while `pgrep -lf PATTERN` works alone. Remove both entries once a sandboxed `ps -ax` lists outside processes.
 - `surge-cli` is excluded for the same process boundary: it inspects the Surge process behind its controller socket, so sandboxed it answers `Surge isn't running on the local machine` even with the socket allowed, and agents took that at face value. Piped calls stay sandboxed and fail.
+- `slackcli auth login-auto` is excluded because the sandbox blocks the Chromium-family browser it launches, and agents renew Slack sessions with it during Slack lookups. The entry names the subcommand so that Slack reads and sends stay sandboxed.
 - Keep `CLAUDE_BASH_MAINTAIN_PROJECT_WORKING_DIR=1`: each Bash call then starts in the project directory, as Claude Code's Bash tool description tells agents, so a plain excluded `git` always acts on the session's working directory.
 
 ### Write paths
