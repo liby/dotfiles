@@ -51,6 +51,7 @@ Rules resolve before the auto-mode classifier sees an action: a deny match block
 - `Bash(oracle:*)` is allowed because Oracle sessions continue after the invoking Skill's turn, when frontmatter preapproval no longer applies; `oracle` itself runs sandboxed. `Bash(snow:*)` serves the direct-command and native-SSO path owned by [Snowflake CLI execution](../../.github/CONCEPTS.md#snowflake-cli-execution), which also needs its sandbox exclusion.
 - `Bash(codex:*)` and `Bash(pi:*)` are allowed by user decision: agents pick per-run flags, such as an approval-disabling `-c 'approval_policy="never"'`, that the classifier denies as `Create Unsafe Agents` from the command text alone, and an instruction against each flag would not cover the next one.
 - Other host CLIs get no global allow rule. Git and similar commands keep their narrower Skill grants unless a current-version reproducer shows Claude denying the matching grant; `chezmoi` and `docker` stay on the classifier path although they are sandbox-excluded.
+- `additionalDirectories` holds `~/Code/.mbx/targets`, where mbx points each Cargo project's `target` symlink: Claude Code asks a person, even in auto mode, for a path that resolves through a symlink outside the working directories ([#97585](https://github.com/anthropics/claude-code/issues/97585)). Remove it once auto mode reviews such paths.
 
 ## Auto mode
 

@@ -73,6 +73,9 @@
       "RemoteTrigger",
       "ReportFindings",
       "ScheduleWakeup"
+    ],
+    "additionalDirectories": [
+      "~/Code/.mbx/targets"
     ]
   },
   "sandbox": {
