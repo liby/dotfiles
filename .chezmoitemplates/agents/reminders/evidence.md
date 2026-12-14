@@ -1,0 +1,1 @@
+Before you mention a problem you noticed or guess its cause, search session history, commits and MRs, open ones included, for whether it is already known or fixed. Before saying something is missing or unfixed, or reporting state from memory or earlier context as current, check every place it could be, or name the places you did not check and mark the claim `unverified`.

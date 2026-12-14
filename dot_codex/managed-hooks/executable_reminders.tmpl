@@ -1,0 +1,23 @@
+#!/bin/zsh
+
+# Prints the shared reminders for the event that runs this hook; its stdout becomes developer
+# context after the compaction summary (SessionStart, compact source) or for the turn
+# (UserPromptSubmit). The summary can drop the evidence reminder of the prompt it replaced,
+# so compaction repeats it. Codex ignores matchers for UserPromptSubmit, so the link rule
+# also covers links found after tool calls.
+case $(jq -r .hook_event_name) in
+SessionStart)
+  cat <<'REMINDER'
+{{ includeTemplate "agents/reminders/compaction.md" . | trim }}
+
+{{ includeTemplate "agents/reminders/evidence.md" . | trim }}
+REMINDER
+  ;;
+UserPromptSubmit)
+  cat <<'REMINDER'
+{{ includeTemplate "agents/reminders/evidence.md" . | trim }}
+
+When producing Markdown, do not preserve or create a links block. Every link-bearing sentence must state requested substantive content beyond the link relationship. Put each useful URL on descriptive link text in the existing sentence about the fact or action it supports; never add a separate see, tracking, related, or reference sentence, paragraph, list, or section merely to retain it. Preserve literal or separate URLs only when the requested format or artifact purpose requires them.
+REMINDER
+  ;;
+esac

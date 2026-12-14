@@ -24,7 +24,7 @@ onFailure = "block"
 
 [[hooks.UserPromptSubmit.hooks]]
 type = "command"
-command = "{{ .chezmoi.homeDir }}/.codex/managed-hooks/contextual-markdown-links"
+command = "{{ .chezmoi.homeDir }}/.codex/managed-hooks/reminders"
 timeout = 5
 
 [[hooks.SessionStart]]
@@ -32,5 +32,5 @@ matcher = "compact"
 
 [[hooks.SessionStart.hooks]]
 type = "command"
-command = "{{ .chezmoi.homeDir }}/.codex/managed-hooks/compaction-reminder"
+command = "{{ .chezmoi.homeDir }}/.codex/managed-hooks/reminders"
 timeout = 5

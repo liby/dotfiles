@@ -1,0 +1,36 @@
+import type { ExtensionAPI } from "@earendil-works/pi-coding-agent";
+
+const reminders = {
+  compaction: {{ includeTemplate "agents/reminders/compaction.md" . | trim | toJson }},
+  evidence: {{ includeTemplate "agents/reminders/evidence.md" . | trim | toJson }},
+};
+
+// Request-local insertion keeps the reminders out of the session, including resumed ones.
+// Each copy stays where it was first inserted, as Claude Code and Codex keep theirs, so
+// earlier requests remain a cacheable prefix of later ones.
+export default function (pi: ExtensionAPI) {
+  pi.on("context", (event) => {
+    const messages = [...event.messages];
+    const inserts: { names: (keyof typeof reminders)[]; at: number; timestamp: number }[] = [];
+
+    const summary = messages.findLastIndex((m) => m.role === "compactionSummary");
+    if (summary >= 0) {
+      // Pi keeps older messages after the summary; place the reminders after that history
+      // and before the first message created at or after compaction. The evidence reminder
+      // repeats there because compaction can leave no prompt in the context.
+      const after = messages.findIndex((m, j) => j > summary && m.timestamp >= messages[summary].timestamp);
+      inserts.push({ names: ["compaction", "evidence"], at: after < 0 ? messages.length : after, timestamp: messages[summary].timestamp });
+    }
+
+    messages.forEach((m, i) => {
+      if (m.role === "user") inserts.push({ names: ["evidence"], at: i + 1, timestamp: m.timestamp });
+    });
+
+    if (inserts.length === 0) return;
+    // Insert from the end so positions found in the original context stay valid.
+    for (const { names, at, timestamp } of inserts.sort((a, b) => b.at - a.at)) {
+      messages.splice(at, 0, ...names.map((name) => ({ role: "custom", customType: `${name}-reminder`, content: reminders[name], display: false, timestamp })));
+    }
+    return { messages };
+  });
+}

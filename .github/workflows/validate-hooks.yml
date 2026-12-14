@@ -6,7 +6,7 @@ on:
       - ".chezmoitemplates/claude/settings.json"
       - ".chezmoitemplates/codex/config.toml"
       - ".chezmoitemplates/codex/requirements.toml"
-      - ".chezmoitemplates/agents/compaction-reminder.md"
+      - ".chezmoitemplates/agents/reminders/**"
       - ".github/workflows/actions.lock"
       - ".github/workflows/validate-hooks.yml"
       - "dot_claude/hooks/**"

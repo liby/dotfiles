@@ -1,31 +1,16 @@
 {{ includeTemplate "agents/authority.md" . }}
-
-An auto-mode classifier block differs from a written rule but also forbids variants. When the classifier blocks an action the user explicitly requested this turn, a subagent stops and reports, and the main session retries the identical action once. On a second block, stop and report the classifier's reason.
-
 {{ includeTemplate "agents/protected-inputs.md" . }}
-{{ includeTemplate "agents/evidence.md" . }}
-
 {{ includeTemplate "agents/tools.md" . }}
-When an enabled language server covers a file, use `LSP` before claiming that file's diagnostics are clean, unrelated, or limited to a specific item. Confirm a diagnostic against the file's actual specification before calling it irrelevant. Omit confirmed wrong-spec warnings and spelling noise on established technical names from the response.
-
-For `SendMessage`, use an ID the user gave as `to`, otherwise the exact `ListAgents` name; never infer a recipient from titles or transcripts.
-
 {{ $excluded := list -}}
 {{ range (includeTemplate "claude/settings.json" . | fromJson).sandbox.excludedCommands -}}
 {{ $excluded = append $excluded (printf "`%s`" (trimSuffix ":*" .)) -}}
 {{ end -}}
-Sandbox exclusions ({{ join ", " $excluded }}) match whole Bash calls. Every command must qualify. Calling an excluded tool inside a script does not exempt the script. Built-in checks prevent automatic exclusion for shapes such as `cd`, file redirects, heredocs, command substitutions, Git repository/configuration options (`-C`, `-c`, `--git-dir`, `--work-tree`), file options (`git config --file`, `git archive -o`), or `git clone`, `init`, `worktree add`, `worktree move`, or `bundle create` with a path that is absolute, starts with `~`, or contains `..`. Prefer a plain standalone call when it reaches the target. Use the tool's own output options when available to preserve exclusion.
+Sandbox exclusions ({{ join ", " $excluded }}) apply only when every command in a Bash call qualifies, without `cd`, redirects, heredocs, command substitutions, Git's `-C`, `-c`, `--git-dir` or `--work-tree`, or `git worktree add` with an absolute path. Run an authorized Git write that no exclusion covers and that needs a path outside the sandbox's write paths, such as another checkout (`git -C <checkout>`) or a linked worktree's shared metadata, as a standalone call with `dangerouslyDisableSandbox: true`. Never request `/add-dir`.
 
-Main-session Bash returns to the project directory after each call. Use `git -C <checkout> ...` for another checkout. Writes need paths to both the working tree and actual Git metadata, including a linked worktree's shared Git directory.
+Before saving auto-memory, read the applicable skills and save nothing they already say.
 
-When an authorized Git call does not qualify for automatic exclusion and needs a write path or OS capability the sandbox lacks, such as another checkout, a linked worktree's shared Git metadata, or a hook that launches a browser, request it standalone with `dangerouslyDisableSandbox: true` from the outset; otherwise leave it unset.
-
-Request no `/add-dir` and do not first try a predictably failing sandboxed write. Separate a Git write from output filtering and follow-up inspection. Inspect its own result before continuing.
-
-Before saving auto-memory on a skill-covered tool or workflow, read the skill and relevant references. Save nothing they already say, even a rule you broke this session. Tell the user instead which rule was missing, wrong, or broken despite being loaded. You may save facts specific to this project or machine and the user's directions with their scope and any skill rule they override. Delete any part of a loaded note that repeats or contradicts a skill, without rewriting it to match, unless it records such a user direction that still applies.
+{{ includeTemplate "agents/delegation.md" . }}
+For `SendMessage`, use an ID the user gave as `to`, otherwise the exact `ListAgents` name; never infer a recipient from titles or transcripts.
 
 {{ includeTemplate "agents/coding-principles.md" . }}
-{{ includeTemplate "agents/execution-host.md" . }}
-
-{{ includeTemplate "agents/completion.md" . }}
-{{ includeTemplate "agents/deliverables.md" . -}}
+{{ includeTemplate "agents/delivery.md" . -}}

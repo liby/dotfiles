@@ -1,10 +1,8 @@
 {{ includeTemplate "agents/authority.md" . }}
 {{ includeTemplate "agents/protected-inputs.md" . }}
-{{ includeTemplate "agents/evidence.md" . }}
 {{ includeTemplate "agents/tools.md" . }}
-Mark a Chrome plugin tab deliverable or handoff only when the user needs that live page after the turn. Before ending a turn that leaves a deliverable tab open, ungroup it with the `management` capability, because tabs the user opens from it would join the session's tab group.
+Mark a Chrome plugin tab deliverable or handoff exactly when the user needs that live page after the turn, and before ending the turn, ungroup each such tab with the `management` capability, because tabs the user opens from it would join the session's tab group.
 
+{{ includeTemplate "agents/delegation.md" . }}
 {{ includeTemplate "agents/coding-principles.md" . }}
-{{ includeTemplate "agents/execution-host.md" . }}
-{{ includeTemplate "agents/completion.md" . }}
-{{ includeTemplate "agents/deliverables.md" . }}
+{{ includeTemplate "agents/delivery.md" . }}
