@@ -1,0 +1,27 @@
+#!/bin/sh
+# Prints the shared reminders for the event that runs this hook. Plain stdout follows the
+# compaction summary (SessionStart, compact source) or the prompt (UserPromptSubmit); the
+# summary can drop the evidence reminder of the prompt it replaced, so compaction repeats it.
+# Subagents get no UserPromptSubmit, and SubagentStart reads only JSON additionalContext.
+
+evidence_reminder() {
+  cat <<'REMINDER'
+{{ includeTemplate "agents/reminders/evidence.md" . | trim }}
+REMINDER
+}
+
+case $(jq -r .hook_event_name) in
+SessionStart)
+  cat <<'REMINDER'
+{{ includeTemplate "agents/reminders/compaction.md" . | trim }}
+
+REMINDER
+  evidence_reminder
+  ;;
+UserPromptSubmit)
+  evidence_reminder
+  ;;
+SubagentStart)
+  evidence_reminder | jq -Rs '{hookSpecificOutput: {hookEventName: "SubagentStart", additionalContext: rtrimstr("\n")}}'
+  ;;
+esac

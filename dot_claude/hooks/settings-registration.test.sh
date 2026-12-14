@@ -69,7 +69,14 @@ expect_runs PreCompact "" "~/.claude/hooks/pre-compact-instructions.sh"
 expect_runs SessionStart "" "$REX_HOOK"
 expect_runs UserPromptSubmit "" "$REX_PROMPT_HOOK"
 for event in SessionStart UserPromptSubmit Stop StopFailure; do expect_runs "$event" "" "$REXUME_HOOK"; done
-expect_runs SessionStart compact "~/.claude/hooks/post-compact-reminder.sh"
+expect_runs UserPromptSubmit "" "~/.claude/hooks/reminders.sh"
+# expect_runs accepts any matcher that covers the source, but reminders.sh prints the
+# compaction reminder for every SessionStart and must reach every subagent type.
+check "SessionStart runs ~/.claude/hooks/reminders.sh only for compaction" "$(jq '
+  [.SessionStart[] | select(any(.hooks[]; .command == "~/.claude/hooks/reminders.sh")) | .matcher] == ["compact"]' <<<"$HOOKS_JSON")"
+check "SubagentStart runs ~/.claude/hooks/reminders.sh for every agent type" "$(jq '
+  [.SubagentStart[] | select(any(.hooks[]; .command == "~/.claude/hooks/reminders.sh")) | .matcher // ""]
+  | length >= 1 and any(. == "" or . == "*")' <<<"$HOOKS_JSON")"
 check "event/matcher/command tuples are unique" "$(jq '
   [to_entries[] | .key as $event | .value[] | (.matcher // "") as $matcher
    | .hooks[] | [$event, $matcher, .command]]

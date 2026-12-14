@@ -178,7 +178,7 @@
         "hooks": [
           {
             "type": "command",
-            "command": "~/.claude/hooks/post-compact-reminder.sh",
+            "command": "~/.claude/hooks/reminders.sh",
             "timeout": 5
           }
         ]
@@ -198,6 +198,15 @@
         "hooks": [
           {
             "type": "command",
+            "command": "~/.claude/hooks/reminders.sh",
+            "timeout": 5
+          }
+        ]
+      },
+      {
+        "hooks": [
+          {
+            "type": "command",
             "command": "rexume report claude",
             "timeout": 5
           }
@@ -208,6 +217,17 @@
           {
             "type": "command",
             "command": "/bin/sh -c 'rex __internal prompt-submit --agent claude 2>/dev/null || true'",
+            "timeout": 5
+          }
+        ]
+      }
+    ],
+    "SubagentStart": [
+      {
+        "hooks": [
+          {
+            "type": "command",
+            "command": "~/.claude/hooks/reminders.sh",
             "timeout": 5
           }
         ]

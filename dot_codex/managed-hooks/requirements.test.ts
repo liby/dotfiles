@@ -52,7 +52,7 @@ test("managed requirements keep the sole mode and run every managed hook", async
     .flatMap((entry) => entry.hooks.map(({ command, onFailure }) => ({ command, onFailure }))))
     .toEqual([{ command: `${managedDir}/guard-bash`, onFailure: "block" }]);
   expect(events.SessionStart.filter((entry) => entry.matcher === "compact").flatMap((entry) => entry.hooks.map((h) => h.command)))
-    .toEqual([`${managedDir}/compaction-reminder`]);
+    .toEqual([`${managedDir}/reminders`]);
   expect(events.UserPromptSubmit.flatMap((entry) => entry.hooks.map((h) => h.command)))
-    .toEqual([`${managedDir}/contextual-markdown-links`]);
+    .toEqual([`${managedDir}/reminders`]);
 });
