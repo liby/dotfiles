@@ -1,0 +1,19 @@
+[
+  "pgrep",
+  "slackcli auth login-auto",
+  "surge-cli --raw dump active",
+  "surge-cli --raw dump policy",
+  "surge-cli --raw dump policy-group-sub-policies",
+  "surge-cli dns lookup",
+  "surge-cli dns trace",
+  "surge-cli dump active",
+  "surge-cli dump policy",
+  "surge-cli dump policy-group-sub-policies",
+  "surge-cli proxy-runtime-status",
+  "surge-cli rule explain",
+  "surge-cli rule match",
+  "surge-cli rule temp list",
+  "surge-cli status",
+  "surge-cli summary",
+  "surge-cli version"
+]
