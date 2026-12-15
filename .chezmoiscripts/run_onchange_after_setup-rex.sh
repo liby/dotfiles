@@ -14,7 +14,6 @@ defaults write $domain Workspace.activePaneBorderOpacity -float 0.15
 # Without the migration marker, Rex replaces the saved grouping with priority at launch.
 defaults write $domain Workspace.activityGroupingResetToPriority -bool true
 defaults write $domain Workspace.activityGrouping -string session
-defaults write $domain Workspace.appIcon -string default
 defaults write $domain Workspace.appIconVisibility -string dockOnly
 defaults write $domain Workspace.appearance -string dark
 defaults write $domain Workspace.cursorShader -string comet
@@ -24,6 +23,7 @@ defaults write $domain Workspace.hiddenChromeButtons -array commandPalette newTa
 defaults write $domain Workspace.hiddenPaneButtons -array close float minimize splitDown splitRight zoom
 defaults write $domain Workspace.inactivePaneSurfaceOpacity -float 1
 defaults write $domain Workspace.interfaceStyle -string useTheme
+defaults write $domain Workspace.newSessionDirectory -string "$CHEZMOI_SOURCE_DIR"
 defaults write $domain Workspace.paneDensity -string compact
 defaults write $domain Workspace.paneHeaderVisibility -string always
 defaults write $domain Workspace.playsProgramActivitySounds -bool false
