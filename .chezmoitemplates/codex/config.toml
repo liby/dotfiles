@@ -67,6 +67,7 @@ in_app_dictation = false
 in_app_voice = false
 memories = true
 network_proxy = true
+omit_skill_descriptions = false
 pets = false
 pets_creation = false
 plugin_sharing = false
