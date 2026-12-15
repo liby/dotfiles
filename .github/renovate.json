@@ -8,6 +8,7 @@
   "description": "platformAutomerge stays false: GitHub-native automerge waits only for the required checks, contracts and macos, while Renovate-side automerge also waits for the path-filtered checks that run on a pull request.",
   "automerge": true,
   "platformAutomerge": false,
+  "postUpdateOptions": ["gomodTidy"],
   "customManagers": [
     {
       "customType": "regex",
