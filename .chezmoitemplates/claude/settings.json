@@ -268,7 +268,7 @@
     "pyright-lsp@claude-plugins-official": true,
     "rexume@rexume": true,
     "rust-analyzer-lsp@claude-plugins-official": true,
-    "typescript-lsp@claude-plugins-official": true
+    "typescript-lsp@claude-plugins-official": false
   },
   "extraKnownMarketplaces": {
     "entwining-claude-marketplace": {
