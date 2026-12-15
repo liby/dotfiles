@@ -42,10 +42,11 @@ THE SOFTWARE.
       "deleted": "#9A353D"
     },
     "syntax": {
+      "text": "#BCC4D0",
       "keyword": "#D55FDE",
       "type": "#0088FF",
       "string": "#89CA78",
-      "comment": "#7E7E7E",
+      "comment": "#90959E",
       "decorator": "#D55FDE",
       "property": "#EF596F",
       "interpolation": "#89CA78"

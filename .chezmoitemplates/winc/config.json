@@ -7,7 +7,7 @@
     "wordWrap": true,
     "minimap": true,
     "cursorBlinking": false,
-    "diffInline": true
+    "diffInline": false
   },
   "tree": {
     "compactFolders": false,
