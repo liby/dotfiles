@@ -1,12 +1,11 @@
 {
   "theme": "dark",
-  "darkTheme": "one-dark-pro-flat",
+  "darkTheme": "one-dark-flat",
   "editor": {
     "font": "Inconsolata LGC Nerd Font Mono",
-    "size": 12,
-    "lineHeight": 1.5,
     "stickyScroll": false,
     "wordWrap": true,
+    "minimap": true,
     "cursorBlinking": false,
     "diffInline": true
   },
@@ -14,16 +13,10 @@
     "compactFolders": false,
     "stickyScroll": false
   },
-  "terminal": {
-    "enabled": false
-  },
   "git": {
     "enabled": true
   },
   "keyboard": {
     "keymap": "vscode"
-  },
-  "plugins": {
-    "enabled": false
   }
 }
