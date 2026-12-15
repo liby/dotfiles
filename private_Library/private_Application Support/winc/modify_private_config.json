@@ -1,0 +1,10 @@
+{{- /* chezmoi:modify-template */ -}}
+{{- $managed := includeTemplate "winc/config.json" . | mustFromJson -}}
+{{- $current := .chezmoi.stdin | default "{}" | mustFromJson -}}
+{{- $out := mergeOverwrite (deepCopy $current) $managed -}}
+{{- $out = set $out "editor" $managed.editor -}}
+{{- if deepEqual $current $out -}}
+  {{- .chezmoi.stdin -}}
+{{- else -}}
+  {{- $out | toPrettyJson -}}
+{{- end -}}

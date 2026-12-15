@@ -1,0 +1,41 @@
+{
+  "name": "One Dark Pro Flat",
+  "base": "dusk",
+  "dark": true,
+  "tintedTab": false,
+  "colors": {
+    "frame": "#282C34",
+    "card": "#282C34",
+    "popup": "#21252B",
+    "text": "#ABB2BF",
+    "textMuted": "#969AA4",
+    "textDim": "#737D8F",
+    "accent": "#00BBDD",
+    "accentFill": "#314A5A",
+    "selection": "#404859",
+    "error": "#C24038",
+    "warning": "#D19A66",
+    "gutter": {
+      "normal": "#495162",
+      "current": "#ABB2BF"
+    },
+    "git": {
+      "modified": "#948B60",
+      "added": "#109868",
+      "deleted": "#9A353D",
+      "conflict": "#D19A66"
+    },
+    "syntax": {
+      "text": "#ABB2BF",
+      "keyword": "#D55FDE",
+      "type": "#0088FF",
+      "string": "#89CA78",
+      "number": "#D19A66",
+      "comment": "#7E7E7E",
+      "function": "#61AFEF",
+      "decorator": "#D55FDE",
+      "property": "#EF596F",
+      "interpolation": "#89CA78"
+    }
+  }
+}
