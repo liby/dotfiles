@@ -41,6 +41,9 @@ THE SOFTWARE.
       "added": "#109868",
       "deleted": "#9A353D"
     },
+    "diff": {
+      "deleted": "#9A353D"
+    },
     "syntax": {
       "text": "#BCC4D0",
       "keyword": "#D55FDE",
