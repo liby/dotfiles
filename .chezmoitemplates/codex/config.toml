@@ -18,7 +18,7 @@ ambient-suggestions-enabled = false
 appshotSoundEnabled = false
 code-review-github-link-target = "github"
 composerPlainTextMode = true
-enabled-reasoning-efforts = ["medium", "xhigh", "max", "ultra"]
+enabled-reasoning-efforts = ["medium", "xhigh", "max"]
 # Keep the selected UI behavior when the desktop default writes queue.
 followUpQueueMode = "steer"
 git-always-force-push = true
