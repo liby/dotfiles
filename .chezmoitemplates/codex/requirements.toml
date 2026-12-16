@@ -1,6 +1,7 @@
 default_permissions = "development"
 allowed_approval_policies = ["on-request"]
 allowed_approvals_reviewers = ["auto_review"]
+allowed_sandbox_modes = ["read-only", "workspace-write"]
 
 [allowed_permission_profiles]
 development = true
