@@ -14,6 +14,8 @@ permissions:
 
 jobs:
   contracts:
+    outputs:
+      checks: ${{ steps.select.outputs.checks }}
     runs-on: ubuntu-latest
     timeout-minutes: 10
     steps:
@@ -21,6 +23,7 @@ jobs:
         uses: actions/checkout@v7.0.1
         with:
           persist-credentials: false
+          fetch-depth: 2
       - name: Check local links and anchors
         uses: lycheeverse/lychee-action@v2.9.0
         with:
@@ -42,3 +45,195 @@ jobs:
         run: zsh .chezmoiscripts/.lib/step.test.zsh
       - name: Test CI wait
         run: bash dot_agents/skills/glab/scripts/ci-wait.test.sh
+      - name: Select checks for the merge result
+        id: select
+        run: bun .github/ci.ts >> "$GITHUB_OUTPUT"
+
+  lockfile:
+    needs: contracts
+    if: contains(fromJSON(needs.contracts.outputs.checks), 'lockfile')
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    env:
+      # renovate: datasource=github-releases depName=github/gh-actions-lock
+      GH_ACTIONS_LOCK_VERSION: v0.5.1
+    steps:
+      - name: Check out repository
+        uses: actions/checkout@v7.0.1
+        with:
+          persist-credentials: false
+      # GitHub enforces the lockfile only for workflows listed in it, so a workflow
+      # added without regenerating the lockfile would run unlocked without notice.
+      - name: Verify the workflow lockfile
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          gh extension install github/gh-actions-lock --pin "$GH_ACTIONS_LOCK_VERSION"
+          gh actions-lock --verify
+
+  resolve:
+    needs: contracts
+    if: contains(fromJSON(needs.contracts.outputs.checks), 'resolve')
+    runs-on: macos-latest
+    timeout-minutes: 10
+    steps:
+      - name: Check out repository
+        uses: actions/checkout@v7.0.1
+        with:
+          persist-credentials: false
+      - name: Set up Node.js
+        uses: actions/setup-node@v7.2.0
+        with:
+          node-version: "lts/*"
+      # Apply the installer's release-age window, which also covers transitive dependencies.
+      - name: Resolve npm tools
+        working-directory: .github/dev-tools
+        run: |
+          min_release_age="$(sed -n 's/^npm config set min-release-age //p' ../../.chezmoiscripts/run_onchange_after_reconcile-dev-tools.sh.tmpl)"
+          npm install --dry-run --engine-strict --ignore-scripts --package-lock=false --min-release-age="${min_release_age:?not set by the installer}"
+      - name: Set up uv
+        uses: astral-sh/setup-uv@v10.4.2
+      # pip ignores the release-age window in dot_config/uv/uv.toml and would accept versions
+      # the installer refuses.
+      - name: Resolve Python tools
+        run: |
+          uv venv "$RUNNER_TEMP/dev-tools-venv"
+          uv pip install \
+            --dry-run \
+            --python "$RUNNER_TEMP/dev-tools-venv" \
+            --config-file dot_config/uv/uv.toml \
+            --requirement .github/dev-tools/requirements.txt
+      - name: Set up Go
+        uses: actions/setup-go@v7.1.0
+        with:
+          go-version-file: .github/dev-tools/go.mod
+          cache: false
+      - name: Install Go tools
+        working-directory: .github/dev-tools
+        run: |
+          GOBIN="$RUNNER_TEMP/go-bin" go install tool
+          "$RUNNER_TEMP/go-bin/gopls" version
+      - name: Install mbx release
+        run: |
+          sh .github/dev-tools/install-mbx.sh "$RUNNER_TEMP/mbx-bin"
+          "$RUNNER_TEMP/mbx-bin/mbx" --version
+
+  hooks:
+    needs: contracts
+    if: contains(fromJSON(needs.contracts.outputs.checks), 'hooks')
+    runs-on: macos-latest
+    timeout-minutes: 10
+    steps:
+      - name: Check out repository
+        uses: actions/checkout@v7.0.1
+        with:
+          persist-credentials: false
+      - name: Set up Bun
+        uses: oven-sh/setup-bun@v2.2.0
+      # The Brewfile installs the scanner the hook runs, so the test takes it
+      # from the same channel rather than a pinned copy machines never run.
+      - name: Install the secret scanner
+        run: brew install gitleaks
+      - name: Test Claude launcher
+        run: zsh dot_local/share/claude-launcher/bin/claude.test.zsh
+      - name: Test agent hooks
+        run: |
+          for t in dot_claude/hooks/*.test.sh dot_claude/scripts/*.test.sh; do
+            echo "== $t"
+            bash "$t"
+          done
+          bun test ./dot_codex/managed-hooks/
+          bun test ./private_dot_pi/private_agent/extensions/
+
+  smoke:
+    needs: contracts
+    if: contains(fromJSON(needs.contracts.outputs.checks), 'smoke')
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    env:
+      # renovate: datasource=github-releases depName=twpayne/chezmoi
+      CHEZMOI_VERSION: v2.75.0
+    steps:
+      - name: Check out repository
+        uses: actions/checkout@v7.0.1
+        with:
+          persist-credentials: false
+      - name: Install smoke-test dependencies
+        run: |
+          sudo apt-get update
+          sudo apt-get install --yes --no-install-recommends -o Acquire::Retries=3 zsh
+          installer="$RUNNER_TEMP/install-chezmoi.sh"
+          curl --fail --location --retry 5 --retry-all-errors \
+            --silent --show-error \
+            --output "$installer" \
+            https://get.chezmoi.io
+          for attempt in 1 2 3; do
+            if sh "$installer" \
+              -b "$RUNNER_TEMP/bin" \
+              -t "$CHEZMOI_VERSION"; then
+              break
+            fi
+            if ((attempt == 3)); then
+              exit 1
+            fi
+          done
+          echo "$RUNNER_TEMP/bin" >> "$GITHUB_PATH"
+      - name: Apply pinned plugin archives
+        run: |
+          set -euo pipefail
+          source_dir="$RUNNER_TEMP/source"
+          home_dir="$RUNNER_TEMP/home"
+          mkdir -p "$source_dir" "$home_dir/.zsh/plugins"
+          cp .chezmoiexternal.toml "$source_dir/"
+          # Other externals sit under directories that only the full source state creates.
+          for attempt in 1 2 3; do
+            if chezmoi apply \
+              --config /dev/null \
+              --config-format toml \
+              --persistent-state "$RUNNER_TEMP/chezmoi-state" \
+              --source "$source_dir" \
+              --destination "$home_dir" \
+              --include externals \
+              --refresh-externals=always \
+              --no-tty \
+              "$home_dir/.zsh/plugins"; then
+              break
+            fi
+            if ((attempt == 3)); then
+              exit 1
+            fi
+          done
+      - name: Load the plugins dot_zshrc sources
+        shell: zsh {0}
+        env:
+          HOME: ${{ runner.temp }}/home
+          TERM: xterm-256color
+        run: |
+          set -euo pipefail
+          autoload -Uz compinit
+          compinit -u -d "$HOME/.zcompdump"
+          plugins=(${(f)"$(grep -v '^[[:space:]]*#' dot_zshrc | grep -o '\.zsh/plugins/[^"[:space:]]*')"})
+          # A plugin dot_zshrc loads in a form this extraction misses would otherwise go untested.
+          for dir in $HOME/.zsh/plugins/*(/); do
+            ((${plugins[(I)${dir#$HOME/}/*]})) || { print -u2 "dot_zshrc sources nothing from ${dir#$HOME/}"; exit 1 }
+          done
+          for plugin in $plugins; do
+            source "$HOME/$plugin"
+          done
+
+  required:
+    if: always()
+    needs: [contracts, lockfile, resolve, hooks, smoke]
+    runs-on: ubuntu-latest
+    timeout-minutes: 2
+    steps:
+      - name: Require every selected check to pass
+        env:
+          RESULTS: ${{ toJSON(needs) }}
+        run: |
+          jq -e '
+            . as $results |
+            (.contracts.outputs.checks | fromjson) as $checks |
+            .contracts.result == "success" and
+            all($checks[]; . as $job | $results[$job].result == "success")
+          ' <<< "$RESULTS"

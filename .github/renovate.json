@@ -5,7 +5,7 @@
     "schedule:daily"
   ],
   "timezone": "Asia/Singapore",
-  "description": "Let Renovate wait for the path-filtered checks too. GitHub only requires contracts.",
+  "description": "Let Renovate wait for all reported checks, including checks outside the required workflow.",
   "automerge": true,
   "platformAutomerge": false,
   "postUpdateOptions": ["gomodTidy"],

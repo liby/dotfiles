@@ -4,22 +4,13 @@
 version: 'v0.0.3'
 workflows:
     '.github/workflows/rerun-unacquired-jobs.yml': []
-    '.github/workflows/validate-actions-lock.yml':
-        - 'actions/checkout@v7.0.1'
-    '.github/workflows/validate-dev-tools.yml':
+    '.github/workflows/validate-repository.yml':
         - 'actions/checkout@v7.0.1'
         - 'actions/setup-go@v7.1.0'
         - 'actions/setup-node@v7.2.0'
         - 'astral-sh/setup-uv@v10.4.2'
-    '.github/workflows/validate-hooks.yml':
-        - 'actions/checkout@v7.0.1'
-        - 'oven-sh/setup-bun@v2.2.0'
-    '.github/workflows/validate-repository.yml':
-        - 'actions/checkout@v7.0.1'
         - 'lycheeverse/lychee-action@v2.9.0'
         - 'oven-sh/setup-bun@v2.2.0'
-    '.github/workflows/validate-zsh-plugins.yml':
-        - 'actions/checkout@v7.0.1'
 dependencies:
     'actions/checkout@v7.0.1':
         ref: 'v7.0.1'
