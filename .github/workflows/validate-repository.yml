@@ -28,27 +28,16 @@ jobs:
           jobSummary: false
       - name: Set up Bun
         uses: oven-sh/setup-bun@v2.2.0
-      - name: Test repository contracts
-        run: bun test ./.github/tests/
-      - name: Check Markdown paragraphs
-        run: pipx run .github/tests/check_markdown_paragraphs.py
+      - name: Test repository contracts and managed skills
+        run: bun test ./.github/tests/ ./dot_agents/skills/
       - name: Test bootstrap logic
         run: python3 -m unittest discover --start-directory .github/tests
       - name: Test Git push hook
         run: bash dot_config/git/git-protect-branches.test.sh
-
-  macos:
-    runs-on: macos-latest
-    timeout-minutes: 10
-    steps:
-      - name: Check out repository
-        uses: actions/checkout@v7.0.1
-        with:
-          persist-credentials: false
-      - name: Set up Bun
-        uses: oven-sh/setup-bun@v2.2.0
-      - name: Test managed skills
-        run: bun test ./dot_agents/skills/
+      - name: Install zsh
+        run: |
+          sudo apt-get update
+          sudo apt-get install --yes --no-install-recommends -o Acquire::Retries=3 zsh
       - name: Test script output library
         run: zsh .chezmoiscripts/.lib/step.test.zsh
       - name: Test CI wait

@@ -6,7 +6,7 @@ name: rerun-unacquired-jobs
 # The rerun's completion triggers this workflow again.
 on:
   workflow_run:
-    workflows: [validate-*]
+    workflows: [validate-dev-tools, validate-hooks]
     types: [completed]
 
 permissions:

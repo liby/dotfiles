@@ -2,14 +2,11 @@ name: validate-zsh-plugins
 
 on:
   pull_request:
-    paths: &paths
+    paths:
       - ".chezmoiexternal.toml"
       - ".github/workflows/actions.lock"
       - ".github/workflows/validate-zsh-plugins.yml"
       - "dot_zshrc"
-  push:
-    branches: [main]
-    paths: *paths
 
 concurrency:
   group: ${{ github.workflow }}-${{ github.ref }}
@@ -33,7 +30,7 @@ jobs:
       - name: Install smoke-test dependencies
         run: |
           sudo apt-get update
-          sudo apt-get install --yes --no-install-recommends zsh
+          sudo apt-get install --yes --no-install-recommends -o Acquire::Retries=3 zsh
           installer="$RUNNER_TEMP/install-chezmoi.sh"
           curl --fail --location --retry 5 --retry-all-errors \
             --silent --show-error \

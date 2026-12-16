@@ -5,7 +5,7 @@
     "schedule:daily"
   ],
   "timezone": "Asia/Singapore",
-  "description": "platformAutomerge stays false: GitHub-native automerge waits only for the required checks, contracts and macos, while Renovate-side automerge also waits for the path-filtered checks that run on a pull request.",
+  "description": "Let Renovate wait for the path-filtered checks too. GitHub only requires contracts.",
   "automerge": true,
   "platformAutomerge": false,
   "postUpdateOptions": ["gomodTidy"],

@@ -2,11 +2,8 @@ name: validate-actions-lock
 
 on:
   pull_request:
-    paths: &paths
+    paths:
       - ".github/workflows/**"
-  push:
-    branches: [main]
-    paths: *paths
 
 concurrency:
   group: ${{ github.workflow }}-${{ github.ref }}
