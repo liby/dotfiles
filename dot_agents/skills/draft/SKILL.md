@@ -12,23 +12,47 @@ allowed-tools:
 
 This skill governs the outbound artifact, even when it is shown in chat, not the conversation around it.
 
-## Know the task and the destination
+## Set the edit scope
 
-Drafting from notes permits selection and structure but keeps every question and decision the notes put to the reader. Polishing changes wording within the requested scope and keeps structure, detail and claim strength. When updating text the user has edited, keep their wording and deletions and change only what the update needs. When polishing or translating, apply the rest of this skill to wording only. When another agent writes or polishes the text for you, point it to this skill, and for Chinese to [references/chinese.md](references/chinese.md), rather than to samples of past text, which teach shape and length instead of these rules, and do not limit it to wording unless the text is the user's.
+Honor the user's limits first. For translation, wording-only requests and polishing the user's prose, keep structure, detail and claim strength. Apply the rest to wording only. When updating text the user edited, keep their wording and deletions and change only what the update needs.
+
+For a new draft or a rewrite, including polishing an agent's draft, start from the facts and the exchange. Write what you would send if you had never seen the draft. Then check it against the original for omissions. Preserve the user's edits even inside agent prose, every requested detail and every question or decision the user put to the reader. Do not turn background facts or an agent's suggestions into requests on the user's behalf.
+
+If another agent writes or edits for you, identify the author and the edit scope. Point it to this skill and for Chinese to [references/chinese.md](references/chinese.md). When it can see the original material, refer to that material directly and leave the facts there. Repeating them under labels such as “confirmed locally” can change their meaning. Otherwise give it the necessary evidence, keeping the basis of each claim separate. Supply the exact names or corrections from your instructions that apply here. Skip past writing samples and unrelated glossary entries. Check the response against the original facts and names yourself before showing it to the user.
+
+## Match the destination
 
 Read the artifact the text attaches to (the MR description and discussion, the issue, the thread above) and, when you can reach it, recent human-written text of the same kind at that destination. Match its language and phrasing, title format, use of headings, length, the terms kept in English, and how people open, close and address each other. Bot output, model-signed text and this session's drafts set no convention. On GitLab and GitHub the body's language does not follow those samples, and neither does a GitLab MR title's format: unless the user or a required template says otherwise, write GitLab bodies and comments in Chinese and GitHub's in English, and GitLab MR titles in English Title Case, led by the ticket key that the branch name carries, if any. With nothing to match and no required template, write prose rather than a standard skeleton such as `背景 / 改动 / 测试`, and titles in English. For Chinese, read [references/chinese.md](references/chinese.md) before composing or polishing unless it is already in context.
 
-## Decide what the text says
+## Keep the facts intact
 
 When an unresolved fact changes the message, check it if you can, otherwise ask the user. Add no number, cause, position, test result, step, plan, commitment, performer or signature the material lacks: a plan stays a plan, and documented behavior is not an observed result. Keep identifiers, error text and numbers exact in every language, and paste material the notes give verbatim, such as a log or a stack dump, whole. Keep claim strength both ways: a guess, suggestion or estimate stays one, and a defect the material shows is reachable is stated as a defect, not a suggestion or a question.
 
-Lead with the point the reader needs. In a short message, keep the context that makes the point or question understandable. Once the reader has enough to respond, stop. Keep details the user asked to retain. Cut openings that announce the message, narration of the author's process, discarded attempts, internal details the reader should not see, reasons they already know and a closing recap.
-
 Do not replace an unfinished check with a disclaimer, a statement of what was not verified or what the tests do not cover, or steps for the reader to run: run it, or ask the user when you cannot, and tell the user what stayed unchecked. A known defect the change leaves in place goes in briefly as a known issue. Leave out what only explains the author's situation, such as why the reply is late, how long the bug took to find or why a check was not run; mention it to the user after the draft when the request allows notes.
 
-For a discussion, say what prompted the idea and leave room for the other person’s view. Ask someone to choose, approve or take responsibility only when the writer actually needs that from them. Then give them what they need to answer. Describe the recipient’s own procedure only when they asked or the user directs it. In a review comment, state the problem and what it breaks; suggest an implementation only when the author asked, earlier replies did not resolve it, or the repository's existing approach explains the problem. Before a reply, work out what the person wants and cares about, then answer each point with the decision before the reason. When they ask whether the change caused something, check the code before the change and say first whether it already behaved that way.
+## Choose what to send
 
-MR and PR descriptions describe the final change against the target branch for the reviewer: why it is needed, what changes for its callers or users, other changes the reviewer will find in the diff, deliberate trade-offs and who agreed to them, linked to where they agreed, verification that tells the reviewer something, and what the reviewer must decide or the merge order. Omit routine checks that passed and sections such as 风险 or 审核重点 that the content does not fill. A change one sentence explains gets one sentence. Do not repeat in the body a ticket the title already carries, except a closing line such as `Closes #123`, which works from the description but not the title.
+Lead with the point the reader needs. Leave the rest in your working notes until you can say what the reader would misunderstand, decide differently or be unable to do without it. Cut whole paragraphs on that basis before shortening sentences. Omit opening announcements, a closing recap, the author's process, discarded attempts, internal details and reasons the reader already knows.
+
+### Replies and messages
+
+Answer each open point, decision first. When asked whether a change caused something, check the earlier code and say first whether it already behaved that way. For a discussion, explain what prompted the idea and leave room for the other person's view. Ask for a choice, approval or commitment only when the writer needs it from that person.
+
+In a short exchange, give enough context to respond and stop. When someone offers help, say what you need from them and what you will do next if already decided. Leave out separate work that has no bearing on their answer. Explain their procedure only if they asked or the user directs it.
+
+### Review comments
+
+When choosing comments, first ask what each one contributes. If a reply would only repeat the thread or hand the decision back to the person already making it, recommend no reply and stop. If the proposal itself is in question, raise that before suggestions that depend on accepting it. Keep independent concerns. Account for omissions when the user is choosing among findings. Never silently drop requested comments or delete pending work.
+
+Treat the selected line and any attached screenshot as shared context. State when the problem happens, what breaks and the cause if known. For a visible defect give the extent in terms the reader can see. Drop raw measurements and unaffected examples once the reader can identify the problem. Keep numbers that define when it happens or resolve a disputed point. Suggest an implementation only if the author asked, earlier replies did not resolve it or the repository's existing approach explains the problem.
+
+### MR and PR descriptions
+
+Describe the final change against the target branch. Explain the need and what changes for callers or users. Check the diff for other effects, especially on shared code. Preserve significant costs, failure behavior, deliberate trade-offs and who agreed to them, linking to the agreement. Distinguish merge dependencies from release requirements. Include what the reviewer must decide.
+
+Explain a constraint in terms of what would break without it. For example, “只更新改过的行，以免覆盖其他人刚填的内容。” Delete the history of earlier attempts. Leave out routine merge settings, instructions on how to read the commits and inventories of files or fields. One sentence may be enough. Do not repeat a ticket from the title except for a closing line such as `Closes #123` that works only in the description.
+
+Remove the test report, including lists of passing checks. Put evidence that changes the assessment in the sentence about the behavior it demonstrates. For a measured comparison under the same conditions, use both observations with their values, units and limits in place of a general claim. “同一批文件，改动前有 8 个打不开，改动后还有 1 个打不开。” Keep the condition that matters to users. Strip out how the test was set up, down to the names and values used to create sample inputs. Skip sections left empty.
 
 ## Shape and wording
 
