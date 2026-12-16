@@ -110,8 +110,6 @@ cask "squirrel-app"
 cask "surge"
 # Open-source code editor
 cask "visual-studio-code"
-# Read files and review Git changes
-cask "winc"
 mas "Bob", id: 1630034110
 mas "Slack", id: 803453959
 mas "WeChat", id: 836500024
