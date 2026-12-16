@@ -41,6 +41,14 @@ jobs:
         run: |
           sudo apt-get update
           sudo apt-get install --yes --no-install-recommends -o Acquire::Retries=3 zsh
+      - name: Test portable agent hooks
+        run: |
+          for t in dot_claude/hooks/*.test.sh; do
+            [[ $t == dot_claude/hooks/post-bash-scan-secrets.test.sh ]] && continue
+            echo "== $t"
+            bash "$t"
+          done
+          bun test ./dot_codex/managed-hooks/ ./private_dot_pi/private_agent/extensions/
       - name: Test script output library
         run: zsh .chezmoiscripts/.lib/step.test.zsh
       - name: Test CI wait
@@ -128,22 +136,20 @@ jobs:
         uses: actions/checkout@v7.0.1
         with:
           persist-credentials: false
-      - name: Set up Bun
-        uses: oven-sh/setup-bun@v2.2.0
       # The Brewfile installs the scanner the hook runs, so the test takes it
       # from the same channel rather than a pinned copy machines never run.
       - name: Install the secret scanner
         run: brew install gitleaks
       - name: Test Claude launcher
         run: zsh dot_local/share/claude-launcher/bin/claude.test.zsh
-      - name: Test agent hooks
+      - name: Test the secret scanner hook
+        run: bash dot_claude/hooks/post-bash-scan-secrets.test.sh
+      - name: Test Claude scripts
         run: |
-          for t in dot_claude/hooks/*.test.sh dot_claude/scripts/*.test.sh; do
+          for t in dot_claude/scripts/*.test.sh; do
             echo "== $t"
             bash "$t"
           done
-          bun test ./dot_codex/managed-hooks/
-          bun test ./private_dot_pi/private_agent/extensions/
 
   smoke:
     needs: contracts
