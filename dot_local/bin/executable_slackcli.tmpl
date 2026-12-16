@@ -1,0 +1,89 @@
+#!/usr/bin/env bun
+// Run Homebrew's slackcli with the Slack user token that Maskey syncs to both Macs. When Slack
+// rejects the token, issue a new one through the gateway's Slack OAuth bridge in the agents'
+// browser, store it, and run the command again.
+const MK = "/opt/homebrew/bin/mk";
+const ENTRY = "slack/SLACKCLI_TOKEN";
+const BRIDGE = new URL("/oauth/slack/", {{ .private.rcGatewayBaseUrl | quote }});
+const REJECTED = new Set(["invalid_auth", "token_expired", "token_revoked"]);
+
+const slackcli = (args: string[]) =>
+  Bun.spawn([MK, "run", "--store", "icloud", ENTRY, "--", "/opt/homebrew/bin/slackcli", ...args], { stdio: ["inherit", "inherit", "inherit"] }).exited;
+
+// slackcli puts Slack's error code only in its message text, so ask auth.test directly.
+function tokenRejected() {
+  const probe = Bun.spawnSync([
+    MK, "run", "--store", "icloud", ENTRY, "--", "/bin/sh", "-c",
+    'printf "Authorization: Bearer %s\\n" "$SLACKCLI_TOKEN" | /usr/bin/curl -sS -H @- https://slack.com/api/auth.test',
+  ]);
+  try {
+    return REJECTED.has(JSON.parse(probe.stdout.toString()).error);
+  } catch {
+    return false;
+  }
+}
+
+async function devtools() {
+  const { webSocketDebuggerUrl } = await fetch("http://127.0.0.1:9333/json/version").then((r) => r.json());
+  const socket = new WebSocket(webSocketDebuggerUrl);
+  await new Promise((resolve) => (socket.onopen = resolve));
+  let id = 0;
+  const pending = new Map<number, (message: any) => void>();
+  socket.onmessage = (event) => {
+    const message = JSON.parse(event.data as string);
+    pending.get(message.id)?.(message);
+  };
+  return (method: string, params: object = {}, sessionId?: string) =>
+    new Promise<any>((resolve, reject) => {
+      pending.set(++id, (message) => (message.error ? reject(message.error) : resolve(message.result)));
+      socket.send(JSON.stringify({ id, method, params, sessionId }));
+    });
+}
+
+// Approve only Slack's consent page for this bridge's callback; a sign-in page waits for an agent.
+const step = (callback: string, loopback: string) => `(() => {
+  if (location.origin === ${JSON.stringify(loopback)}) return location.hash.slice(1);
+  const here = new URL(location.href);
+  const allow = here.hostname.endsWith(".slack.com") && here.pathname === "/oauth"
+    && here.searchParams.get("redirect_uri") === ${JSON.stringify(callback)}
+    && document.querySelector('[data-qa="oauth_submit_button"]');
+  if (allow && !window.slackcliApproved) {
+    window.slackcliApproved = true;
+    allow.click();
+  }
+})()`;
+
+async function issueToken() {
+  const send = await devtools();
+  const state = Buffer.from(crypto.getRandomValues(new Uint8Array(16))).toString("hex");
+  const server = Bun.serve({ hostname: "127.0.0.1", port: 0, fetch: () => new Response() });
+  const url = new URL(`authorize?port=${server.port}&state=${state}`, BRIDGE).href;
+  const { targetId } = await send("Target.createTarget", { url, background: true });
+  const { sessionId } = await send("Target.attachToTarget", { targetId, flatten: true });
+  const expression = step(new URL("callback", BRIDGE).href, `http://127.0.0.1:${server.port}`);
+  for (const deadline = Date.now() + 30_000; Date.now() < deadline; await Bun.sleep(500)) {
+    const payload = await send("Runtime.evaluate", { expression, returnByValue: true }, sessionId).then(
+      (r) => r.result.value,
+      () => undefined, // The page is navigating.
+    );
+    if (payload === undefined) continue;
+    await send("Target.closeTarget", { targetId });
+    const reply = JSON.parse(Buffer.from(payload, "base64url").toString());
+    if (reply.state !== state || !reply.token) throw new Error(`the Slack OAuth bridge returned no token: ${reply.error}`);
+    return reply.token as string;
+  }
+  throw new Error(`issuing a new Slack token stopped at ${await send("Runtime.evaluate", { expression: "location.host", returnByValue: true }, sessionId).then((r) => r.result.value)} in the agents' browser; finish that page, then run the command again`);
+}
+
+const args = process.argv.slice(2);
+let status = await slackcli(args);
+if (status !== 0 && tokenRejected()) {
+  const token = await issueToken().catch((error) => {
+    console.error(`slackcli: ${error.message}`);
+    process.exit(status);
+  });
+  await Bun.spawn([MK, "set", "--store", "icloud", "--stdin", ENTRY], { stdin: new Blob([token]), stdout: "ignore" }).exited;
+  console.error("slackcli: issued a new Slack token and ran the command again");
+  status = await slackcli(args);
+}
+process.exit(status);

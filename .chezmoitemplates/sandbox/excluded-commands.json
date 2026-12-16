@@ -1,6 +1,5 @@
 [
   "pgrep",
-  "slackcli auth login-auto",
   "surge-cli --raw dump active",
   "surge-cli --raw dump policy",
   "surge-cli --raw dump policy-group-sub-policies",
