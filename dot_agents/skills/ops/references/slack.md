@@ -1,5 +1,3 @@
-Sign in with `slackcli auth login-auto`. It opens a Chromium-family browser with its own profile, not the user's or your browser, and later runs reuse that profile's sign-in. When a command fails with `error.code` `auth_failed`, run `slackcli auth login-auto --headless --workspace-url https://<workspace>.slack.com` and retry. If headless renewal fails, run it without `--headless`, and ask the user to sign in only when Slack's sign-in page shows.
-
 ```sh
 slackcli conversations read --permalink="$url" --json | jq -c '{channel_id,message_count,has_more,next_oldest}, (.messages[] | {ts,thread_ts,user,text,reactions,files:[.files[]?.name],attachments:(.attachments|length)} | map_values(select(. != null and . != [] and . != 0)))'
 slackcli search messages "$query" --limit=20 --json | jq -c '{total,page,pages}, (.matches[] | {permalink,user,ts,text})'

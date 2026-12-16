@@ -256,6 +256,7 @@ glab/GLAB_CONTAINER_REGISTRY_DOMAINS
 npm/NPM_PRIVATE_SCOPES
 pi/ANTHROPIC_API_KEY
 pi/RC_GATEWAY_API_KEY
+slack/SLACKCLI_TOKEN
 typesafe/TYPESAFE_API_KEY
 ```
 
@@ -269,3 +270,4 @@ Each namespace's consumers:
 - `glab`: The [glab setup script](../.chezmoiscripts/run_onchange_after_setup-glab.sh.tmpl) writes `GITLAB_CLIENT_ID`, the private GitLab's OAuth application ID, and `GLAB_CONTAINER_REGISTRY_DOMAINS`, its comma-separated container registry domains, into glab's configuration from a command under `mk run`; the names are the variables glab itself reads.
 - `npm`: The [npm registry setup script](../.chezmoiscripts/run_after_setup-npm-registry.sh.tmpl) routes each scope in the comma-separated `NPM_PRIVATE_SCOPES` to the registry host from the `private.npmHost` prompt in `~/.npmrc`, and signs in through the browser when that registry rejects the saved token. A scope dropped from the list keeps its route in `~/.npmrc` until `npm config delete <scope>:registry`.
 - `pi` and `typesafe`: The [Pi model configuration](../private_dot_pi/private_agent/private_models.json.tmpl) reads `ANTHROPIC_API_KEY` and `RC_GATEWAY_API_KEY` from the `pi` namespace and `TYPESAFE_API_KEY` from the `typesafe` namespace with `mk get`.
+- `slack`: [`~/.local/bin/slackcli`](../dot_local/bin/executable_slackcli.tmpl) shadows Homebrew's `slackcli` and runs it under `mk run --store icloud slack/SLACKCLI_TOKEN`, so agents and the ops skill call plain `slackcli` while one Slack user token serves both Macs. When Slack rejects the token, the wrapper issues a new one through the Slack OAuth bridge on the gateway from the `private.rcGatewayBaseUrl` prompt, approving Slack's consent page in a background tab of the agents' browser, writes it to the entry, and runs the command again once. It leaves only a Slack or gateway sign-in in that browser to an agent.

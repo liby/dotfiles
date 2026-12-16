@@ -53,6 +53,7 @@
   "o1.ingest.sentry.io",
   "us.sentry.io",
   "tuf-repo-cdn.sigstore.dev",
+  "slack.com",
   "*.slack.com",
   "*.snowflakecomputing.com",
   "storybook.js.org",

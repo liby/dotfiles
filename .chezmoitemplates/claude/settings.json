@@ -90,7 +90,6 @@
       "git:*",
       "pgrep:*",
       "ps:*",
-      "slackcli auth login-auto:*",
       "snow:*",
       "surge-cli:*"
     ],
