@@ -6,7 +6,7 @@ name: rerun-unacquired-jobs
 # The rerun's completion triggers this workflow again.
 on:
   workflow_run:
-    workflows: [validate-*]
+    workflows: [validate-repository]
     types: [completed]
 
 permissions:
@@ -30,8 +30,10 @@ jobs:
           EVENT: ${{ github.event.workflow_run.event }}
         run: |
           jobs=$(gh api "repos/$GH_REPO/actions/runs/$RUN_ID/attempts/$ATTEMPT/jobs" \
-            --jq '.jobs[] | select(.conclusion != "success")
+            --jq '.jobs[] | select(.conclusion != "success" and .conclusion != "skipped")
+              | select(.name != "required" or .conclusion != "failure")
               | "\(.id) \(.conclusion) \(.steps | length)"')
+          [[ -n $jobs ]] || exit 0
           # `--failed` reruns every one of these jobs, including one that timed out as `cancelled`.
           while read -r job conclusion steps; do
             if [[ $conclusion != cancelled || $steps != 0 ]]; then

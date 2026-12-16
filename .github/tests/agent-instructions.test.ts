@@ -1,6 +1,7 @@
 import { describe, expect, test } from "bun:test";
 import { existsSync, readFileSync } from "node:fs";
 import { join, resolve } from "node:path";
+import { inputs } from "../ci";
 
 const ROOT = resolve(import.meta.dir, "../..");
 const read = (path: string) => readFileSync(join(ROOT, path), "utf8");
@@ -12,7 +13,6 @@ const CODEX_ROOT = "dot_codex/AGENTS.md.tmpl";
 const PI_ROOT = "private_dot_pi/private_agent/private_AGENTS.md.tmpl";
 const AGENT_ROOTS = ["dot_claude/CLAUDE.md.tmpl", CODEX_ROOT, PI_ROOT];
 const SHARED_ONLY_ROOTS = [PI_ROOT];
-const WORKFLOWS = ".github/workflows";
 
 const exists = (path: string) =>
   path.includes("*")
@@ -40,14 +40,11 @@ test("pre-action route triggers name existing paths", () => {
 
 // Rejects a workflow path filter that a rename or deletion left behind, so
 // changes to the moved file no longer run the checks that cover it.
-test("workflow path filters name existing paths", () => {
-  const filters = [...new Bun.Glob("*.yml").scanSync(join(ROOT, WORKFLOWS))].flatMap((file) => {
-    const { on } = Bun.YAML.parse(read(`${WORKFLOWS}/${file}`)) as { on: Record<string, { paths?: string[] } | null> };
-    return Object.values(on).flatMap((event) => (event?.paths ?? []).map((path) => ({ file, path })));
-  });
-  expect(filters.length).toBeGreaterThan(0);
-  for (const { file, path } of filters) {
-    expect({ file, path, exists: exists(path) }).toEqual({ file, path, exists: true });
+test("the required job covers each path filter and its inputs exist", () => {
+  const workflow = Bun.YAML.parse(read(".github/workflows/validate-repository.yml"));
+  expect(workflow.jobs.required.needs.sort()).toEqual(["contracts", ...Object.keys(inputs)].sort());
+  for (const paths of Object.values(inputs)) {
+    for (const path of paths) expect(exists(path), path).toBe(true);
   }
 });
 
