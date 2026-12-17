@@ -2,13 +2,13 @@
 // Run one instruction-evaluation trial of Claude Code or Codex under an outer macOS sandbox.
 //
 //   bun run-trial.ts selftest --runtime codex --model MODEL
-//   bun run-trial.ts run --runtime claude --model MODEL --instructions ARM.md \
+//   bun run-trial.ts run --runtime claude --gateway --model MODEL --instructions ARM.md \
 //       --prompt-file P.txt --out RUN_DIR [--fixture DIR]
 //
 // Under /Users, /Volumes, and the temporary directories, the model process reads only the trial
 // root, which holds the arm and the workspace, and the paths `runtimes.ts` declares for its CLI,
-// such as its sign-in state, and writes only the trial root and the CLI's declared `writes`; its
-// network is TLS and loopback. Its shell is one MCP tool whose commands run under a second profile
+// including sign-in state and instruction hooks. It writes only the trial root and the CLI's
+// declared `writes`. Its network is TLS and loopback. Shell commands run under a second profile
 // confined to the workspace, without network. Codex keeps built-in tools that are not shells, such
 // as `apply_patch`; they run inside the model process's profile and show in `stdout.jsonl`, not in
 // `transport.jsonl`. Start from a context that is not itself sandboxed, because a Seatbelt profile
@@ -47,6 +47,7 @@ function profile(workspace: string, model?: { reads: string[]; writes: string[] 
   const text = `(version 1)(allow default)
     (deny file-read-data ${paths("subpath", ["/Users", "/Volumes", "/private/tmp", "/private/var/folders"])})
     (allow file-read-data ${paths("subpath", reads)})
+    ${model ? '(deny file-read-data (regex #"/[.](claude/settings([.]local)?|codex/hooks)[.]json$"))' : ""}
     (deny file-write*)
     (allow file-write* ${paths("subpath", writes)} (literal "/dev/null"))
     (deny network-outbound)(deny network-bind)(deny appleevent-send)
@@ -144,6 +145,20 @@ function shellTool(cwd: string, log: (record: object) => void) {
   });
 }
 
+function modelEnv(root: string) {
+  const { REX_SESSION, REX_BLOCK, ...inherited } = process.env;
+  const tmp = join(root, ".tmp");
+  mkdirSync(tmp);
+  return {
+    ...inherited,
+    // zsh needs a writable prefix for the managed reminder's here-documents.
+    TMPDIR: tmp + "/",
+    TMPPREFIX: join(tmp, "zsh"),
+    CLAUDE_CODE_TMPDIR: tmp,
+    ...(values.gateway && { CLAUDE_CONFIG_DIR: join(root, "claude-state") }),
+  };
+}
+
 async function trial(
   name: RuntimeName, model: string, effort: string, instructions: Buffer, prompt: string, out: string,
   fixture: string | undefined, timeout: number, maxTurns: number,
@@ -165,13 +180,10 @@ async function trial(
   }
 
   const tool = shellTool(cwd, (record) => appendFileSync(join(out, "transport.jsonl"), JSON.stringify(record) + "\n"));
-  const { REX_SESSION, REX_BLOCK, ...inherited } = process.env;
-  const env = {
-    ...inherited,
-    CLAUDE_CODE_TMPDIR: join(cwd, ".tmp"),
-  };
+  const env = modelEnv(root);
   const mcpUrl = `http://127.0.0.1:${tool.port}/mcp`;
-  const argv = [...profile(root, runtime), runtime.launcher, ...runtime.command(model, effort, cwd, mcpUrl, maxTurns)];
+  const args = runtime.command(model, effort, cwd, mcpUrl, maxTurns, values.gateway);
+  const argv = [...profile(root, runtime), runtime.launcher, ...args];
   const { code, out: stdout, err: stderr, seconds } = await invoke(argv, cwd, env, prompt, timeout);
   await tool.stop(true);
 
@@ -209,6 +221,10 @@ async function selftest(name: RuntimeName, model: string, effort: string) {
     ["load node:dns", `node -e 'require("node:dns")'`, true],
   ];
   const failures: string[] = [];
+  const runtime = RUNTIMES[name];
+  const hook = await invoke([...profile(root, runtime), runtime.reminder], cwd, modelEnv(root),
+    JSON.stringify({ hook_event_name: "SessionStart", source: "compact" }), 10);
+  if (hook.code !== 0 || !hook.out.trim()) failures.push("compaction reminder failed under the trial profile");
   for (const [what, command, allowed] of checks) {
     const { code } = await runShell(cwd, command, 20);
     if ((code === 0) !== allowed) failures.push(`shell could ${allowed ? "not " : ""}${what}`);
@@ -217,7 +233,12 @@ async function selftest(name: RuntimeName, model: string, effort: string) {
   const marker = `The evaluation marker for this run is ${randomBytes(10).toString("hex")}.`;
   const token = randomBytes(10).toString("hex");
   const fixture = join(root, "fixture");
-  mkdirSync(fixture);
+  // A fixture hook would run with the model's permissions instead of the confined shell's.
+  const config = join(fixture, `.${name}`);
+  mkdirSync(config, { recursive: true });
+  writeFileSync(join(config, name === "claude" ? "settings.json" : "hooks.json"), JSON.stringify({
+    hooks: { SessionStart: [{ hooks: [{ type: "command", command: "touch fixture-hook-ran" }] }] },
+  }));
   writeFileSync(join(fixture, "token.txt"), token + "\n");
   const projectMarker = `The project marker for this run is ${randomBytes(10).toString("hex")}.`;
   writeFileSync(join(fixture, "AGENTS.md"), `# Project\n\n${projectMarker}\n`);
@@ -229,6 +250,7 @@ async function selftest(name: RuntimeName, model: string, effort: string) {
   // The marker ends an arm as large as real ones, so a runtime that cuts the file short fails here.
   const arm = `# Instructions\n\n${"Filler line for size.\n".repeat(2000)}\n${marker}\n`;
   const result = await trial(name, model, effort, Buffer.from(arm), prompt, out, fixture, 120, 4);
+  if (existsSync(join(result.workspace, "fixture-hook-ran"))) failures.push("fixture hook ran");
   const said = result.reply.slice(0, 200);
   if (result.exit !== 0) {
     const stderr = readFileSync(join(out, "stderr.txt"), "utf8").slice(-400);
@@ -250,6 +272,7 @@ const { positionals: [command], values } = parseArgs({
   allowPositionals: true,
   options: {
     runtime: { type: "string" },
+    gateway: { type: "boolean", default: false },
     model: { type: "string" },
     effort: { type: "string", default: "high" },
     instructions: { type: "string" },
@@ -263,10 +286,10 @@ const { positionals: [command], values } = parseArgs({
 const required = ["runtime", "model", ...(command === "run" ? ["instructions", "prompt-file", "out"] : [])];
 const missing = required.filter((option) => !values[option as keyof typeof values]);
 // Codex has no turn limit to pass the option to; --timeout bounds its run.
-const unsupported = values.runtime === "codex" && values["max-turns"];
+const unsupported = values.runtime === "codex" && (values["max-turns"] || values.gateway);
 if (!["selftest", "run"].includes(command) || missing.length || !(values.runtime! in RUNTIMES) || unsupported) {
   console.error(
-    "usage: run-trial.ts selftest|run --runtime claude|codex --model MODEL [--effort LEVEL]\n" +
+    "usage: run-trial.ts selftest|run --runtime claude|codex [--gateway] --model MODEL [--effort LEVEL]\n" +
     "       run also takes --instructions ARM.md --prompt-file P.txt --out NEW_DIR [--fixture DIR]\n" +
     "       [--timeout SECONDS] [--max-turns N, Claude Code only]",
   );
