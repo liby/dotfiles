@@ -12,7 +12,7 @@ You can borrow a single [skill](../dot_agents/skills/) without the rest of this 
 
 ### Shared instructions
 
-The [global instructions](CONCEPTS.md#shared-agent-instructions) are short Markdown sections in [`.chezmoitemplates/agents/`](../.chezmoitemplates/agents/). chezmoi builds `~/.claude/CLAUDE.md`, `~/.codex/AGENTS.md` and `~/.pi/agent/AGENTS.md` from them. Claude Code and Codex each add a few rules for their own tools, such as Claude Code's command sandbox. Change a shared rule once and every agent gets it.
+The [global instructions](CONCEPTS.md#shared-agent-instructions) are short Markdown sections in [`.chezmoitemplates/agents/`](../.chezmoitemplates/agents/). chezmoi builds `~/.claude/CLAUDE.md`, `~/.codex/AGENTS.md` and `~/.pi/agent/AGENTS.md` from them. Claude Code and Codex each add a few rules for their own tools, such as Claude Code's command sandbox.
 
 ### Shared skills
 
@@ -20,11 +20,11 @@ The skills cover workflows such as commits, code review, cleanup, PR description
 
 ### agent-guard and sandboxes
 
-[agent-guard](https://github.com/Entwining/agent-guard) blocks home-directory scans and reads of known credential paths. It suggests an alternative when it blocks a call. [All three agents run the guard on shell calls](CONCEPTS.md#agent-guard). Claude Code and Pi also run it on file tools. All three command sandboxes use [shared lists of allowed domains and Unix sockets](../.chezmoitemplates/sandbox/).
+[agent-guard](https://github.com/Entwining/agent-guard) blocks home-directory scans and reads of known credential paths. [All three agents run the guard on shell tool calls](CONCEPTS.md#agent-guard). Claude Code and Pi also run it on file tools. All three command sandboxes use [shared lists of allowed domains and Unix sockets](../.chezmoitemplates/sandbox/).
 
 ### Credentials stay out of the repository
 
-API keys live in [Maskey](https://github.com/Entwining/maskey), whose `icloud` store keeps them in iCloud Keychain. A command receives its key as an environment variable when it runs. Files with private details, such as part of the SSH config, are committed [encrypted](CONCEPTS.md#identity-and-encrypted-data), and only my YubiKey can decrypt them.
+API keys live in [Maskey](https://github.com/Entwining/maskey), whose `icloud` store keeps them in iCloud Keychain. [Tools fetch keys at runtime](CONCEPTS.md#credential-backed-features). Files with private details, such as part of the SSH config, are committed [encrypted](CONCEPTS.md#identity-and-encrypted-data), and only my YubiKey can decrypt them.
 
 ### Agent orchestration in Rex
 
