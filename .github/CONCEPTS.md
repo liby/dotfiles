@@ -121,7 +121,7 @@ The proxy ends the whole command at its first denied request, reporting `Network
 
 The [setup script](../.chezmoiscripts/run_onchange_after_setup-glab.sh.tmpl) opens browser sign-in only if glab has never signed in to that host. [Rerun it](SETUP.md#rerun-a-setup-script) after changing the OAuth application ID or registry domains in Maskey. Docker keeps glab as the credential helper for domains removed from that list.
 
-Codex's sandbox blocks the shared-memory write needed to update the Keychain. Storing tokens in `config.yml` lets glab refresh without escalation. The Keychain would protect copies of the file but would leave agents' access through glab unchanged. Anyone with a plaintext backup can refresh first and keep the session, invalidating glab's tokens.
+glab refuses to refresh tokens it cannot save. Codex's sandbox blocks the shared-memory write needed to update the Keychain, so glab stores tokens in plaintext in `config.yml` to refresh without escalation. The Keychain would protect backups without limiting agents' access through glab. Each refresh invalidates the previous tokens, but someone with a current copy can refresh first and keep the session.
 
 If refresh fails with `invalid_grant`, use the setup script's login command. Bare `glab auth login` puts tokens back in the Keychain.
 
