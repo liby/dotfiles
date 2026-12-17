@@ -66,37 +66,37 @@ for f in "$HOME/.gnupg"/*(.N); do
   chmod 600 "$f"
 done
 
-# Both daemons fork even with --no-detach, so KeepAlive would respawn a parent
-# that exits 2 on the held socket; each job reruns this check instead, and
-# AbandonProcessGroup keeps the forked daemon. Compare the keg path, not the
-# version: a revision-only upgrade keeps the version but removes the old keg and
-# the scdaemon gpg-agent starts from it. Every tool runs from the keg because
-# Homebrew unlinks public commands one by one, and a missing client would read
-# as a missing daemon.
-check=$(cat <<'SH'
-keg=$(/bin/realpath /opt/homebrew/opt/gnupg) || exit 0
-daemon=$keg/$2
-component=$1
-shift 2
-pid=$("$keg/bin/gpg-connect-agent" "$@" --no-autostart 'getinfo pid' /bye | /usr/bin/awk '$1 == "D" { print $2; exit }')
-if [ "$(/bin/ps -o comm= -p "$pid")" = "$daemon" ]; then exit 0; fi
-"$keg/bin/gpgconf" --kill "$component"
-exec "$daemon" --daemon
-SH
-)
-typeset -A daemons=(
-  gpg-agent bin/gpg-agent
-  keyboxd libexec/keyboxd
-)
-typeset -A connect_flags=(
-  keyboxd --keyboxd
-)
+# Login Items names each job after its executable.
+watchdogs="$HOME/Library/Application Support/org.gnupg"
 launch_agents_dir="$HOME/Library/LaunchAgents"
-mkdir -p "$launch_agents_dir"
-for component program in "${(kv)daemons[@]}"; do
+mkdir -p "$watchdogs" "$launch_agents_dir"
+for component in gpg-agent keyboxd; do
   label="org.gnupg.$component"
   service="gui/$UID/$label"
   plist="$launch_agents_dir/$label.plist"
+  watchdog="$watchdogs/$component-watchdog"
+
+  # Use one keg throughout as Homebrew unlinks tools one by one. A revision
+  # can replace the keg and its scdaemon without changing the version.
+  cat > "$watchdog" <<'SH'
+#!/bin/sh
+keg=$(/bin/realpath /opt/homebrew/opt/gnupg) || exit 0
+case ${0##*/} in
+  gpg-agent-watchdog) daemon=$keg/bin/gpg-agent; set -- ;;
+  keyboxd-watchdog) daemon=$keg/libexec/keyboxd; set -- --keyboxd ;;
+esac
+pid=$("$keg/bin/gpg-connect-agent" "$@" --no-autostart 'getinfo pid' /bye | /usr/bin/awk '$1 == "D" { print $2; exit }')
+if [ -n "$pid" ] && [ "$(/bin/ps -o comm= -p "$pid")" = "$daemon" ]; then exit 0; fi
+"$keg/bin/gpgconf" --kill "${daemon##*/}"
+"$daemon" --daemon
+result=$?
+/usr/bin/logger -t "${0##*/}" "$daemon --daemon exited with status $result"
+exit "$result"
+SH
+  chmod 700 "$watchdog"
+
+  # Both daemons fork even with --no-detach. AbandonProcessGroup lets them
+  # outlive the check. KeepAlive would repeatedly restart the exited parent.
   cat > "$plist" <<EOF
 <?xml version="1.0" encoding="UTF-8"?>
 <!DOCTYPE plist PUBLIC "-//Apple//DTD PLIST 1.0//EN" "http://www.apple.com/DTDs/PropertyList-1.0.dtd">
@@ -106,13 +106,7 @@ for component program in "${(kv)daemons[@]}"; do
     <string>$label</string>
     <key>ProgramArguments</key>
     <array>
-        <string>/bin/sh</string>
-        <string>-c</string>
-        <string>$check</string>
-        <string>sh</string>
-        <string>$component</string>
-        <string>$program</string>
-        ${connect_flags[$component]:+<string>${connect_flags[$component]}</string>}
+        <string>$watchdog</string>
     </array>
     <key>RunAtLoad</key>
     <true/>
