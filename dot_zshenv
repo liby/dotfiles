@@ -45,8 +45,8 @@ __BRYAN_TOOLCHAIN_PATH=(
   # runs the real Cargo it finds later on PATH, so both live in this list and the shim comes first.
   "$HOME/Library/Application Support/mbx/bin"
   "$HOME/.cargo/bin"
+  # The cask links the app's bundled CLI, which can lag behind the running server.
+  ${REX_BIN_DIR:+"$REX_BIN_DIR"}
+  "$HOME/Library/Application Support/com.superlogical.rex/RexServer/Versions/Current/Rex Server.app/Contents/MacOS"
 )
 path=($__BRYAN_TOOLCHAIN_PATH $path)
-# Rex adds its CLI to PATH only in its own terminals. Appended, the running server's copy reaches
-# other terminals, desktop agent apps, and chezmoi scripts without overriding a terminal's own.
-path+=("$HOME/Library/Application Support/com.superlogical.rex/RexServer/Versions/Current/Rex Server.app/Contents/MacOS")

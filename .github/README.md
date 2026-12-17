@@ -28,11 +28,11 @@ API keys live in [Maskey](https://github.com/Entwining/maskey), whose `icloud` s
 
 ### Agent orchestration in Rex
 
-I use [Rex](https://www.superlogical.com/rex) panes and [Rexume](https://github.com/Entwining/rexume) for multi-agent work. An orchestrator can hand review, research, or implementation to other agents as workers, such as Codex reviewing a Claude Code change. Each worker is a full CLI session in its own pane that you can step into. The orchestrator does not have to wait on its workers: Rexume saves each result and notifies it when a worker finishes. When the Rex server restarts, Rexume's daemon reopens the agent conversations it supports: an interrupted turn continues, and the model, effort, and permission mode stay as they were. This repository [manages Rex's settings and hooks](CONCEPTS.md#rex-integration).
+I use [Rex](https://www.superlogical.com/rex) and [Rexume](https://github.com/Entwining/rexume) to coordinate coding agents. Claude Code can hand a change to Codex for independent review and keep working. Each agent runs in its own pane, where I can take over at any point. Rexume collects the results and notifies the agent that requested the work. It can also reopen conversations and continue interrupted work after a Rex Server restart. These dotfiles [manage Rex settings and agent hooks](CONCEPTS.md#rex-integration).
 
 ### A new Mac in one command
 
-The [chezmoi setup command](SETUP.md#set-up-a-new-mac) deploys the dotfiles, including the agents' shared instructions and skills. It also installs Homebrew packages, App Store apps and the coding agents. Setup asks for sign-ins, `sudo` and the YubiKey's PIN to decrypt files. If you use Rex, install the app separately and run [`setup-rex`](../dot_local/bin/executable_setup-rex), which installs the skills for Rex and Rexume.
+The [chezmoi setup command](SETUP.md#set-up-a-new-mac) deploys the dotfiles, including the agents' shared instructions and skills. It also installs Homebrew packages, App Store apps and the coding agents. Setup asks for sign-ins, `sudo` and the YubiKey's PIN to decrypt files.
 
 ## What it does not do
 

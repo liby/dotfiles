@@ -46,7 +46,7 @@ If setup fails, resolve the reported error and rerun the command you used to con
 
 After setup, run `gh auth login -p https`: Git uses that sign-in over HTTPS to push to GitHub and to fetch private repositories, and the background upgrade job updates gh extensions only with it.
 
-If you use [Rex](https://www.superlogical.com/rex), install and open it manually, then run `setup-rex` once from an ordinary Rex pane. Rex settings that `chezmoi apply` writes take effect after you reopen the app.
+Homebrew installs [Rex Snapshot](../Brewfile). Open one local Rex app, or reopen it if it was running during setup. Leave the server running. Run [`setup-rex`](../dot_local/bin/executable_setup-rex) once in a regular Rex pane outside the agent sandbox. In Codex, use `/hooks` to review and trust the Rex and Rexume hooks.
 
 In Google Chrome Beta, the [agent browser](CONCEPTS.md#agent-browser) that the first Claude Code or Pi session starts (or `chrome-agent` from a terminal), sign in to ChatGPT, your organization's identity provider, and the work services agents use; `snow` signs in again through that identity-provider session. Keep other personal accounts out of this browser: if you sign in to ChatGPT through Google, sign out of Google afterwards, which leaves ChatGPT signed in.
 

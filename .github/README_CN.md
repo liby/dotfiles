@@ -28,11 +28,11 @@ API key 存在 [Maskey](https://github.com/Entwining/maskey) 的 `icloud` store 
 
 ### 在 Rex 里做 agent orchestration
 
-我用 [Rex](https://www.superlogical.com/rex) 的 pane 和 [Rexume](https://github.com/Entwining/rexume) 来协调多个 agent。orchestrator 可以把 review、调研或实现交给其他 agent 当 worker，比如让 Codex review Claude Code 的改动。每个 worker 都是独立 pane 里完整的 CLI 会话，需要时可以直接接手。orchestrator 不必守着 worker：任务完成后，Rexume 会保存结果并通知它。Rex server 重启后，Rexume 的后台服务会重新打开它支持的 agent 对话：被打断的 turn 继续执行，模型、effort 和权限模式保持不变。Rex 的设置和 hook 由这个仓库[统一管理](CONCEPTS.md#rex-integration)。
+我用 [Rex](https://www.superlogical.com/rex) 和 [Rexume](https://github.com/Entwining/rexume) 协调多个 agent。比如 Claude Code 实现一个功能，交给 Codex 做独立 review，自己继续处理其他任务。每个 agent 都有独立的 pane，我随时可以接手。Rexume 负责收集结果、通知发起任务的 agent，也能在 Rex Server 重启后恢复对话，继续被打断的工作。这个仓库[统一管理 Rex 的配置和 agent hooks](CONCEPTS.md#rex-integration)。
 
 ### 一条命令配置好新设备
 
-[新机安装命令](SETUP.md#set-up-a-new-mac)会部署 dotfiles，包括 agent 共用的 instructions 和 skills，也会安装 Homebrew 包、App Store 里的 App 和 coding agent。中途需要登录账号、输入 `sudo` 密码，解密文件时还要插上 YubiKey 输入 PIN。如果使用 Rex，还需要单独安装 App 并运行 [`setup-rex`](../dot_local/bin/executable_setup-rex) 安装 Rex 和 Rexume 的 skill。
+[新机安装命令](SETUP.md#set-up-a-new-mac)会部署 dotfiles，包括 agent 共用的 instructions 和 skills，也会安装 Homebrew 包、App Store 里的 App 和 coding agent。中途需要登录账号、输入 `sudo` 密码，解密文件时还要插上 YubiKey 输入 PIN。
 
 ## 注意事项
 

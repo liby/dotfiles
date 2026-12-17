@@ -104,6 +104,8 @@ cask "notion-cli"
 cask "orbstack"
 # Control your tools with a few keystrokes
 cask "raycast"
+# Terminal multiplexer with persistent sessions
+cask "rex-app@snapshot"
 # Rime input method engine
 cask "squirrel-app"
 # Network toolbox
