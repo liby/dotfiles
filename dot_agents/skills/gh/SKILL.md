@@ -67,9 +67,9 @@ Before the first `gh skill` command for preview, install, or update, load and fo
 
 ## Write Operations
 
-GitHub writes include issue and PR creation, PR edits, comments, labels, closes, merges, releases, workflow dispatches, skill installs, and skill updates. Run them when Authority authorizes them; in a context without the shared rules, run a write only when the request plainly covers it and its effects are still undoable and no one else can see its result, or when the user's own direction or supplied text clears the effect it would otherwise stop for.
+GitHub writes include issue and PR creation, PR edits, comments, labels, closes, merges, releases, workflow dispatches, skill installs, and skill updates. Follow the shared authority rules.
 
-Before merging or enabling auto-merge, finish the requested work and reviews. If the findings leave a premise of the user's approval unresolved, report that and hold the merge.
+Without shared rules, perform a requested write only if the user authorized its effects or it is reversible and visible only to the user. Merge or enable auto-merge only with user authorization and after required work and reviews. If a premise of the user's approval is false or unresolved, report it and hold the merge.
 
 For `gh pr merge`, a merge that relies on a review or earlier inspection needs that inspection's recorded URL and `headRefOid`; stop if either is missing. Immediately before the write, refresh the PR, stop if its URL or `headRefOid` differs from the record, and pass the compared OID with `--match-head-commit`. With `--auto`, GitHub compares that OID only when auto-merge is enabled and later merges whatever head passes the checks, so unless the user asked for auto-merge, wait for the checks and merge without it. When the base requires up-to-date branches, a pull request whose `mergeStateStatus` is `BEHIND` cannot merge, and auto-merge never updates the branch itself: run `gh pr update-branch --rebase`, or rebase and push, record the new head once the PR's diff shows no change from the reviewed one, and wait for the checks again. Refetch afterwards and verify the same head OID and the resulting merge state.
 

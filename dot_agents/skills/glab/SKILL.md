@@ -85,6 +85,8 @@ Pending review comments stay visible only to you until published; `glab mr note 
 
 ## Write Operations
 
-GitLab writes include creating or updating issues/MRs, comments, approvals, labels, merges, pipeline retries, pipeline cancels, and MR metadata updates. Run them when Authority authorizes them; in a context without the shared rules, run a write only when the request plainly covers it and its effects are still undoable and no one else can see its result, or when the user's own direction or supplied text clears the effect it would otherwise stop for.
+GitLab writes include creating or updating issues/MRs, comments, approvals, labels, merges, pipeline retries, pipeline cancels, and MR metadata updates. Follow the shared authority rules.
+
+Without shared rules, perform a requested write only if the user authorized its effects or it is reversible and visible only to the user. Merge or enable auto-merge only with user authorization and after required work and reviews. If a premise of the user's approval is false or unresolved, report it and hold the merge.
 
 For `mr approve` or `mr merge`, an action that relies on a review or earlier inspection needs that inspection's recorded URL and `sha`; stop if either is missing. Immediately before the write, refresh the MR, stop if its `web_url` or `sha` differs from the record, and pass the compared SHA with `--sha`; for merge, add `--auto-merge=false` unless the user explicitly requested auto-merge. Refetch afterwards and verify the same head SHA and the resulting approval or merge state.
