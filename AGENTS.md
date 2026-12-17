@@ -23,7 +23,7 @@ Keep repository ciphertext, including `encrypted_*.asc`, opaque under [Protected
 
 In both languages, the [README](.github/README.md) tells newcomers in short sentences what is worth borrowing and links to the details. [SETUP](.github/SETUP.md) covers adapting, installing, operating, and updating the setup. [CONCEPTS](.github/CONCEPTS.md) explains design choices and lifecycle across files.
 
-Give each action one owner. Repeat guidance only when it serves a different decision, boundary, or audience, and link to the owner for supporting detail. When an incident prompts a policy change, define the distinguishing test first and keep incident-specific names out of the rule.
+Give each action one owner. Repeat guidance only when it serves a different decision, boundary, or audience, and link to the owner for supporting detail. In a documentation audit, check even unchanged claims about other tools against their current code or docs and include those claims in the review. When an incident prompts a policy change, define the distinguishing test first and keep incident-specific names out of the rule.
 
 ## Before inspecting, changing, or running a matching surface
 

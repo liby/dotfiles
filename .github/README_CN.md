@@ -12,7 +12,7 @@
 
 ### 共享的 instructions
 
-三个 agent [共用一套全局 instructions（英文设计说明）](CONCEPTS.md#shared-agent-instructions)，Markdown 片段按主题放在 [`.chezmoitemplates/agents/`](../.chezmoitemplates/agents/)。chezmoi 用它们生成 `~/.claude/CLAUDE.md`、`~/.codex/AGENTS.md` 和 `~/.pi/agent/AGENTS.md`。Claude Code 和 Codex 还各自加了几条有关自身工具的规则，比如 Claude Code 的命令 sandbox。一处修改，所有 agent 同时生效。
+三个 agent [共用一套全局 instructions（英文设计说明）](CONCEPTS.md#shared-agent-instructions)，Markdown 片段按主题放在 [`.chezmoitemplates/agents/`](../.chezmoitemplates/agents/)。chezmoi 用它们生成 `~/.claude/CLAUDE.md`、`~/.codex/AGENTS.md` 和 `~/.pi/agent/AGENTS.md`。Claude Code 和 Codex 还各自加了几条有关自身工具的规则，比如 Claude Code 的命令 sandbox。
 
 ### 共享的 skills
 
@@ -20,11 +20,11 @@ skill 覆盖 commit、code review、code cleanup、PR 描述、review comment �
 
 ### agent-guard 与 sandbox
 
-[agent-guard](https://github.com/Entwining/agent-guard) 会拦截扫描整个 home 目录、读取已知凭据路径等操作，并告诉 agent 可以改用什么命令。[三个 agent 都用它检查 shell 调用](CONCEPTS.md#agent-guard)。Claude Code 和 Pi 也用它检查文件工具的调用。三者的命令 sandbox 共用[允许访问的域名和 Unix socket 列表](../.chezmoitemplates/sandbox/)。
+[agent-guard](https://github.com/Entwining/agent-guard) 会拦截扫描整个 home 目录、读取已知凭据路径等操作。[三个 agent 都用它检查 shell 工具调用](CONCEPTS.md#agent-guard)。Claude Code 和 Pi 也用它检查文件工具的调用。三者的命令 sandbox 共用[允许访问的域名和 Unix socket 列表](../.chezmoitemplates/sandbox/)。
 
 ### Credentials 不进仓库
 
-API key 存在 [Maskey](https://github.com/Entwining/maskey) 的 `icloud` store 里，底层是 iCloud Keychain。命令运行时才通过环境变量拿到 key。带有私人信息的文件（比如 SSH config 的一部分）[加密](CONCEPTS.md#identity-and-encrypted-data)后提交，只有我的 YubiKey 能解密。
+API key 存在 [Maskey](https://github.com/Entwining/maskey) 的 `icloud` store 里，底层是 iCloud Keychain。[工具运行时才读取 API key](CONCEPTS.md#credential-backed-features)。带有私人信息的文件（比如 SSH config 的一部分）[加密](CONCEPTS.md#identity-and-encrypted-data)后提交，只有我的 YubiKey 能解密。
 
 ### 在 Rex 里做 agent orchestration
 

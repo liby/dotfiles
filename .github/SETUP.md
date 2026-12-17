@@ -51,7 +51,7 @@ Run `gh auth login -p https` to push to GitHub and fetch private repositories ov
 
 Homebrew installs [Rex Snapshot](../Brewfile). Open one local Rex app, or reopen it if it was running during setup. Leave the server running. Run [`setup-rex`](../dot_local/bin/executable_setup-rex) once in a regular Rex pane outside the agent sandbox. In Codex, use `/hooks` to review and trust the Rex and Rexume hooks.
 
-Start the [agent browser](CONCEPTS.md#agent-browser) with `chrome-agent` or open a Claude Code or Pi session. Any local process can use its sessions, including access to other apps through your identity provider. In Chrome Beta, sign in only to ChatGPT, the work services agents need, and the identity provider for `snow`. If you use Google to sign in to ChatGPT, sign out of Google afterwards. ChatGPT stays signed in.
+Start the [agent browser](CONCEPTS.md#agent-browser) with `chrome-agent` or open a Claude Code or Pi session. Any local process can use its sessions, including access to other apps through your identity provider. In Chrome Beta, sign in only to ChatGPT, the work services agents need, and the identity provider for `snow`. If you use Google to sign in to ChatGPT, sign out of Google afterwards.
 
 ## Common operations
 
