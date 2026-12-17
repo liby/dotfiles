@@ -4,16 +4,15 @@
 
 The scripts in [`.chezmoiscripts/`](../.chezmoiscripts/) have no ordering prefixes. If a script depends on another in the same phase, check that dependency before writing. A targeted apply runs only the named scripts, in target-path order. Apply input files separately first, since even an `after` script runs before files named in the same call.
 
-`run_once` and `run_onchange` track [rendered contents](https://www.chezmoi.io/user-guide/use-scripts-to-perform-actions/#understand-how-scripts-work). Editing even a comment can rerun provisioning. A `Brewfile` change also changes the hash embedded in its installer. Removing a tool by hand leaves the trigger unchanged, so [reschedule its installer](SETUP.md#rerun-a-setup-script).
+Edit provisioning scripts only when a rerun is in scope. `run_once` and `run_onchange` track [rendered contents](https://www.chezmoi.io/user-guide/use-scripts-to-perform-actions/#understand-how-scripts-work), including comments and the `Brewfile` hash in its installer. Removing a tool by hand leaves the trigger unchanged, so [reschedule its installer](SETUP.md#rerun-a-setup-script).
 
-Use [`step`](../.chezmoiscripts/.lib/step.zsh) for external commands that print progress or no-op notices. Leave quiet and interactive commands unwrapped, including `brew bundle`, `sudo`, browser sign-in, GUI launches, and YubiKey operations. Scripts source the library from `$CHEZMOI_SOURCE_DIR`, so library edits take effect on the next run. Adding `step` to an interactive installer reschedules it. Wait for a change that already requires the user to be present.
+Use [`step`](../.chezmoiscripts/.lib/step.zsh) for external commands that print progress or no-op notices. Leave quiet and interactive commands unwrapped, including `brew bundle`, `sudo`, browser sign-in, GUI launches, and YubiKey operations. Editing the sourced library leaves script triggers unchanged. Add `step` to an interactive installer only when another change already requires a rerun.
 
-File synchronization separates two sets of dependencies.
+The agent and dev tool installers run `after` file synchronization because proto resolves versions from the deployed [`.prototools`](../dot_proto/dot_prototools). The agent installer runs first, so it installs Node.js through proto before installing Pi.
 
-- Both dev tools and agent CLIs install `after` file synchronization. Proto needs the deployed [`.prototools`](../dot_proto/dot_prototools) to resolve versions. The agent installer sets up Node.js through proto before installing Pi because it runs before the dev tools script.
-- GPG runs `before` file synchronization, after Homebrew installs GnuPG. Decrypting files needs the card. The script imports its public key over HTTPS from the URL on the card. With `no-autostart` and no managed dirmngr, keyserver lookups fail.
+GPG setup runs `before` file synchronization, after Homebrew installs GnuPG, because chezmoi needs the YubiKey to decrypt files. A daemon started by a sandboxed client inherits its sandbox and cannot reach the card, so `no-autostart` in `~/.gnupg/common.conf` leaves gpg-agent and keyboxd to launchd. This also prevents dirmngr from starting for keyserver lookups. Setup imports the public key over HTTPS from the URL on the card.
 
-A daemon started by a sandboxed client inherits its sandbox and cannot reach the YubiKey. `no-autostart` in `~/.gnupg/common.conf` leaves gpg-agent and keyboxd to launchd. At login and periodically afterwards, the LaunchAgents restart missing daemons and those still running from an old GnuPG keg. A library upgrade can leave that keg unchanged, so the GPG script also tracks linked kegs and restarts the daemons on the next apply.
+At login and periodically afterwards, the LaunchAgents start missing daemons and replace those running from an old GnuPG keg. A library upgrade can leave that keg unchanged, so the GPG script also tracks linked kegs and restarts the daemons on the next apply.
 
 The `run_once` script provisions one case-sensitive `Code` volume in the APFS container holding `$HOME`. It mounts by UUID at `~/Code` through `vifs` and reuses a matching mount. It never unmounts a volume or covers existing files. A conflicting mount or a volume mounted elsewhere stops setup. Later applies do not reconcile drift. APFS, Disk Arbitration, and reboot behavior need manual checks.
 
@@ -21,7 +20,7 @@ The `run_once` script provisions one case-sensitive `Code` volume in the APFS co
 
 Choose the installer and updater according to how long a tool can wait for new releases.
 
-- Coding agents track current releases. The vendor installers supply Claude Code and Pi. Claude Code updates itself. The unattended job runs `pi update` and upgrades the official `codex` CLI cask in [`Brewfile`](../Brewfile). Only Pi's managed install pins its transitive dependencies.
+- Coding agents track current releases. The vendor installers supply Claude Code and Pi. Claude Code updates itself. The unattended job runs `pi update` for Pi's managed install, the only one that pins transitive dependencies. It also upgrades the official `codex` CLI cask in [`Brewfile`](../Brewfile), following Codex's own update command.
 - Agent-adjacent CLIs (`ctx7`, `oracle`) and the service CLIs the `ops` skill routes to are in `Brewfile`; `oracle` comes from `steipete/tap` because it has no self-updater. `twg` has no formula, so it comes from its vendor installer in the agent script and the job upgrades it. [`run_onchange_after_install-gh-extensions.sh`](../.chezmoiscripts/run_onchange_after_install-gh-extensions.sh) installs gh extensions at apply time, which needs no gh sign-in, because `brew bundle` has no entry for them and Claude Code's sandbox cannot write gh's extension directory.
 - Background development tools are pinned in `.github/dev-tools` and bumped by Renovate behind a release-age window.
 - Runtimes (`node`, `bun`, `pnpm`, `go` through proto; Rust through rustup) follow their own managers with no pin and no window. The Homebrew `node` that the `oracle` and `ctx7` formulae pull in (and `pnpm` for oracle) sits behind proto's shims and is not a runtime channel, so those CLIs run a Node this repository does not pin.
@@ -35,9 +34,9 @@ Casks with their own updater stay out of the job through Homebrew's [`HOMEBREW_N
 
 One `run_onchange` installer installs the proto-declared tools and then reconciles each [`.github/dev-tools`](dev-tools/) declaration independently, without pruning machine-local tools; do not split it. Keep the `resolve` check for Renovate updates. Renovate groups these declarations with other dependencies, so a file-scoped `ignoreTests` can become branch-level configuration on a mixed group. Claude Code’s Rust plugin runs [`~/.local/bin/rust-analyzer`](../dot_local/bin/executable_rust-analyzer), which takes the stable toolchain's server in every project.
 
-The release-age window gives maintainers time to withdraw a compromised release. For npm and PyPI, [Renovate](renovate.json) must wait at least as long as the installer or it will pin an unreachable version. Only Renovate enforces the window for mbx and gopls. The mbx installer fetches the exact GitHub release and the Go module proxy has no age filter.
+Background tools can share a release-age window because none needs immediate updates. The delay gives maintainers time to withdraw compromised releases. For npm and PyPI, [Renovate](renovate.json) must wait at least as long as the installer or it can pin a version the installer rejects. Only Renovate enforces the window for mbx and gopls because mbx installs from an exact GitHub release and the Go module proxy has no age filter.
 
-The installer passes the window from [`uv.toml`](../dot_config/uv/uv.toml) directly to `uv tool install` so it works before uv can find the deployed file. `npm config set` updates `~/.npmrc` in place because it can hold registry tokens and npm processes may never inherit `.zshenv`.
+The installer passes the window from [`uv.toml`](../dot_config/uv/uv.toml) directly to `uv tool install` so it works even when uv cannot find the deployed file. Some npm processes never inherit `.zshenv`, so the installer uses `npm config set` to persist the policy in `~/.npmrc`. The file stays out of source because it can hold registry tokens.
 
 The npm and uv windows also gate every project's dependency resolution on the machine, so pnpm ([`config.yaml`](../private_Library/private_Preferences/pnpm/config.yaml)), Bun ([`.bunfig.toml`](../dot_bunfig.toml)), and Cargo ([`config.toml`](../dot_cargo/config.toml)) carry the same window, and each tool's own override admits a newer version for one command. npm's `allow-git=none` keeps git dependencies, which have no publish time, from bypassing the window.
 
@@ -72,7 +71,7 @@ Reference actions by version tag and run `gh actions-lock` after adding a workfl
 
 Codex, Claude Code, and other applications write runtime state into their configuration, so [`modify_` sources](https://www.chezmoi.io/reference/target-types/#modify-file) manage selected fields and preserve the rest. Establish ownership from the application's writers, not the file's shape. Replace subtrees that source fully owns, so removed fields disappear; preserve application-owned fields in shared subtrees through an overlay or explicit exceptions. An overlay keeps undeclared fields, so removing a declaration does not retire its live value.
 
-[Clean up retired paths and fields on each Mac](SETUP.md#update-an-existing-mac). Keeping past deletions out of [`.chezmoiremove`](https://www.chezmoi.io/reference/special-files/chezmoiremove/) leaves the decision to preserve local changes with the person updating that machine.
+[Clean up retired paths and fields on each Mac](SETUP.md#update-an-existing-mac) so the repository keeps no history of deletions in [`.chezmoiremove`](https://www.chezmoi.io/reference/special-files/chezmoiremove/).
 
 The JSON and TOML modifiers emit their input unchanged when its parsed values already match, so neither an application's formatting nor a fragment's key order shows as drift. A fragment embedded in a script, such as [`codex/requirements.toml`](../.chezmoitemplates/codex/requirements.toml), is part of that script's trigger hash, so reordering it reruns the script.
 
@@ -82,7 +81,7 @@ The [macOS defaults script](../.chezmoiscripts/run_onchange_after_setup-macos-de
 
 The [notification script](../.chezmoiscripts/run_after_setup-macos-notifications.py) edits usernoted's group container, which requires [Full Disk Access for the terminal host](SETUP.md#set-up-a-new-mac). Apps registered later pick up the policy on the next apply. The script remembers pending reloads across applies because stored values alone cannot show whether usernoted adopted them. Reloading can dismiss visible banners.
 
-The flag layout is private to macOS. Check it against System Settings before supporting another major version. Updating one app rewrites the entire `apps` array, so a concurrent registration or preference change can be lost even for an app outside the policy.
+Check the private flag layout against System Settings before supporting another macOS major version. Updating one app rewrites the entire `apps` array. We accept the risk of overwriting a concurrent registration or preference change, even for an app outside the policy.
 
 ### Shell startup
 
@@ -98,7 +97,7 @@ A stale transport field can invalidate the whole file. Only Desktop's generated 
 
 With `apps._default.enabled = false`, list only enabled apps. An apply clears `enabled` overrides for unlisted apps but preserves their permissions and tool settings. Leave `model` and `model_reasoning_effort` to each machine.
 
-Keep both bundled computer-use plugins enabled. `unified-computer-use` provides Desktop's `cua_repl`. A standalone `mcp_servers.computer-use` can override the plugin and [conflict with Desktop](https://github.com/openai/codex/issues/24387#issuecomment-4531286877). The `code-review` plugin stays disabled to keep GitHub comments and merges on the `gh` and `review` skill path.
+Keep the bundled `computer-use` and `unified-computer-use` plugins enabled. The latter provides Desktop's `cua_repl`. Omit the legacy `mcp_servers.computer-use` entry because it can override the plugin and [conflict with Desktop](https://github.com/openai/codex/issues/24387#issuecomment-4531286877). The `code-review` plugin stays disabled so `gh` and `review` remain the designated route for GitHub review comments and merges.
 
 Desktop saves registered preferences under `[desktop]` and removes their legacy copies after migration, so manage a registered preference in `config.toml` and keep [the global-state fragment](../.chezmoitemplates/codex/global-state.json) for persisted atoms that have no registered setting. Its [modifier](../dot_codex/modify_dot_codex-global-state.json) overlays them onto `~/.codex/.codex-global-state.json` and leaves every other entry to Desktop. These keys are Desktop internals, not the public schema, so verify the installed app before changing them, and change them in the UI or apply that target while Desktop is stopped, because a running Desktop can overwrite an external apply with its in-memory values.
 
@@ -116,11 +115,13 @@ The proxy ends the whole command at its first denied request, reporting `Network
 
 `features.daemon_auto_start = false` keeps each TUI on its own embedded app server: a shared daemon runs every attached session's hooks and tool commands with the environment of the terminal that started it, so the [Rex hook](#rex-integration) reports the wrong pane or none and `REX_*` in tool commands names another pane ([openai/codex#48500](https://github.com/openai/codex/issues/48500)). A TUI still attaches to a daemon that is already running, and stopping that daemon leaves its TUIs offline. To retire one, wait until none of its sessions is working, quit each attached TUI and keep the `codex resume <id>` it prints, run `codex app-server daemon stop`, and resume each session in the pane it came from. `codex queue` does not need the daemon and still reaches a busy embedded session.
 
-### GitLab CLI configuration
+[`GLAB_CONFIG_DIR`](../dot_zshenv) puts `config.yml` in `~/.config/glab-cli`, where Claude Code and Pi can save refreshed tokens without write access to the macOS default under `~/Library/Application Support`. The [modifier](../dot_config/private_glab-cli/modify_private_config.yml) manages only the [top-level preferences](../.chezmoitemplates/glab/config.yml), leaving sign-in state to glab.
 
 glab saves refreshed tokens in `config.yml`. [`GLAB_CONFIG_DIR`](../dot_zshenv) puts it in `~/.config/glab-cli`, where Claude Code and Pi can write without granting write access to the macOS default under `~/Library/Application Support`. The [modifier](../dot_config/private_glab-cli/modify_private_config.yml) manages only the [top-level preferences](../.chezmoitemplates/glab/config.yml). Leave sign-in state to glab.
 
-The [setup script](../.chezmoiscripts/run_onchange_after_setup-glab.sh.tmpl) opens browser sign-in only if glab has never signed in to that host. [Rerun it](SETUP.md#rerun-a-setup-script) after changing the OAuth application ID or registry domains in Maskey. Docker keeps glab as the credential helper for domains removed from that list.
+Codex's sandbox blocks the shared-memory write needed to update the Keychain. Storing tokens in `config.yml` lets glab refresh without escalation. The Keychain would protect copies of the file but would leave agents' access through glab unchanged. Anyone with a plaintext backup can refresh first and keep the session, invalidating glab's tokens.
+
+If refresh fails with `invalid_grant`, use the setup script's login command. Bare `glab auth login` puts tokens back in the Keychain.
 
 glab must save each refreshed token. Codex's sandbox blocks the shared-memory write that Keychain updates need, so this setup accepts plaintext tokens in `config.yml` to avoid escalation on every refresh. Protect backups too. Refresh invalidates the previous tokens, but someone with a copy can refresh first and keep the session. If refresh fails with `invalid_grant`, use the setup script's login command. Bare `glab auth login` puts tokens back in the Keychain.
 
@@ -211,11 +212,11 @@ The [guard](#agent-guard) also names the command in refusals. Coordinate command
 
 Agents drive web pages in Google Chrome Beta, started by [`chrome-agent`](../dot_local/bin/executable_chrome-agent) with its own profile and a DevTools port on 127.0.0.1, so connecting raises no `Allow remote debugging?` prompt that someone at the Mac would have to click. It is a separate app rather than another profile of the personal Chrome, because Chrome ignores `--remote-debugging-port` on its default data directory, a port on the personal data directory would expose every profile in it, and a second instance of `Google Chrome.app` shares the personal one's app identity. The launcher, the `chrome-agent` MCP servers, Oracle's `browser.remoteChrome`, and the [Snowflake CLI wrapper](#snowflake-cli-execution) each name that port.
 
-The DevTools port has no authentication. Even sandboxed local processes can drive the browser and read cookies. Keep only [the accounts agents need](SETUP.md#after-installation) in this profile. That exposes work services, ChatGPT conversations and account access, and every app the identity provider can sign in to while its session lasts. Keep the loopback binding and Chrome's Origin check. `--remote-allow-origins=*` would let web pages connect.
+Local processes, including sandboxed commands, can drive Chrome Beta and read cookies through the unauthenticated DevTools port. A random port or a token readable by those processes would offer no isolation. We accept that exposure only for [the sign-ins agents need](SETUP.md#after-installation). Keep the loopback binding and never pass `--remote-allow-origins=*`, which removes Chrome's Origin check against web pages.
 
 Each `chrome-agent` MCP server starts Chrome Beta on demand. If the browser quits later, [run `chrome-agent` outside the sandbox](../.chezmoitemplates/agents/tools.md) to restart it for existing servers and Oracle. macOS can reopen Chrome Beta at login with its default data directory. The launcher quits only that instance and reports other instances that fail to answer on the port. If on-demand launches prove unreliable, use a LaunchAgent to keep the browser running.
 
-Creating a foreground tab restores a minimized Chrome Beta window. Keep `--backgroundNewPages` on the MCP servers, `browser.noFocus` in Oracle, and background targets in the Snowflake wrapper. Two paths can still raise the window for help. Snowflake does so after 15 seconds of waiting for sign-in. Oracle does so on remote attach for a Cloudflare check or when it cannot emulate focus.
+Keep Chrome Beta in the background while agents work. Opening `/json/new` or calling `Target.createTarget` without `background` restores a minimized window. Use `--backgroundNewPages` on the MCP servers, `browser.noFocus` in Oracle, and background targets in the Snowflake wrapper. Snowflake can raise the window after 15 seconds waiting for sign-in, and Oracle can do so on remote attach for a Cloudflare check or when it cannot emulate focus.
 
 The `chrome-user` MCP servers keep `--autoConnect` to the personal Chrome for tasks that need the user's own accounts or tabs, where Chrome's per-connection Allow prompt guards those sign-ins. Claude Code and Pi render their MCP servers from [one fragment](../.chezmoitemplates/mcp/servers.json), and Codex renders its `chrome-agent` table from the same entry; Codex reaches the personal Chrome through its bundled Chrome plugin instead of `chrome-user`. Pi lists each server's `description` in its system prompt, Claude Code accepts the field but never shows it to the model, and Codex rejects it, so the [shared tool instructions](../.chezmoitemplates/agents/tools.md) say which browser to use: with the server names alone, Claude chose `chrome-user` and Codex often its Chrome plugin for work-service dashboards.
 
@@ -223,7 +224,7 @@ Both servers read and write local files, such as snapshots, screenshots, scripts
 
 ## Shared agent instructions
 
-The ordered [section fragments](../.chezmoitemplates/agents/) own the shared text and headings. Claude Code and Codex can append runtime-specific paragraphs. Pi uses the fragments alone. Keep coding principles separate so evaluations can omit that section without changing any other bytes. Rendered evaluation documents stay outside the repository.
+Keep shared headings and text in [section fragments](../.chezmoitemplates/agents/). Each root includes every fragment once in the same order. Only Claude Code and Codex append runtime-specific paragraphs. Keep coding principles separate so evaluations can omit that section without changing any other bytes. Rendered evaluation documents stay outside the repository.
 
 Pi reads the shared core through [`~/.pi/agent/AGENTS.md`](../private_dot_pi/private_agent/private_AGENTS.md.tmpl), not `APPEND_SYSTEM.md`, because a project `.pi/APPEND_SYSTEM.md` replaces the global file of that name, while global and project context files coexist.
 
@@ -259,7 +260,7 @@ A tool's own skill, used unchanged, stays out of source, and `~/.agents/skills/<
 
 A private value that a script needs only when it runs can come from [Maskey](#credential-backed-features) then, so a new Mac gets it without a prompt, provided the script runs after the Homebrew installer adds Maskey. A value a template renders stays a prompt: `chezmoi init` renders `.chezmoi.toml.tmpl` before Maskey is installed, and reading Maskey from templates would make every `chezmoi diff`, `status`, and `apply` depend on the Keychain.
 
-The private GPG keys for encrypted files stay on the YubiKey, which [bootstrap](#bootstrap) needs before file synchronization.
+Private GPG keys stay on the YubiKey. [Bootstrap](#bootstrap) imports only the public key.
 
 Agents may read the top-level `~/.ssh` client config (`config`, `config.*`), public keys, `allowed_signers`, and `known_hosts`, and nothing else there. The [agent guard](#agent-guard) and Claude's sandbox enforce that by directory, so private keys need no naming convention or per-key rule.
 
@@ -271,13 +272,13 @@ GitHub verifies OpenPGP signatures from the YubiKey's signature key. GitLab veri
 
 The [setup script](../.chezmoiscripts/run_onchange_after_setup-gitconfig.sh.tmpl) reads the signing key ID from `gpg --card-status` for [`github.config`](../.chezmoitemplates/git/github.config). It embeds the exported authentication key in [`gitlab.config`](../.chezmoitemplates/git/gitlab.config) using Git's `key::` form, so signing needs no key file under `~/.ssh`. It replaces `gitlab.config` only after reading both identity fields from Maskey. A failed read leaves the previous identity in place.
 
-Changing cards leaves both script triggers unchanged. [Replacing the signing key](SETUP.md#replace-a-signing-key) requires importing the public key before regenerating Git configuration.
+A [replacement signing key](SETUP.md#replace-a-signing-key) leaves both script triggers unchanged.
 
 [`git-ssh-gpg-agent`](../dot_config/git/executable_git-ssh-gpg-agent) exists because gpg-agent serves the card's SSH key on `~/.gnupg/S.gpg-agent.ssh` while shells keep the macOS ssh-agent in `SSH_AUTH_SOCK`: it points `SSH_AUTH_SOCK` at the gpg-agent socket and runs `ssh-keygen` for GitLab's `gpg.ssh.program`. Git reaches GitHub and GitLab over HTTPS through the `gh` and `glab` credential helpers; the `IdentityAgent` entry for GitHub in [`private_config`](../private_dot_ssh/private_config) keeps `git@github.com:` URLs and bare `ssh` working, and [the shared sandbox Unix socket list](../.chezmoitemplates/sandbox/allowed-unix-sockets.json) lets sandboxed commands reach gpg-agent. Changing the socket path means updating that entry, the wrapper, and that list.
 
 ### Credential-backed features
 
-[Maskey](https://github.com/Entwining/maskey) syncs its `icloud` store through iCloud Keychain. Each entry below pairs a namespace with the variable its consumer receives. The [contract test](tests/agent-instructions.test.ts) checks these names against the linked consumers.
+[Maskey](https://github.com/Entwining/maskey) syncs its `icloud` store through iCloud Keychain. Only the entries below are required by this repository. Each pairs a namespace with the variable its consumer receives. The [contract test](tests/agent-instructions.test.ts) checks these names against the linked consumers.
 
 ```text
 claude-gateway/ANTHROPIC_AUTH_TOKEN

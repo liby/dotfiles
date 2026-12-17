@@ -23,8 +23,6 @@ xcode-select --install
 
 Wait for the installer to finish. Check that `xcode-select -p` prints a path and `git --version` prints a version.
 
-Before running chezmoi, prepare the accounts and permissions it needs.
-
 - Sign in to the App Store so [mas can install the apps in `Brewfile`](https://github.com/mas-cli/mas#app-store-apple-account-requirements).
 - Enable iCloud Keychain with the same Apple Account as your other Macs and let the Maskey entries sync.
 - Grant Terminal.app Full Disk Access in System Settings > Privacy & Security. [Notification setup](CONCEPTS.md#configuration-ownership) stops and names the host app if it lacks access. Grant the same permission to any terminal you use for later applies.
@@ -53,7 +51,7 @@ Run `gh auth login -p https` to push to GitHub and fetch private repositories ov
 
 Homebrew installs [Rex Snapshot](../Brewfile). Open one local Rex app, or reopen it if it was running during setup. Leave the server running. Run [`setup-rex`](../dot_local/bin/executable_setup-rex) once in a regular Rex pane outside the agent sandbox. In Codex, use `/hooks` to review and trust the Rex and Rexume hooks.
 
-Start the [agent browser](CONCEPTS.md#agent-browser) with `chrome-agent` or open a Claude Code or Pi session. In Google Chrome Beta, sign in only to ChatGPT, the work services agents need, and the identity provider `snow` uses. Any local process can use those sessions, including the identity provider's access to other apps. If you use Google to sign in to ChatGPT, sign out of Google afterwards. ChatGPT stays signed in.
+Start the [agent browser](CONCEPTS.md#agent-browser) with `chrome-agent` or open a Claude Code or Pi session. Any local process can use its sessions, including access to other apps through your identity provider. In Chrome Beta, sign in only to ChatGPT, the work services agents need, and the identity provider for `snow`. If you use Google to sign in to ChatGPT, sign out of Google afterwards. ChatGPT stays signed in.
 
 ## Common operations
 
@@ -88,7 +86,7 @@ chezmoi diff --recursive --exclude=encrypted "$target"
 chezmoi apply "$target"
 ```
 
-Use a [bucket-wide reset](https://www.chezmoi.io/user-guide/use-scripts-to-perform-actions/#clear-the-state-of-all-run_onchange_-and-run_once_-scripts) only to rerun a whole class of scripts. Clearing `scriptState` reschedules every `run_once` script. Clearing `entryState` reschedules every `run_onchange` script, including interactive YubiKey setup, and **erases the records that protect local edits**. Save those edits first. The next default apply can overwrite them without prompting.
+Use a [bucket-wide reset](https://www.chezmoi.io/user-guide/use-scripts-to-perform-actions/#clear-the-state-of-all-run_onchange_-and-run_once_-scripts) only to rerun a whole class of scripts. Clearing `scriptState` reschedules every `run_once` script. Save local edits before clearing `entryState`. It reschedules every `run_onchange` script, including interactive YubiKey setup, and erases the records that prevent the next apply from silently overwriting those edits.
 
 ### Replace a signing key
 
