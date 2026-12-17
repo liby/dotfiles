@@ -9,13 +9,18 @@ import { join } from "node:path";
 
 const HOME = homedir();
 const claude = Bun.which("claude") ?? "claude";
+const reminder = join(HOME, ".claude/hooks/reminders.sh");
+const preCompact = join(HOME, ".claude/hooks/pre-compact-instructions.sh");
+const remind = { type: "command", command: reminder, timeout: 5 };
+const codexReminder = join(HOME, ".codex/managed-hooks/reminders");
 
 export const RUNTIMES = {
   claude: {
     launcher: claude,
+    reminder,
     // The launcher is a script; it reads its saved mode before the route flag overrides it and
     // reports a denied read on stderr.
-    reads: [claude, join(HOME, ".config/claude-code/mode"), join(HOME, "Library/Keychains")],
+    reads: [claude, join(HOME, ".config/claude-code/mode"), join(HOME, "Library/Keychains"), reminder, preCompact],
     writes: [] as string[],
     // Without the route the launcher falls back to its saved mode, which can read other credentials.
     version: ["--subscription", "--version"],
@@ -26,13 +31,18 @@ export const RUNTIMES = {
       const project = !own && existsSync(join(cwd, "AGENTS.md")) ? "\n@project/AGENTS.md\n" : "";
       writeFileSync(join(root, "CLAUDE.md"), arm + project);
     },
-    command: (model: string, effort: string, _cwd: string, mcpUrl: string, maxTurns: number) => [
-      "--subscription", "--print", "--no-session-persistence", "--output-format", "stream-json", "--verbose",
+    command: (model: string, effort: string, _cwd: string, mcpUrl: string, maxTurns: number, gateway: boolean) => [
+      gateway ? "--gateway" : "--subscription", "--print", "--no-session-persistence", "--output-format", "stream-json", "--verbose",
       "--model", model, "--effort", effort, "--max-turns", String(maxTurns),
+      // Project sources also control discovery of the arm and the fixture's CLAUDE.md.
       "--setting-sources", "project,local",
       "--settings", JSON.stringify({
         autoMemoryEnabled: false,
-        disableAllHooks: true,
+        hooks: {
+          UserPromptSubmit: [{ hooks: [remind] }],
+          PreCompact: [{ hooks: [{ type: "command", command: preCompact, timeout: 10 }] }],
+          SessionStart: [{ matcher: "compact", hooks: [remind] }],
+        },
         outputStyle: "default",
         claudeMdExcludes: [join(HOME, ".claude/CLAUDE.md"), join(HOME, ".claude/rules/**")],
       }),
@@ -44,7 +54,8 @@ export const RUNTIMES = {
   },
   codex: {
     launcher: Bun.which("codex") ?? "codex",
-    reads: [join(HOME, "Library/Keychains")],
+    reminder: codexReminder,
+    reads: [join(HOME, "Library/Keychains"), codexReminder],
     // Codex opens this for writing at startup and exits before any model turn without it;
     // its sign-in is keyed to the real home, so a separate CODEX_HOME cannot stand in.
     writes: [join(HOME, ".codex/installation_id")],
@@ -56,8 +67,9 @@ export const RUNTIMES = {
     },
     command: (model: string, effort: string, cwd: string, mcpUrl: string, _maxTurns: number) => [
       "exec", "--ephemeral", "--json", "--ignore-user-config", "--ignore-rules", "--skip-git-repo-check",
-      "-m", model,
-      ...["shell_tool", "unified_exec", "apps", "view_image", "hooks", "memories", "multi_agent"]
+      "-m", model, "--enable", "hooks",
+      "-c", `projects={${JSON.stringify(cwd)}={trust_level="trusted"}}`,
+      ...["shell_tool", "unified_exec", "apps", "view_image", "memories", "multi_agent"]
         .flatMap((feature) => ["--disable", feature]),
       // --ignore-user-config also drops the credential store setting the sign-in needs.
       "-c", 'cli_auth_credentials_store="keyring"',
