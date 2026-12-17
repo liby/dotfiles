@@ -77,6 +77,7 @@ prevent_idle_sleep = true
 enabled = true
 
 [memories]
+version = "v2"
 consolidation_model = "gpt-6.2-sol"
 extract_model = "gpt-6.2-sol"
 
