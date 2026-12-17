@@ -6,6 +6,7 @@ This repository is public. Unless the user says otherwise, its tracked paths, fi
 
 ## Workflow
 
+- Push only on request, even to task branches. For local work, omit push status and offers to push.
 - Edit `.chezmoi.toml.tmpl` and run `chezmoi init` to regenerate `~/.config/chezmoi/chezmoi.toml`.
 - Put Claude-only project rules in `.claude/rules/`.
 - Before committing, run `chezmoi status --exclude=encrypted <dest-path>` and `chezmoi diff --recursive --exclude=encrypted <dest-path>` for each changed non-secret managed target. Never run bare status or diff because either can expose plaintext. Reserve repository-wide status for requested drift audits and report inaccessible targets without widening permissions.

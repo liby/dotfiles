@@ -17,6 +17,8 @@ Pass each path as its own quoted `':(top,literal)<path>'` argument. Put options 
 
 Record HEAD (or the unborn branch) and the index before any mutation. Check for a merge, cherry-pick, revert or rebase in progress. Finishing one requires authorization. Inspect staged, unstaged and untracked changes separately. Keep ciphertext out of diffs. Keep secret plaintext and unresolved potentially secret content out of staging and commits. If a staged-only request would include either, stop with the index intact.
 
+Keep a task's commits together on one branch in one PR or MR per repository, even with squash merges. Split only when the user or repository requires it or parts must land separately.
+
 If the task needs a new branch, read [Create a branch](references/new-branch.md) before choosing its name or base. Create it before selecting changes. A branch-only request ends with the branch report. If creation stops, leave dependent changes uncommitted.
 
 ## Choose the commit
