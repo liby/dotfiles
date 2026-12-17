@@ -32,7 +32,7 @@ I use [Rex](https://www.superlogical.com/rex) panes and [Rexume](https://github.
 
 ### A new Mac in one command
 
-The [chezmoi setup command](SETUP.md#set-up-a-new-mac) deploys the dotfiles, including the agents' shared instructions and skills. It also installs Homebrew packages, App Store apps and the coding agents. Setup asks for sign-ins, `sudo` and the YubiKey's PIN to decrypt files. If you use Rex, install the app separately and run [`setup-rex`](../dot_local/bin/executable_setup-rex), which installs the skills for Rex and Rexume.
+The [chezmoi setup command](SETUP.md#set-up-a-new-mac) deploys the dotfiles, including the agents' shared instructions and skills. It also installs Homebrew packages, App Store apps and the coding agents. Setup asks for sign-ins, `sudo` and the YubiKey's PIN to decrypt files. Run [`setup-rex`](../dot_local/bin/executable_setup-rex) in Rex to install the Rex and Rexume skills.
 
 ## What it does not do
 

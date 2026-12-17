@@ -140,6 +140,8 @@ The [config modifier](../private_dot_oracle/modify_private_config.json) overlays
 
 ### Setup and configuration ownership
 
+[Homebrew](../Brewfile) installs Rex Snapshot. Rex updates the app and server independently. [Shell startup](#shell-startup) prefers the pane's CLI, then the local server's, then the copy Homebrew links from the app.
+
 With exactly one local Rex app open, run [`setup-rex`](../dot_local/bin/executable_setup-rex) once, outside the sandbox from an ordinary Rex pane: it imports the pinned theme, installs Rex's skill, and runs [Rexume's installer](https://github.com/Entwining/rexume), which writes `~/Library/LaunchAgents` and whose daemon keeps that shell's PATH to find `codex` for notices.
 
 The [preference script](../.chezmoiscripts/run_onchange_after_setup-rex.sh) writes portable Rex settings, which take effect after reopening the app while the server and its programs keep running. The [Lua configuration](../dot_config/rex/init.lua) binds keys to actions from [Rex Plugins](https://github.com/Entwining/rex-plugins), which an [external](../.chezmoiexternal.toml) clones into `~/.config/rex/rex-plugins` and pulls on the first apply after a day; change the plugins in that repository, and use `chezmoi apply -R` to pull at once. Every apply ends with the [reload script](../.chezmoiscripts/run_after_reload-rex-config.sh), so changes take effect without restarting the server. Remote Control stays on so setup and agent actions work; it adds no reach beyond the server's command execution. Themes and session state stay app-owned.

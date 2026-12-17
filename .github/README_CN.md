@@ -32,7 +32,7 @@ API key 存在 [Maskey](https://github.com/Entwining/maskey) 的 `icloud` store 
 
 ### 一条命令配置好新设备
 
-[新机安装命令](SETUP.md#set-up-a-new-mac)会部署 dotfiles，包括 agent 共用的 instructions 和 skills，也会安装 Homebrew 包、App Store 里的 App 和 coding agent。中途需要登录账号、输入 `sudo` 密码，解密文件时还要插上 YubiKey 输入 PIN。如果使用 Rex，还需要单独安装 App 并运行 [`setup-rex`](../dot_local/bin/executable_setup-rex) 安装 Rex 和 Rexume 的 skill。
+[新机安装命令](SETUP.md#set-up-a-new-mac)会部署 dotfiles，包括 agent 共用的 instructions 和 skills，也会安装 Homebrew 包、App Store 里的 App 和 coding agent。中途需要登录账号、输入 `sudo` 密码，解密文件时还要插上 YubiKey 输入 PIN。在 Rex 里运行 [`setup-rex`](../dot_local/bin/executable_setup-rex) 安装 Rex 和 Rexume 的 skill。
 
 ## 注意事项
 
