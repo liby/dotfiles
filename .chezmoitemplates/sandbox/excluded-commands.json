@@ -1,4 +1,5 @@
 [
+  "docker",
   "pgrep",
   "surge-cli --raw dump active",
   "surge-cli --raw dump policy",
