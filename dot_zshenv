@@ -29,6 +29,13 @@ export STORYBOOK_DISABLE_TELEMETRY=1
 export STARSHIP_CONFIG="$HOME/.config/starship/starship.toml"
 export TZ=Asia/Singapore
 
+[[ -n ${TEST_PROCESSES:-} ]] || () {
+  local cpus
+  if cpus=$(/usr/sbin/sysctl -n hw.logicalcpu 2>/dev/null) && [[ $cpus == <1-> ]]; then
+    export TEST_PROCESSES=$(( (cpus + 2) / 3 ))
+  fi
+}
+
 typeset -U path fpath
 # zprofile re-fronts this list after /etc/zprofile's path_helper and brew shellenv demote it.
 __BRYAN_TOOLCHAIN_PATH=(
