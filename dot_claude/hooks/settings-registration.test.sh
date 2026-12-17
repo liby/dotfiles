@@ -62,6 +62,7 @@ REXUME_HOOK="rexume report claude"
 section "required coverage"
 for tool in Bash Read Edit Write Grep; do expect_runs PreToolUse "$tool" "$AGENT_GUARD"; done
 for tool in Edit Write; do expect_runs PreToolUse "$tool" "~/.claude/hooks/pre-edit-warn-chezmoi.sh"; done
+expect_runs PreToolUse Bash "~/.claude/hooks/pre-bash-check-git-writes.sh"
 # A failed command's output reaches the model too, so the scan runs on both events.
 expect_runs PostToolUse Bash "~/.claude/hooks/post-bash-scan-secrets.sh"
 expect_runs PostToolUseFailure Bash "~/.claude/hooks/post-bash-scan-secrets.sh"

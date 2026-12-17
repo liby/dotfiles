@@ -8,6 +8,7 @@
   "~/.bun",
   "~/.cache",
   "~/.cargo",
+  "~/.docker/buildx",
   "~/.gnupg/trustdb.gpg",
   "~/.local/bin",
   "~/.local/share/uv",

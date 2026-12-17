@@ -127,6 +127,16 @@
             "timeout": 10
           }
         ]
+      },
+      {
+        "matcher": "Bash",
+        "hooks": [
+          {
+            "type": "command",
+            "command": "~/.claude/hooks/pre-bash-check-git-writes.sh",
+            "timeout": 10
+          }
+        ]
       }
     ],
     "PostToolUse": [
