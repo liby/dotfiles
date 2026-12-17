@@ -14,6 +14,7 @@ use_git_executable = true
 
 [bun]
 format = '\[[$symbol( $version)]($style)\]'
+style = "bold #FBF0DF"
 symbol = ""
 
 [cmd_duration]
@@ -62,6 +63,7 @@ symbol = ""
 
 [rust]
 format = '\[[$symbol( $version)]($style)\]'
+style = "bold #DEA584"
 symbol = ""
 
 [zig]
