@@ -115,15 +115,15 @@ The proxy ends the whole command at its first denied request, reporting `Network
 
 `features.daemon_auto_start = false` keeps each TUI on its own embedded app server: a shared daemon runs every attached session's hooks and tool commands with the environment of the terminal that started it, so the [Rex hook](#rex-integration) reports the wrong pane or none and `REX_*` in tool commands names another pane ([openai/codex#48500](https://github.com/openai/codex/issues/48500)). A TUI still attaches to a daemon that is already running, and stopping that daemon leaves its TUIs offline. To retire one, wait until none of its sessions is working, quit each attached TUI and keep the `codex resume <id>` it prints, run `codex app-server daemon stop`, and resume each session in the pane it came from. `codex queue` does not need the daemon and still reaches a busy embedded session.
 
+### GitLab CLI configuration
+
 [`GLAB_CONFIG_DIR`](../dot_zshenv) puts `config.yml` in `~/.config/glab-cli`, where Claude Code and Pi can save refreshed tokens without write access to the macOS default under `~/Library/Application Support`. The [modifier](../dot_config/private_glab-cli/modify_private_config.yml) manages only the [top-level preferences](../.chezmoitemplates/glab/config.yml), leaving sign-in state to glab.
 
-glab saves refreshed tokens in `config.yml`. [`GLAB_CONFIG_DIR`](../dot_zshenv) puts it in `~/.config/glab-cli`, where Claude Code and Pi can write without granting write access to the macOS default under `~/Library/Application Support`. The [modifier](../dot_config/private_glab-cli/modify_private_config.yml) manages only the [top-level preferences](../.chezmoitemplates/glab/config.yml). Leave sign-in state to glab.
+The [setup script](../.chezmoiscripts/run_onchange_after_setup-glab.sh.tmpl) opens browser sign-in only if glab has never signed in to that host. [Rerun it](SETUP.md#rerun-a-setup-script) after changing the OAuth application ID or registry domains in Maskey. Docker keeps glab as the credential helper for domains removed from that list.
 
 Codex's sandbox blocks the shared-memory write needed to update the Keychain. Storing tokens in `config.yml` lets glab refresh without escalation. The Keychain would protect copies of the file but would leave agents' access through glab unchanged. Anyone with a plaintext backup can refresh first and keep the session, invalidating glab's tokens.
 
 If refresh fails with `invalid_grant`, use the setup script's login command. Bare `glab auth login` puts tokens back in the Keychain.
-
-glab must save each refreshed token. Codex's sandbox blocks the shared-memory write that Keychain updates need, so this setup accepts plaintext tokens in `config.yml` to avoid escalation on every refresh. Protect backups too. Refresh invalidates the previous tokens, but someone with a copy can refresh first and keep the session. If refresh fails with `invalid_grant`, use the setup script's login command. Bare `glab auth login` puts tokens back in the Keychain.
 
 ### Pi configuration
 
