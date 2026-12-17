@@ -1,32 +1,33 @@
 # Setup
 
-The full setup targets Apple Silicon Macs. Before installing, compare your macOS major version with [the version set checked at the start of `main()` in the notification script](../.chezmoiscripts/run_after_setup-macos-notifications.py).
-
-Some settings depend on my accounts, GPG keys, and filesystem layout: a `run_once` script creates a case-sensitive APFS volume mounted at `~/Code`, and Git uses a separate identity for repositories under `~/Code/GitLab/`. Adjust them for a different environment.
+The full setup targets Apple Silicon Macs. Check that the [notification script](../.chezmoiscripts/run_after_setup-macos-notifications.py) supports your macOS major version before installing.
 
 ## Adapt it
 
 To borrow a skill such as the [Git commit workflow](../dot_agents/skills/commit/), copy its directory into your agent's skills directory. Its files keep chezmoi's source names, so drop the `executable_` prefix from a bundled script and make it executable, as with the glab skill's `scripts/executable_ci-wait`.
 
-For the full setup, fork the repository and adapt `.chezmoi.toml.tmpl`, `Brewfile` and `.chezmoiscripts/` before applying it. Only my YubiKey can decrypt the encrypted `*.asc` files. [Replace the ciphertext and GPG recipients](CONCEPTS.md#identity-and-encrypted-data) with your own, or remove them along with the parts that use them. The recipients are declared in `.chezmoi.toml.tmpl`.
+For a full install, fork the repository and review `.chezmoi.toml.tmpl`, `Brewfile`, and `.chezmoiscripts/` before applying anything.
 
-Some features read credentials from [Maskey](https://github.com/Entwining/maskey). Create [the entries those features use](CONCEPTS.md#credential-backed-features) in your own `icloud` store, or adapt the features to your credential manager.
+- Only my YubiKey can decrypt the `*.asc` files. Replace the [encrypted data](CONCEPTS.md#identity-and-encrypted-data) and the GPG recipients in `.chezmoi.toml.tmpl`, or remove both along with the parts that use them.
+- Check which repositories will use the [GitLab identity and signing key](CONCEPTS.md#git-identity-and-signing).
+- Setup mounts a case-sensitive APFS volume at `~/Code`. If you already keep files there, [review the volume setup](CONCEPTS.md#bootstrap) first. It refuses to mount over a non-empty directory.
+- Create the [Maskey entries](CONCEPTS.md#credential-backed-features) you need in your `icloud` store or adapt their consumers to your credential manager.
 
 ## Set up a new Mac
 
-Open Terminal.app on the new Mac and install Apple's [Command Line Tools](https://developer.apple.com/documentation/xcode/installing-the-command-line-tools/) before cloning this repository:
+In Terminal.app, install Apple's [Command Line Tools](https://developer.apple.com/documentation/xcode/installing-the-command-line-tools/) before cloning the repository.
 
 ```sh
 xcode-select --install
 ```
 
-Wait for the installer window to finish, then confirm `xcode-select -p` and `git --version` both print something.
+Wait for the installer to finish. Check that `xcode-select -p` prints a path and `git --version` prints a version.
 
-Sign in to the App Store before continuing so `Brewfile` can install its apps under [mas's account requirements](https://github.com/mas-cli/mas#app-store-apple-account-requirements). Turn on iCloud Keychain for the same Apple Account as your other Macs, so the [credentials in Maskey](CONCEPTS.md#credential-backed-features) reach this Mac before setup reads them. Keep Terminal.app open to enter private template values, respond to `sudo` prompts, use your YubiKey when needed, and finish the GitLab sign-in that opens in your browser.
+- Sign in to the App Store so [mas can install the apps in `Brewfile`](https://github.com/mas-cli/mas#app-store-apple-account-requirements).
+- Enable iCloud Keychain with the same Apple Account as your other Macs and let the Maskey entries sync.
+- Grant Terminal.app Full Disk Access in System Settings > Privacy & Security. [Notification setup](CONCEPTS.md#configuration-ownership) stops and names the host app if it lacks access. Grant the same permission to any terminal you use for later applies.
 
-Before running the setup command, grant Terminal.app Full Disk Access in System Settings > Privacy & Security > Full Disk Access for [automatic notification preferences](CONCEPTS.md#configuration-ownership). The terminal running later applies needs the same permission; without it, apply stops at the notification step and names the app to turn on. Apps that register for notifications later are configured on the next apply.
-
-The commands below apply my full setup. To install your fork, replace `liby` with [your GitHub username and repository name in `owner/repo` form](https://www.chezmoi.io/reference/commands/init/).
+Both commands below apply my full setup. For a fork, replace `liby` with [your `owner/repo`](https://www.chezmoi.io/reference/commands/init/). Stay at the terminal for private settings, `sudo`, YubiKey prompts, the `twg` installer's terms, and GitLab sign-in in the browser.
 
 If chezmoi is already installed, use it directly.
 
@@ -42,13 +43,15 @@ sh -c "$(curl -fsLS https://get.chezmoi.io)" -- -b "$(mktemp -d)" init --apply l
 
 `-b` keeps the bootstrap binary temporary. `Brewfile` owns the chezmoi installation used and updated afterwards.
 
-If setup fails, resolve the reported error and rerun the command you used to continue under [chezmoi's script lifecycle](https://www.chezmoi.io/user-guide/use-scripts-to-perform-actions/).
+If setup fails, fix the reported error and rerun the same command. [Script triggers](CONCEPTS.md#bootstrap) determine which steps run again.
 
-After setup, run `gh auth login -p https`: Git uses that sign-in over HTTPS to push to GitHub and to fetch private repositories, and the background upgrade job updates gh extensions only with it.
+### After installation
+
+Run `gh auth login -p https` to push to GitHub and fetch private repositories over HTTPS. The background job also needs this sign-in to update gh extensions.
 
 Homebrew installs [Rex Snapshot](../Brewfile). Open one local Rex app, or reopen it if it was running during setup. Leave the server running. Run [`setup-rex`](../dot_local/bin/executable_setup-rex) once in a regular Rex pane outside the agent sandbox. In Codex, use `/hooks` to review and trust the Rex and Rexume hooks.
 
-In Google Chrome Beta, the [agent browser](CONCEPTS.md#agent-browser) that the first Claude Code or Pi session starts (or `chrome-agent` from a terminal), sign in to ChatGPT, your organization's identity provider, and the work services agents use; `snow` signs in again through that identity-provider session. Keep other personal accounts out of this browser: if you sign in to ChatGPT through Google, sign out of Google afterwards, which leaves ChatGPT signed in.
+Start the [agent browser](CONCEPTS.md#agent-browser) with `chrome-agent` or open a Claude Code or Pi session. Any local process can use its sessions, including access to other apps through your identity provider. In Chrome Beta, sign in only to ChatGPT, the work services agents need, and the identity provider for `snow`. If you use Google to sign in to ChatGPT, sign out of Google afterwards. ChatGPT stays signed in.
 
 ## Common operations
 
@@ -58,14 +61,16 @@ Use [chezmoi's daily workflow](https://www.chezmoi.io/user-guide/daily-operation
 
 ### Rerun a setup script
 
-Choose the installer by its source filename. For a `run_onchange` script, [delete its target path from `entryState`](https://www.chezmoi.io/reference/commands/state/#delete). The target name omits the `run_onchange_before_` or `run_onchange_after_` prefix and any `.tmpl` suffix. The following example reschedules `run_onchange_after_setup-gitconfig.sh.tmpl` for a signing card that is already set up.
+Check the source filename in [`.chezmoiscripts/`](../.chezmoiscripts/) and use the matching example. On a fresh init, status already shows `R` for every script. Plain `run_after_` scripts run on every full apply.
+
+For `run_onchange`, [delete the target path from `entryState`](https://www.chezmoi.io/reference/commands/state/#delete). Drop the `run_onchange_before_` or `run_onchange_after_` prefix and any `.tmpl` suffix. This example reruns Git setup for a card GPG already knows.
 
 ```sh
 target="$HOME/.chezmoiscripts/setup-gitconfig.sh"
 chezmoi state delete --bucket=entryState --key="$target"
 ```
 
-For a `run_once` script, the `scriptState` key is the SHA-256 digest of its rendered contents. To rerun the installer for a missing Claude Code or Pi executable, remove this key instead. Scripts with identical rendered contents share the key. Applying just the selected target runs that copy and records the key again.
+For `run_once`, delete the SHA-256 digest of the rendered script from `scriptState`. Scripts with identical contents share this key. To reinstall a missing Claude Code or Pi executable, use the agent installer.
 
 ```sh
 target="$HOME/.chezmoiscripts/install-agent-clis.sh"
@@ -73,7 +78,7 @@ key=$(chezmoi cat "$target" | shasum -a 256 | cut -d ' ' -f 1)
 chezmoi state delete --bucket=scriptState --key="$key"
 ```
 
-On a fresh init, status marks every script with `R`. Plain `run_after_` scripts without `once_` or `onchange_` show `R` on every run. After either deletion, check that status marks the selected script for execution, review the script in the diff, then apply it. If one script depends on another, [apply each target separately in dependency order](CONCEPTS.md#bootstrap).
+Apply prerequisites in [separate calls](CONCEPTS.md#bootstrap) first. After deleting the key, check that status shows `R` for the selected script, review the diff, then apply just that target to record the key again.
 
 ```sh
 chezmoi status --exclude=encrypted "$target"
@@ -81,12 +86,19 @@ chezmoi diff --recursive --exclude=encrypted "$target"
 chezmoi apply "$target"
 ```
 
-Use [chezmoi's bucket-wide reset](https://www.chezmoi.io/user-guide/use-scripts-to-perform-actions/#clear-the-state-of-all-run_onchange_-and-run_once_-scripts) only to reschedule a whole class. Clearing `scriptState` reschedules all `run_once` scripts. Clearing `entryState` reschedules all `run_onchange` scripts, including GPG setup that requires the YubiKey, and erases the last-write records that protect local edits. Preserve those edits before clearing the bucket because the next default apply can overwrite them without prompting. Be ready for interactive steps before a full apply.
+Use a [bucket-wide reset](https://www.chezmoi.io/user-guide/use-scripts-to-perform-actions/#clear-the-state-of-all-run_onchange_-and-run_once_-scripts) only to rerun a whole class of scripts. Clearing `scriptState` reschedules every `run_once` script. Save local edits before clearing `entryState`. It reschedules every `run_onchange` script, including interactive YubiKey setup, and erases the records that prevent the next apply from silently overwriting those edits.
+
+### Replace a signing key
+
+If your new YubiKey carries a different key, insert it and [rerun each script](#rerun-a-setup-script) separately from an interactive terminal. Both use `run_onchange`.
+
+1. Apply `setup-gpg-agent.sh` to import the new public key.
+2. Apply `setup-gitconfig.sh` to regenerate the [Git signing configuration](CONCEPTS.md#git-identity-and-signing) from the card.
 
 ## Update an existing Mac
 
-When updating an existing Mac or merging upstream into a fork, review commits since the version last applied on that machine for retired paths and fields. Check their current contents before removing them, keeping any local changes you still need. Applying the new source [does not clean up all retired configuration](CONCEPTS.md#configuration-ownership), even when `chezmoi status` is empty.
+Review the commits since the last version applied on this Mac, including any upstream changes merged into a fork.
 
-Also look in those commits for one-time steps added to [Set up a new Mac](#set-up-a-new-mac), such as a sign-in or a setup command, and do them on this machine: applying the source does not perform them.
-
-If `.chezmoi.toml.tmpl` changed, run [`chezmoi init`](https://www.chezmoi.io/reference/commands/init/) before applying to regenerate this machine's configuration.
+- Check retired files and fields for local changes before removing them. A clean `chezmoi status` [can miss obsolete settings](CONCEPTS.md#configuration-ownership).
+- Follow any new manual steps in [Set up a new Mac](#set-up-a-new-mac), including sign-ins. `chezmoi apply` skips these.
+- If `.chezmoi.toml.tmpl` changed, run [`chezmoi init`](https://www.chezmoi.io/reference/commands/init/) before applying to regenerate this Mac's configuration.
