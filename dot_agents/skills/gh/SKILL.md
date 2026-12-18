@@ -69,7 +69,10 @@ Before the first `gh skill` command for preview, install, or update, load and fo
 
 GitHub writes include issue and PR creation, PR edits, comments, labels, closes, merges, releases, workflow dispatches, skill installs, and skill updates. Follow the shared authority rules.
 
-Without shared rules, perform a requested write only if the user authorized its effects or it is reversible and visible only to the user. Merge or enable auto-merge only with user authorization and after required work and reviews. If a premise of the user's approval is false or unresolved, report it and hold the merge.
+Without shared rules, perform requested writes only when authorized for their effects or reversible and visible only to the user.
+
+- The task authorizes creating and pushing non-default task branches and opening PRs in any repository it changes. This includes isolated, reversible previews and force pushes replacing only task commits. Stop for credential exposure, personal, employer or other private data reaching new readers, lost work, releases, shared deployments or charges.
+- Merging a PR or pushing directly to the default branch requires explicit user approval for that change or batch. Enable auto-merge only on explicit request. Finish required work and reviews first. Honor prior approval within its scope and conditions. Report and stop if the change differs materially or a premise of approval is false or unresolved.
 
 For `gh pr merge`, a merge that relies on a review or earlier inspection needs that inspection's recorded URL and `headRefOid`; stop if either is missing. Immediately before the write, refresh the PR, stop if its URL or `headRefOid` differs from the record, and pass the compared OID with `--match-head-commit`. With `--auto`, GitHub compares that OID only when auto-merge is enabled and later merges whatever head passes the checks, so unless the user asked for auto-merge, wait for the checks and merge without it. When the base requires up-to-date branches, a pull request whose `mergeStateStatus` is `BEHIND` cannot merge, and auto-merge never updates the branch itself: run `gh pr update-branch --rebase`, or rebase and push, record the new head once the PR's diff shows no change from the reviewed one, and wait for the checks again. Refetch afterwards and verify the same head OID and the resulting merge state.
 
