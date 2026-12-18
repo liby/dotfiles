@@ -40,5 +40,6 @@ done
 
 printf '%s\n' \
   "git-protect-branches: refused the push to$refused; use the task branch to open or update a pull or merge request if authorized." \
-  "Rerun with --no-verify only if the user's own words ask for this direct push, without asking again. Otherwise continue the task and report the refused push at the end." >&2
+  "After required work and reviews, rerun with --no-verify only if the user's explicit request for this direct push still covers the change or batch." \
+  "Report and stop if the change differs materially from what was approved or a premise of approval is false or unresolved. If the push was not requested, continue the task and report the refusal at the end." >&2
 exit 1

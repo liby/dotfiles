@@ -87,6 +87,9 @@ Pending review comments stay visible only to you until published; `glab mr note 
 
 GitLab writes include creating or updating issues/MRs, comments, approvals, labels, merges, pipeline retries, pipeline cancels, and MR metadata updates. Follow the shared authority rules.
 
-Without shared rules, perform a requested write only if the user authorized its effects or it is reversible and visible only to the user. Merge or enable auto-merge only with user authorization and after required work and reviews. If a premise of the user's approval is false or unresolved, report it and hold the merge.
+Without shared rules, perform requested writes only when authorized for their effects or reversible and visible only to the user.
+
+- The task authorizes creating and pushing non-default task branches and opening MRs in any repository it changes. This includes isolated, reversible previews and force pushes replacing only task commits. Stop for credential exposure, personal, employer or other private data reaching new readers, lost work, releases, shared deployments or charges.
+- Merging an MR or pushing directly to the default branch requires explicit user approval for that change or batch. Enable auto-merge only on explicit request. Finish required work and reviews first. Honor prior approval within its scope and conditions. Report and stop if the change differs materially or a premise of approval is false or unresolved.
 
 For `mr approve` or `mr merge`, an action that relies on a review or earlier inspection needs that inspection's recorded URL and `sha`; stop if either is missing. Immediately before the write, refresh the MR, stop if its `web_url` or `sha` differs from the record, and pass the compared SHA with `--sha`; for merge, add `--auto-merge=false` unless the user explicitly requested auto-merge. Refetch afterwards and verify the same head SHA and the resulting approval or merge state.
