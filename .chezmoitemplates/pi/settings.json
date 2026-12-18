@@ -14,7 +14,7 @@
   "tuiMode": "fullscreen",
   "fullscreenCopyOnSelect": false,
   "modelThinkingLevels": {
-    "rc-gateway/deepseek/deepseek-v4.1-flash-1017": "max"
+    "rc-gateway/deepseek/deepseek-v4.1-flash-1214": "max"
   },
   "httpIdleTimeoutMs": 600000,
   "shellPath": "/opt/homebrew/bin/bash",
