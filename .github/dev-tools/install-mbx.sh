@@ -2,7 +2,7 @@
 set -eu
 
 # renovate: datasource=github-releases depName=jdx/mr-boxington
-mbx_version=v2.1.0
+mbx_version=v2.2.0
 destination=$1
 archive=mbx-aarch64-apple-darwin.tar.gz
 
