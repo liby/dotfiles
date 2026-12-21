@@ -14,4 +14,6 @@ inngest api --prod --env "$environment" get-function-trace "$run_id" | jq -r '.d
 
 Continue lists with `--cursor` while `.page.hasMore`. Limit time-based counts and absences to the returned `.metadata.timeRange`, which can start later than requested. Bounds are inclusive, so deduplicate IDs across adjoining windows. Filter the run list with `--status FAILED` for failures.
 
+Trace spans can return `durationMs` as a string. Convert non-null values with `tonumber` before arithmetic in jq.
+
 Look up a known event or run ID directly, even outside the run list's time range. Use `get-event "$event_id" --include payload` for the original input at `.data.payload.data`, `get-event-runs` for executions triggered by that event, and the run ID for status or trace. Event and run IDs look alike, and `get-event-runs` given a run ID returns no runs without an error, so check an ID of unknown kind with `get-function-run` first. Request `--include output` only when a step result matters, projecting the matching span's ID, status and output as JSON Lines.

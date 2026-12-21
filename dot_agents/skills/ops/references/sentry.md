@@ -1,5 +1,9 @@
 Sign in with `sentry auth login`. Its approval page enables Authorize about a second after the first pointer movement or key press on the page, so hover over the button before clicking it.
 
+For free-text alternatives or filters on different keys, `issue list` rejects `OR`. Run separate queries and deduplicate by issue ID before counting.
+
+When only the issue count matters, `issue list --json --limit 1000 --fields id` can fetch several API pages per call. Use `jq -c 'del(.data) + {issuesThisCall:(.data | length)}'` to keep the continuation and errors alongside the count.
+
 While `hasMore` is true, repeat the same query with `--cursor next` for `issue list`. For event lists and Explore, pass the returned `nextCursor` with `--cursor`.
 
 ```sh
