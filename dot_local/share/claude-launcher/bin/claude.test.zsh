@@ -18,7 +18,7 @@ cp "$repo_root/dot_zprofile" "$test_home/.zprofile"
 cp "$repo_root/dot_local/share/claude-launcher/bin/executable_claude" "$launcher"
 entry_vars=(ANTHROPIC_AUTH_TOKEN ANTHROPIC_VERTEX_BASE_URL ANTHROPIC_VERTEX_PROJECT_ID)
 gateway_vars=($entry_vars CLAUDE_CODE_SKIP_VERTEX_AUTH CLAUDE_CODE_USE_VERTEX)
-traced_vars=($gateway_vars CLAUDE_CODE_DISABLE_DANGEROUS_RM_TIMEOUT CLAUDE_CODE_GB_DISK_CACHE_WHEN_TELEMETRY_OFF FORCE_HYPERLINK)
+traced_vars=($gateway_vars CLAUDE_CODE_DISABLE_DANGEROUS_RM_TIMEOUT CLAUDE_CODE_GB_DISK_CACHE_WHEN_TELEMETRY_OFF FORCE_HYPERLINK CLAUDE_CODE_FORCE_TERMINAL_IMAGES)
 
 {
   print -r -- '#!/bin/zsh -f'
@@ -124,12 +124,12 @@ inherited_env=()
 
 inherited_env=(TERM_PROGRAM=rex)
 run_claude subscription "${claude_args[@]}"
-assert_equal "$(< "$trace_file")" "$expected_subscription FORCE_HYPERLINK=1" "subscription mode in Rex did not turn on Claude Code's OSC 8 links"
+assert_equal "$(< "$trace_file")" "$expected_subscription FORCE_HYPERLINK=1 CLAUDE_CODE_FORCE_TERMINAL_IMAGES=1" "subscription mode in Rex did not turn on Claude Code's OSC 8 links and images"
 run_claude gateway "${claude_args[@]}"
-assert_equal "$(< "$trace_file")" "$expected_gateway FORCE_HYPERLINK=1" "gateway mode in Rex did not turn on Claude Code's OSC 8 links"
-inherited_env=(TERM_PROGRAM=rex FORCE_HYPERLINK=0)
+assert_equal "$(< "$trace_file")" "$expected_gateway FORCE_HYPERLINK=1 CLAUDE_CODE_FORCE_TERMINAL_IMAGES=1" "gateway mode in Rex did not turn on Claude Code's OSC 8 links and images"
+inherited_env=(TERM_PROGRAM=rex FORCE_HYPERLINK=0 CLAUDE_CODE_FORCE_TERMINAL_IMAGES=0)
 run_claude subscription "${claude_args[@]}"
-assert_equal "$(< "$trace_file")" "$expected_subscription FORCE_HYPERLINK=0" "the launcher overrode an explicit FORCE_HYPERLINK in Rex"
+assert_equal "$(< "$trace_file")" "$expected_subscription FORCE_HYPERLINK=0 CLAUDE_CODE_FORCE_TERMINAL_IMAGES=0" "the launcher overrode an explicit FORCE_HYPERLINK or CLAUDE_CODE_FORCE_TERMINAL_IMAGES in Rex"
 inherited_env=()
 
 inherited_env=(UNGRANTED_ENTRY=claude-gateway/ANTHROPIC_VERTEX_PROJECT_ID)

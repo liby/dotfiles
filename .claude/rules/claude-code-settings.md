@@ -34,6 +34,7 @@ Declare no effort setting. `/effort` saves per-model levels under `modelSettings
 - Keep `tui` fullscreen: resizing a shared session in classic mode leaves hard-wrapped copies in scrollback. Leave `CLAUDE_CODE_DISABLE_MOUSE` unset for wheel and touch scrolling.
 - `CLAUDE_CODE_SHELL` points the Bash tool at Homebrew bash, for the reason in [Shell startup](../../.github/CONCEPTS.md#shell-startup). macOS `/bin/bash` would not do: Claude Code refuses commands it judges too complex for bash 3 and makes the agent rewrite them. Claude Code silently falls back to zsh when the path stops being a working bash, and a project's own `CLAUDE_CODE_SHELL` overrides this one. Without a shell snapshot Claude Code runs a login bash, whose `path_helper` puts the system directories ahead of the toolchain and no bash startup file restores the order; add one only if snapshot failures show up in practice.
 - `CLAUDE_CODE_FORK_SUBAGENT=1` makes `claude -p` and the Agent SDK background subagents with the fork prompt, as interactive sessions already do, so headless replays and probes exercise the same subagent behavior as the terminal.
+- `CLAUDE_CODE_IMAGE_THUMBNAILS=1` shows image thumbnails in the fullscreen transcript by user decision; without it they wait for a server flag that sessions never fetch while telemetry is off. Rex also needs `CLAUDE_CODE_FORCE_TERMINAL_IMAGES=1`, which has no effect from settings `env`, so the `claude` launcher exports it inside Rex.
 
 ## Privacy and feature flags
 
