@@ -1,0 +1,6 @@
+{
+  "enabledMcpjsonServers": ["superlogical"],
+  "permissions": {
+    "allow": ["mcp__superlogical__*"]
+  }
+}

@@ -153,9 +153,6 @@ status_line = ["model-with-reasoning", "current-dir", "git-branch", "thread-id"]
 [mcp_servers.openaiDeveloperDocs]
 url = "https://developers.openai.com/mcp"
 
-[mcp_servers.superlogical]
-url = "https://www.superlogical.com/rex/community-mcp"
-
 # Codex rejects the fragment's other keys, such as description.
 [mcp_servers.chrome-agent]
 {{ with index (includeTemplate "mcp/servers.json" . | fromJson) "chrome-agent" -}}

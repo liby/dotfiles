@@ -182,6 +182,8 @@ Keep the Rex and Rexume hook commands in [Claude's settings](../.chezmoitemplate
 
 Apply replaces Claude's `enabledPlugins` and `extraKnownMarketplaces` in full, so both the Rexume plugin and its marketplace must be declared here. Rexume installs the plugin files, Pi extension and LaunchAgent.
 
+Rex's community MCP server, `superlogical`, connects only in projects that work on Rex, so other projects' sessions neither load its tools nor ask for its sign-in. No MCP configuration file is shared across runtimes, so this repository, Rexume and Rex Plugins each declare it in `.mcp.json` for Claude Code, `.codex/config.toml` for Codex and `.pi/mcp.json` for Pi; Codex and Pi read these only in trusted projects. Each `.claude/settings.json` approves the server, which Claude Code would otherwise ask about once per checkout, and allows its read-only tools without review.
+
 Rex and Rexume install [their own skills](#managed-skill-registry). Turning off **Integrate with available agents** removes Rex's skill, but the next apply restores the hooks. To disable the integration, remove its hooks from both configurations too.
 
 **Let agents name sessions** stays off because Rex would ask every worker to rename the shared session. The coordinator names it instead. Keep the preference, `setup-rex` and both agents' session-start hooks in sync.
