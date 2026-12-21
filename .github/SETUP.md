@@ -25,6 +25,7 @@ Wait for the installer to finish. Check that `xcode-select -p` prints a path and
 
 - Sign in to the App Store so [mas can install the apps in `Brewfile`](https://github.com/mas-cli/mas#app-store-apple-account-requirements).
 - Enable iCloud Keychain with the same Apple Account as your other Macs and let the Maskey entries sync.
+- Have the answers to the private-settings prompts ready. chezmoi keeps them only in `~/.config/chezmoi/chezmoi.toml`, so copy them from another Mac's file.
 - Grant Terminal.app Full Disk Access in System Settings > Privacy & Security. [Notification setup](CONCEPTS.md#configuration-ownership) stops and names the host app if it lacks access. Grant the same permission to any terminal you use for later applies.
 
 Both commands below apply my full setup. For a fork, replace `liby` with [your `owner/repo`](https://www.chezmoi.io/reference/commands/init/). Stay at the terminal for private settings, `sudo`, YubiKey prompts, the `twg` installer's terms, and GitLab sign-in in the browser.

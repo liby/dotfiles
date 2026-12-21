@@ -28,7 +28,7 @@
   helper = 
   helper = !/opt/homebrew/bin/gh auth git-credential
 
-[credential "https://{{ .private.gitlabHost }}"]
+[credential "https://{{ .private.gitlab.host }}"]
   helper =
   helper = !/opt/homebrew/bin/glab auth git-credential
 
@@ -77,9 +77,9 @@
   showStash = true
 
 # The private GitLab serves Git over HTTPS only, while its repositories still commit SSH URLs, such as Cargo git dependencies.
-[url "https://{{ .private.gitlabHost }}/"]
-  insteadOf = git@{{ .private.gitlabHost }}:
-  insteadOf = ssh://git@{{ .private.gitlabHost }}/
+[url "https://{{ .private.gitlab.host }}/"]
+  insteadOf = git@{{ .private.gitlab.host }}:
+  insteadOf = ssh://git@{{ .private.gitlab.host }}/
 
 [include]
   path = github.config
@@ -92,7 +92,7 @@
   path = gitlab.config
 
 # A GitLab clone outside ~/Code/GitLab, such as a scratch clone, still commits as the work identity.
-[includeIf "hasconfig:remote.*.url:https://{{ .private.gitlabHost }}/**"]
+[includeIf "hasconfig:remote.*.url:https://{{ .private.gitlab.host }}/**"]
   path = gitlab.config
 
 [includeIf "gitdir:~/Code/"]

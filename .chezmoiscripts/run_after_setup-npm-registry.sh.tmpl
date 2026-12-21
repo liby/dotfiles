@@ -20,7 +20,7 @@ result=0
   else
     exit 10
   fi
-' zsh {{ printf "https://%s" .private.npmHost | quote }} || result=$?
+' zsh {{ .private.npm.registry | quote }} || result=$?
 
 case $result in
   0) ;;

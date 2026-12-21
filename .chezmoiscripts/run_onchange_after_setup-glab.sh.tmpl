@@ -1,7 +1,7 @@
 #!/bin/zsh
 set -euo pipefail
 
-host={{ .private.gitlabHost | quote }}
+host={{ .private.gitlab.host | quote }}
 
 # Without the instance's OAuth application ID, web sign-in to a self-hosted GitLab asks for it, and
 # token refresh in later plain glab calls reads it from this config, not from Maskey. Docker gets
