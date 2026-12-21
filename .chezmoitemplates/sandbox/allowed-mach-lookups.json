@@ -1,3 +1,4 @@
 [
+  "com.apple.FSEvents",
   "com.apple.trustd.agent"
 ]
