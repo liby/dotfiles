@@ -4,7 +4,7 @@ Request raw API JSON with `--output json --no-envelope`. Count with `logs aggreg
 
 Without `--storage` or `--index`, pup tries Flex first and warns on stderr before retrying on indexed logs if Flex is unavailable. `--index` alone searches indexed logs only. `--storage flex` and `--storage online-archives` query the specified tier without fallback. `--storage` is an option of `logs search` and `logs aggregate`, placed after the subcommand.
 
-When choosing storage for repeated queries, check the current indexes once with `pup --read-only --output json --no-envelope api v1/logs/config/indexes | jq -c '.indexes[] | {name,filter,num_retention_days,num_flex_logs_retention_days}'`. If every index the query could match reports `num_flex_logs_retention_days` of `0`, pass `--storage indexes` after `logs search` or `logs aggregate` to skip the Flex request. Otherwise keep the default, including when settings are unavailable.
+When choosing storage for repeated queries, check the current indexes once with `pup --read-only --output json --no-envelope api v1/logs/config/indexes | jq -c '.indexes[] | {name,filter,num_retention_days,num_flex_logs_retention_days}'`. If every index the query could match reports `num_flex_logs_retention_days` of `0`, pass `--storage indexes` to skip the Flex request. Otherwise keep the default, including when settings are unavailable.
 
 ```sh
 pup --read-only --output json --no-envelope logs search --query "$query" --from "$start" --to "$end" --limit 25 | jq -c '{page:.meta.page,status:.meta.status,warnings:.meta.warnings}, (.data[] | {id,time:.attributes.timestamp,service:.attributes.service,message:.attributes.message})'
