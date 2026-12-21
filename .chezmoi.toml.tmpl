@@ -1,10 +1,19 @@
 encryption = "gpg"
 
-[data.private]
-  rcGatewayBaseUrl = {{ promptStringOnce . "private.rcGatewayBaseUrl" "OpenAI-compatible API base URL (ending in /v1)" | quote }}
-  gitlabHost = {{ promptStringOnce . "private.gitlabHost" "Private GitLab host" | trimPrefix "https://" | trimSuffix "/" | quote }}
-  npmHost = {{ promptStringOnce . "private.npmHost" "Private npm registry host" | trimPrefix "https://" | trimSuffix "/" | quote }}
-  tailnetDomain = {{ promptStringOnce . "private.tailnetDomain" "Tailscale tailnet DNS name (such as tail1234.ts.net)" | trimPrefix "http://" | trimPrefix "https://" | trimSuffix "/" | trimPrefix "." | quote }}
+[data.private.gitlab]
+  host = {{ promptStringOnce . "private.gitlab.host" "Private GitLab host" | quote }}
+
+[data.private.npm]
+  registry = {{ promptStringOnce . "private.npm.registry" "Private npm registry URL" | quote }}
+
+[data.private.rcGateway]
+  baseUrl = {{ promptStringOnce . "private.rcGateway.baseUrl" "OpenAI-compatible API base URL (ending in /v1)" | quote }}
+
+[data.private.sandbox]
+  allowedDomains = {{ promptStringOnce . "private.sandbox.allowedDomains" "Additional agent sandbox domains, comma-separated (may be empty)" | quote }}
+
+[data.private.tailnet]
+  dnsName = {{ promptStringOnce . "private.tailnet.dnsName" "Tailscale tailnet DNS name (such as tail1234.ts.net)" | quote }}
 
 [edit]
   args = ["--wait"]

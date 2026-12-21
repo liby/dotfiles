@@ -5,7 +5,7 @@
       "modelOverrides": {{ (includeTemplate "pi/model-overrides.json" . | fromJson).anthropic | toPrettyJson | indent 6 | trim }}
     },
     "rc-gateway": {
-      "baseUrl": "{{ .private.rcGatewayBaseUrl }}",
+      "baseUrl": "{{ .private.rcGateway.baseUrl }}",
       "api": "openai-completions",
       "compat": {
         "sendSessionAffinityHeaders": true

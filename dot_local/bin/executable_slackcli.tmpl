@@ -4,7 +4,7 @@
 // browser, store it, and run the command again.
 const MK = "/opt/homebrew/bin/mk";
 const ENTRY = "slack/SLACKCLI_TOKEN";
-const BRIDGE = new URL("/oauth/slack/", {{ .private.rcGatewayBaseUrl | quote }});
+const BRIDGE = new URL("/oauth/slack/", {{ .private.rcGateway.baseUrl | quote }});
 const REJECTED = new Set(["invalid_auth", "token_expired", "token_revoked"]);
 
 const slackcli = (args: string[]) =>

@@ -3,6 +3,6 @@
       with skill update notices on it reports the managed skill as outdated after every upgrade
       and suggests `glab skills update glab`, which replaces it. */ -}}
 check_update: "false"
-host: {{ .private.gitlabHost | quote }}
+host: {{ .private.gitlab.host | quote }}
 notify_skill_updates: "false"
 telemetry: "false"
