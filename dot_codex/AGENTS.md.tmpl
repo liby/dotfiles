@@ -3,6 +3,8 @@
 {{ includeTemplate "agents/tools.md" . }}
 Mark a Chrome plugin tab deliverable or handoff exactly when the user needs that live page after the turn, and before ending the turn, ungroup each such tab with the `management` capability, because tabs the user opens from it would join the session's tab group.
 
+When the user has to see something to judge it, show the picture in your reply without being asked: embed it as `![alt](/absolute/path.png)`, which Codex draws in Rex, because an image you open with `view_image` stays folded inside the tool calls.
+
 {{ includeTemplate "agents/delegation.md" . }}
 {{ includeTemplate "agents/coding-principles.md" . }}
 {{ includeTemplate "agents/delivery.md" . }}

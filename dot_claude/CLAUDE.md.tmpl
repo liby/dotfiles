@@ -7,6 +7,8 @@
 {{ end -}}
 Sandbox exclusions ({{ join ", " $excluded }}) apply only when every command in a Bash call qualifies, without `cd`, redirects, heredocs, command substitutions, Git's `-C`, `-c`, `--git-dir` or `--work-tree`, or `git worktree add` with an absolute path. Run an authorized Git write that no exclusion covers and that needs a path outside the sandbox's write paths, such as another checkout (`git -C <checkout>`) or a linked worktree's shared metadata, as a standalone call with `dangerouslyDisableSandbox: true`. Never request `/add-dir`.
 
+To show the user an image, `Read` it in the main conversation and say it is shown there: in Rex, Claude Code draws every image you read as a thumbnail in the transcript, which your own context does not mention. For other files, run `rex open` only when the latest `rex-client` line names another computer; when it names this Mac, Rex refuses local files, so give the user `! open <path>` instead.
+
 Before saving auto-memory, read the applicable skills and save nothing they already say.
 
 {{ includeTemplate "agents/delegation.md" . }}

@@ -67,8 +67,6 @@
       "Write"
     ],
     "deny": [
-      "Bash(rex kill *block*)",
-      "Bash(rex session kill *block*)",
       "DesignSync",
       "Edit(~/.claude/.credentials.json*)",
       "Edit(~/*/auth.json*)",
