@@ -236,6 +236,8 @@ Pi reads the shared core through [`~/.pi/agent/AGENTS.md`](../private_dot_pi/pri
 
 To compare a baseline with a candidate version of these instructions, [`run-trial.ts`](instruction-eval/run-trial.ts) runs one confined Claude Code or Codex trial with a given file as its global instructions; it has no Pi entry. An independent CLI upgrade can break the launch before any model turn, so run its `selftest` before each batch instead of relying on CI. Cases, grading, and run records come from real sessions and stay outside the repository.
 
+A new model generation is a reason to check these instructions, not to rewrite them. Update the pinned IDs, then run the saved cases on the current text with each runtime's main model. Change text only for a case that fails there or a revert check that real use has met. When a change ships without a passing comparison, record its revert check with a threshold and an end date, and write the verdict, including `no change`, by that date.
+
 Each runtime delivers [reminders](../.chezmoitemplates/agents/reminders) at the event that needs them. Add a fragment and wire its event into each adapter. After compaction, repeat the evidence reminder after the compaction reminder because the summary can drop the copy that followed the original prompt.
 
 - [Claude Code](../dot_claude/hooks/executable_reminders.sh.tmpl) and [Codex](../dot_codex/managed-hooks/executable_reminders.tmpl) keep one copy per `UserPromptSubmit` or `SessionStart` with source `compact`. Claude Code subagents get no `UserPromptSubmit`, so `SubagentStart` supplies the evidence reminder as JSON `additionalContext`. That event ignores plain output. Codex already submits a prompt for delegated tasks.
