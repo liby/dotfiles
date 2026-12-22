@@ -116,7 +116,7 @@
         "hooks": [
           {
             "type": "command",
-            "command": "/opt/homebrew/bin/agent-guard --runtime claude",
+            "command": "/opt/homebrew/opt/agent-guard/bin/agent-guard --runtime claude",
             "timeout": 5,
             "onFailure": "block"
           }

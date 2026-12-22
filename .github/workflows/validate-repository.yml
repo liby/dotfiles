@@ -48,7 +48,7 @@ jobs:
             echo "== $t"
             bash "$t"
           done
-          bun test ./dot_codex/managed-hooks/ ./private_dot_pi/private_agent/extensions/
+          bun test ./dot_codex/managed-hooks/ ./dot_gemini/antigravity-cli/ ./private_dot_pi/private_agent/extensions/
       - name: Test script output library
         run: zsh .chezmoiscripts/.lib/step.test.zsh
       - name: Test CI wait

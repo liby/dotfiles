@@ -1,0 +1,79 @@
+const evidence = {{ includeTemplate "agents/reminders/evidence.md" . | trim | toJson }};
+const compaction = {{ includeTemplate "agents/reminders/compaction.md" . | trim | toJson }};
+const home = process.env.HOME!;
+const gemini = home + "/.gemini/";
+const event = await Bun.stdin.json();
+process.env.PATH = "/opt/homebrew/bin:/usr/bin:/bin";
+
+function claudeHook(script: string, input: object, timeout: number) {
+  const result = Bun.spawnSync([home + "/.claude/hooks/" + script], {
+    stdin: Buffer.from(JSON.stringify(input)), timeout,
+  });
+  if (!result.success) process.exit(1);
+  return result.stdout.toString();
+}
+
+function checkTool() {
+  const { cwd, toolCall: { name, args } } = event;
+  // Passing edit bodies can exceed the guard's 256 KiB input limit.
+  const { CommandLine, Cwd, Path } = args;
+  const toolCall = { name, args: { CommandLine, Cwd, Path } };
+  const guard = Bun.spawnSync(["/opt/homebrew/opt/agent-guard/bin/agent-guard", "--runtime", "agy"], {
+    stdin: Buffer.from(JSON.stringify({ cwd, toolCall })), timeout: 4000,
+  });
+  if (!guard.success) {
+    const reason = guard.stderr.toString().trim();
+    if (!reason) process.exit(1);
+    return { decision: "deny", reason };
+  }
+  if (name === "edit_file" || name === "write_file") {
+    const file_path = args.Path.startsWith("/") ? args.Path : cwd + "/" + args.Path;
+    const output = claudeHook("pre-edit-warn-chezmoi.sh", { tool_input: { file_path } }, 4000);
+    if (output) {
+      const { permissionDecision, permissionDecisionReason } = JSON.parse(output).hookSpecificOutput;
+      return { decision: permissionDecision, reason: permissionDecisionReason };
+    }
+  }
+  return {};
+}
+
+function pendingCheckpoint(path: string) {
+  if (!path.startsWith(gemini + "antigravity-cli/brain/")) return false;
+  try {
+    // One invocation can append a checkpoint, a reply and several tool results.
+    const log = Buffer.from(Bun.mmap(path, { shared: false }).buffer);
+    let end = log.length;
+    while (end > 1) {
+      const start = log.lastIndexOf(10, end - 2) + 1;
+      const step = JSON.parse(log.toString("utf8", start, end));
+      if (step.type === "CHECKPOINT") return true;
+      if (step.type === "SYSTEM_MESSAGE" && step.content?.includes(evidence)) return false;
+      end = start;
+    }
+  } catch {
+    // A missing or incomplete transcript must not suppress the turn's evidence reminder.
+  }
+  return false;
+}
+
+function handle() {
+  const path = (event.transcriptPath ?? "").replace(/^~\//, home + "/");
+  if (path.startsWith(gemini + "antigravity/") || path.startsWith(gemini + "antigravity-ide/")) return {};
+  if (event.hookEventName === "PreToolUse") return checkTool();
+  if (event.hookEventName === "PostToolUse") {
+    const output = claudeHook("post-bash-scan-secrets.sh", {
+      hook_event_name: "PostToolUse", tool_response: { stdout: event.result ?? "", stderr: event.error ?? "" },
+    }, 8000);
+    const warning = JSON.parse(output).hookSpecificOutput?.additionalContext;
+    return warning ? { overwriteResult: warning } : {};
+  }
+  if (event.hookEventName === "PreInvocation") {
+    const compacted = pendingCheckpoint(path);
+    if (!compacted && (event.invocationNum ?? 0) !== 0) return {};
+    const message = compacted ? compaction + "\n\n" + evidence : evidence;
+    return { injectSteps: [{ systemMessage: { systemMessage: message } }] };
+  }
+  return {};
+}
+
+console.log(JSON.stringify(handle()));
