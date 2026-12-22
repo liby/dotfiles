@@ -67,8 +67,6 @@
       "Write"
     ],
     "deny": [
-      "Bash(rex kill *block*)",
-      "Bash(rex session kill *block*)",
       "DesignSync",
       "Edit(~/.claude/.credentials.json*)",
       "Edit(~/*/auth.json*)",
@@ -116,7 +114,7 @@
         "hooks": [
           {
             "type": "command",
-            "command": "/opt/homebrew/bin/agent-guard --runtime claude",
+            "command": "/opt/homebrew/opt/agent-guard/bin/agent-guard --runtime claude",
             "timeout": 5,
             "onFailure": "block"
           }

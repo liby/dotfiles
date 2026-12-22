@@ -52,7 +52,7 @@ section() {
   printf '\n== %s ==\n' "$1"
 }
 
-AGENT_GUARD="/opt/homebrew/bin/agent-guard --runtime claude"
+AGENT_GUARD="/opt/homebrew/opt/agent-guard/bin/agent-guard --runtime claude"
 # `rex skill setup` recognizes only its own commands; see CONCEPTS.md#rex-integration.
 REX_HOOK="/bin/sh -c 'rex __internal session-start --agent claude --feature-session-naming=false 2>/dev/null || true'"
 REX_PROMPT_HOOK="/bin/sh -c 'rex __internal prompt-submit --agent claude 2>/dev/null || true'"

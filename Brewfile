@@ -78,6 +78,8 @@ brew "starship"
 brew "uv"
 # Shell extension to navigate your filesystem faster
 brew "zoxide"
+# Terminal interface for Antigravity agents
+cask "antigravity-cli"
 # Application uninstaller
 cask "appcleaner"
 # OpenAI's official ChatGPT desktop app

@@ -20,7 +20,7 @@ The `run_once` script provisions one case-sensitive `Code` volume in the APFS co
 
 Choose the installer and updater according to how long a tool can wait for new releases.
 
-- Coding agents track current releases. The vendor installers supply Claude Code and Pi. Claude Code updates itself. The unattended job updates Pi and its extensions separately and upgrades the official `codex` cask in [`Brewfile`](../Brewfile).
+- Coding agents track current releases. The vendor installers supply Claude Code and Pi. Claude Code updates itself. The unattended job updates Pi and its extensions separately and upgrades the `antigravity-cli` and `codex` casks in [`Brewfile`](../Brewfile). The `antigravity-cli` cask disables automatic updates in `agy`.
 - `Brewfile` installs `ctx7`, `oracle` (from `steipete/tap`) and the service CLIs the `ops` skill uses, except `twg`. The agent installer supplies `twg` and the unattended job upgrades it. The [setup script](../.chezmoiscripts/run_onchange_after_install-gh-extensions.sh) installs gh extensions at apply time because Claude Code's sandbox cannot write to gh's extension directory. Installation can precede the [gh sign-in needed for background upgrades](SETUP.md#after-installation).
 - Background development tools are pinned in `.github/dev-tools` and bumped by Renovate behind a release-age window.
 - Proto manages Node.js, Bun, pnpm and Go. Rustup manages Rust. This setup applies no pins or release-age window to those runtimes. Keep proto's shims ahead of Homebrew so a CLI's Node.js dependency cannot override a project's choice.
@@ -160,6 +160,10 @@ Pi's `npmCommand` exempts the whole `@earendil-works/*` scope from npm's [releas
 
 Credentials, sessions, installed packages, and recorded trust decisions under `~/.pi/agent` stay runtime-owned, so never adopt the directory wholesale. Both managed source directories stay `private_` to keep mode `0700`.
 
+### Antigravity CLI configuration
+
+Each Mac keeps its own model and trusted folders. The [settings modifier](../dot_gemini/antigravity-cli/modify_private_settings.json) manages [appearance and usage indicators](../.chezmoitemplates/antigravity/settings.json). The [hooks modifier](../dot_gemini/config/modify_private_hooks.json) replaces only `dotfiles` in `~/.gemini/config/hooks.json`. The desktop app and IDE share this registry, so the [CLI adapter](../dot_gemini/antigravity-cli/private_hooks.ts.tmpl) skips their transcripts.
+
 ### Oracle configuration
 
 The [config modifier](../private_dot_oracle/modify_private_config.json) overlays the keys in its [template](../.chezmoitemplates/oracle/config.json) onto `~/.oracle/config.json` and leaves the rest to each machine; `browser.chatgptUrl` stays machine-local because this repository is public. The template gives hand-run Oracle the attach and model-selection choices of the [oracle skill](../dot_agents/skills/oracle/SKILL.md), points `browser.remoteChrome` at the [agent browser](#agent-browser), and keeps the browser in the background and notifications off, because the agent that starts a run waits for its result.
@@ -202,9 +206,11 @@ Generate fresh entries with `rex skill setup --session-naming=false` in an empty
 
 ## Agent guard
 
-The [agent-guard package](https://github.com/Entwining/agent-guard), which [`Brewfile`](../Brewfile) installs from `Entwining/tap`, owns the guard rules, parser, and tests. The [Claude Code settings](../.chezmoitemplates/claude/settings.json), Codex's [`guard-bash`](../dot_codex/managed-hooks/executable_guard-bash) under [its requirements](../.chezmoitemplates/codex/requirements.toml), and the adapter in the [Pi extensions package](https://github.com/Entwining/pi-extensions#extensions) all run its Homebrew binary.
+The [agent-guard package](https://github.com/Entwining/agent-guard), which [`Brewfile`](../Brewfile) installs from `Entwining/tap`, owns the guard rules, parser, and tests. The [Claude Code settings](../.chezmoitemplates/claude/settings.json), Codex's [`guard-bash`](../dot_codex/managed-hooks/executable_guard-bash) under [its requirements](../.chezmoitemplates/codex/requirements.toml), the adapter in the [Pi extensions package](https://github.com/Entwining/pi-extensions#extensions), and [Antigravity CLI](#antigravity-cli-configuration) all run its Homebrew binary. Use `/opt/homebrew/opt/agent-guard/bin/agent-guard` because `brew upgrade` unlinks the executable in `/opt/homebrew/bin` before installing the new version and keeps the previous version available through `opt` during installation.
 
-All three agents must block a guarded call if the guard cannot start. Keep `onFailure` set to `"block"` on the Claude Code and Codex hooks. Keep hook timeouts above the guard's internal deadline and check the [guard's runtime requirements](https://github.com/Entwining/agent-guard/blob/main/docs/setup.md#register-claude-code) when upgrading. `guard-bash` handles a missing binary itself so the error names the install command.
+Every agent must block a guarded call if the guard cannot start. Keep `onFailure` set to `"block"` on the Claude Code and Codex hooks. Keep hook timeouts above the guard's internal deadline and check the [guard's runtime requirements](https://github.com/Entwining/agent-guard/blob/main/docs/setup.md#register-claude-code) when upgrading. `guard-bash` handles a missing binary itself so the error names the install command.
+
+Antigravity [ignores user hook execution errors](https://antigravity.google/docs/hooks/). If `PreToolUse` or `PostToolUse` fails, the [shell fallback](../.chezmoitemplates/antigravity/hooks.json) exits successfully and denies the call or withholds its output. It cannot act if the shell fails to start or the hook times out.
 
 The command sandboxes and the guard keep an agent from damaging the machine or exposing credentials by mistake or by following instructions planted in content it reads. They do not contain an agent that deliberately works around them; that would take a separate account or machine, which this setup forgoes because agents work with the user's own signed-in CLIs, toolchains, and checkouts. Credential directories the guard does not know are listed once in [`sandbox/credential-directories.json`](../.chezmoitemplates/sandbox/credential-directories.json), which generates the guard's declaration so it denies agents' reads of them; an entry marked `allowWrite`, for a CLI that refreshes its session there, also stays writable to sandboxed commands so a rotated token is saved.
 
@@ -234,6 +240,8 @@ Keep shared headings and text in [section fragments](../.chezmoitemplates/agents
 
 Pi reads the shared core through [`~/.pi/agent/AGENTS.md`](../private_dot_pi/private_agent/private_AGENTS.md.tmpl), not `APPEND_SYSTEM.md`, because a project `.pi/APPEND_SYSTEM.md` replaces the global file of that name, while global and project context files coexist.
 
+Antigravity loads the same shared core from [`~/.gemini/AGENTS.md`](../dot_gemini/private_AGENTS.md.tmpl). Keep only one copy across its [global rule locations](https://antigravity.google/docs/rules/).
+
 To compare a baseline with a candidate version of these instructions, [`run-trial.ts`](instruction-eval/run-trial.ts) runs one confined Claude Code or Codex trial with a given file as its global instructions; it has no Pi entry. An independent CLI upgrade can break the launch before any model turn, so run its `selftest` before each batch instead of relying on CI. Cases, grading, and run records come from real sessions and stay outside the repository.
 
 A new model generation is a reason to check these instructions, not to rewrite them. Update the pinned IDs, then run the saved cases on the current text with each runtime's main model. Change text only for a case that fails there or a revert check that real use has met. When a change ships without a passing comparison, record its revert check with a threshold and an end date, and write the verdict, including `no change`, by that date.
@@ -243,6 +251,7 @@ Each runtime delivers [reminders](../.chezmoitemplates/agents/reminders) at the 
 - [Claude Code](../dot_claude/hooks/executable_reminders.sh.tmpl) and [Codex](../dot_codex/managed-hooks/executable_reminders.tmpl) keep one copy per `UserPromptSubmit` or `SessionStart` with source `compact`. Claude Code subagents get no `UserPromptSubmit`, so `SubagentStart` supplies the evidence reminder as JSON `additionalContext`. That event ignores plain output. Codex already submits a prompt for delegated tasks.
 - Codex needs the [requirements script](../.chezmoiscripts/run_onchange_after_setup-codex-requirements.sh.tmpl) to register the hook. Its prompt branch also carries the Markdown link rule. If Codex exits between compaction and the next turn, [the queued reminder can be lost](https://github.com/openai/codex/issues/56316). The hook cannot recover it on resume.
 - [Pi](../private_dot_pi/private_agent/extensions/reminders.ts.tmpl) inserts reminders into requests without saving them in the session. Placing evidence after each prompt and both reminders after retained pre-compaction messages keeps each request a prefix of the next between compactions.
+- [Antigravity CLI](../dot_gemini/antigravity-cli/private_hooks.ts.tmpl) sends the evidence reminder at the start of each turn and both reminders at the first `PreInvocation` after a checkpoint. Automatic compaction and `/compact <task>` can write the checkpoint after the hook runs, so the first reply can precede the reminders.
 
 The compaction reminder applies, at the continuation boundary, the inherited-state check of the evidence reminder and the skill-loading and conversation-language rules that other shared sections own. The evidence reminder holds its rules alone, because in replays of long sessions, including cases held out from the ones it was written against, the text beside the prompt changed how agents reported problems they noticed, while the same rule in the startup instructions did not. Keep it short, since Claude Code and Codex keep a copy per prompt, and put a rule there only when the startup instructions demonstrably fail to reach its decision point.
 

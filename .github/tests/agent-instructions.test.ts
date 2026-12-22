@@ -10,9 +10,11 @@ const CONCEPTS = ".github/CONCEPTS.md";
 const FRAGMENTS = ".chezmoitemplates/agents";
 
 const CODEX_ROOT = "dot_codex/AGENTS.md.tmpl";
-const PI_ROOT = "private_dot_pi/private_agent/private_AGENTS.md.tmpl";
-const AGENT_ROOTS = ["dot_claude/CLAUDE.md.tmpl", CODEX_ROOT, PI_ROOT];
-const SHARED_ONLY_ROOTS = [PI_ROOT];
+const SHARED_ONLY_ROOTS = [
+  "private_dot_pi/private_agent/private_AGENTS.md.tmpl",
+  "dot_gemini/private_AGENTS.md.tmpl",
+];
+const AGENT_ROOTS = ["dot_claude/CLAUDE.md.tmpl", CODEX_ROOT, ...SHARED_ONLY_ROOTS];
 
 const exists = (path: string) =>
   path.includes("*")
@@ -100,8 +102,6 @@ describe("shared agent instructions", () => {
     }
   });
 
-  // Rejects a root-local line that duplicates shared text or appears in more
-  // than one root, and any local line in the shared-only Pi root.
   test("root-local lines stay local", () => {
     const shared = order.map(fragment).join("\n");
     const local = AGENT_ROOTS.map(localText);

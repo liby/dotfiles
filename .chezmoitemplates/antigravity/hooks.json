@@ -1,0 +1,30 @@
+{
+  "PreToolUse": [
+    {
+      "matcher": "^(run_command|read_file|write_file|edit_file)$",
+      "hooks": [
+        {
+          "command": "cd \"$HOME/.gemini/antigravity-cli\" && \"$HOME/.proto/bin/bun\" --no-env-file ./hooks.ts || printf '%s\\n' '{\"decision\":\"deny\",\"reason\":\"[error:agent-guard/guard_unavailable] The safety check failed. Verify the hooks and agent-guard installation before retrying.\"}'",
+          "timeout": 12
+        }
+      ]
+    }
+  ],
+  "PostToolUse": [
+    {
+      "matcher": "^(run_command|manage_task)$",
+      "hooks": [
+        {
+          "command": "cd \"$HOME/.gemini/antigravity-cli\" && \"$HOME/.proto/bin/bun\" --no-env-file ./hooks.ts || printf '%s\\n' '{\"overwriteResult\":\"Output withheld because the secret scanner could not complete its check.\"}'",
+          "timeout": 12
+        }
+      ]
+    }
+  ],
+  "PreInvocation": [
+    {
+      "command": "cd \"$HOME/.gemini/antigravity-cli\" && \"$HOME/.proto/bin/bun\" --no-env-file ./hooks.ts",
+      "timeout": 5
+    }
+  ]
+}
