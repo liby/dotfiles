@@ -10,7 +10,17 @@ evidence_reminder() {
 REMINDER
 }
 
-case $(jq -r .hook_event_name) in
+handoff_reminder() {
+  compactions=$(grep -c '"type":"system","subtype":"compact_boundary"' "$1" 2>/dev/null)
+  [ "${compactions:-0}" -ge 4 ] || return 0
+  sed "s/{n}/$compactions/" <<'REMINDER'
+
+{{ includeTemplate "agents/reminders/handoff.md" . | trim }}
+REMINDER
+}
+
+input=$(cat)
+case $(printf '%s' "$input" | jq -r .hook_event_name) in
 SessionStart)
   cat <<'REMINDER'
 {{ includeTemplate "agents/reminders/compaction.md" . | trim }}
@@ -20,6 +30,7 @@ REMINDER
   ;;
 UserPromptSubmit)
   evidence_reminder
+  handoff_reminder "$(printf '%s' "$input" | jq -r .transcript_path)"
   ;;
 SubagentStart)
   evidence_reminder | jq -Rs '{hookSpecificOutput: {hookEventName: "SubagentStart", additionalContext: rtrimstr("\n")}}'

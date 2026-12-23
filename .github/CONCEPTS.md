@@ -122,7 +122,7 @@ Pi reads the shared core from `~/.pi/agent/AGENTS.md` because a project's `.pi/A
 
 When a new model generation arrives, rerun the saved cases with each runtime's main model before rewriting anything. Change text only when a case fails there or a recorded revert condition has been met in real use. When a change ships without a passing comparison, record its revert condition with a threshold and an end date, and write the verdict by that date even if nothing changes. Cases, grading, rendered documents, and run records stay outside this public repository.
 
-A new [reminder](../.chezmoitemplates/agents/reminders) needs its event wired into every runtime's adapter. Claude Code and Codex keep a copy for every prompt, so keep it short, and add a rule only when the startup instructions have been shown not to work for it.
+A new [reminder](../.chezmoitemplates/agents/reminders) needs its event wired into every runtime's adapter, except the handoff reminder, which stays Claude Code only until a replay in another runtime shows that it moves new work and leaves follow-ups in place. Claude Code and Codex keep a copy for every prompt, so keep it short, and add a rule only when the startup instructions have been shown not to work for it.
 
 If Codex exits between compaction and the next turn, [the queued reminder can be lost](https://github.com/openai/codex/issues/56316) and does not return on resume. In Antigravity, compaction can write its checkpoint after the hook runs, so the first reply can come before the reminders.
 
