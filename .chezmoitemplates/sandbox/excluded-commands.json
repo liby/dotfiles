@@ -1,6 +1,7 @@
 [
   "docker",
   "pgrep",
+  "ps",
   "surge-cli --raw dump active",
   "surge-cli --raw dump policy",
   "surge-cli --raw dump policy-group-sub-policies",
