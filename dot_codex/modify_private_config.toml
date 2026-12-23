@@ -10,7 +10,15 @@
     {{- end -}}
   {{- end -}}
 {{- end -}}
-{{- $out = setValueAtPath "plugins" $managed.plugins $out -}}
+{{- /* Turn undeclared plugins off instead of removing them: Desktop reinstalls and enables a
+      bundled plugin that has no entry each time it starts. */ -}}
+{{- $plugins := deepCopy $managed.plugins -}}
+{{- range $id, $_ := get $current "plugins" | default dict -}}
+  {{- if not (hasKey $plugins $id) -}}
+    {{- $plugins = set $plugins $id (dict "enabled" false) -}}
+  {{- end -}}
+{{- end -}}
+{{- $out = setValueAtPath "plugins" $plugins $out -}}
 {{- $out = setValueAtPath "permissions.development" $managed.permissions.development $out -}}
 {{- /* Replace servers whole: one stale transport field can invalidate the entire config. */ -}}
 {{- range $name, $server := $managed.mcp_servers -}}
