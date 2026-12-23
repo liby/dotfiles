@@ -14,9 +14,6 @@ web_search = "live"
 [analytics]
 enabled = false
 
-[computer_use]
-default_app_access = "allow"
-
 [desktop]
 ambient-suggestions-enabled = false
 appshotSoundEnabled = false
