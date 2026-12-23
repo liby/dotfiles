@@ -17,4 +17,4 @@ Run pipelines with `set -o pipefail`. These CLIs can write errors, warnings and 
 
 Use the bundled instructions first. For an operation they omit, consult the vendor's documentation or published skill for the installed version.
 
-Read by default. Write, such as a Sentry comment, resolution or archive or a Slack message edit, only at the user's direction for that action and target.
+Read by default. Write, such as a Sentry comment, resolution or archive or a Slack message edit, only at the user's direction for that action and target. Every Sentry status change you propose carries a comment. Quote it in full in that same message, also when the change is to follow a merge you are asking about, so that one answer approves the change and the comment.
