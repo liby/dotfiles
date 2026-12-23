@@ -2,6 +2,7 @@
 {{- $managed := includeTemplate "claude/settings.json" . | fromJson -}}
 {{- $seeds := dict "model" "opus" -}}
 {{- $current := .chezmoi.stdin | default "{}" | fromJson -}}
+{{- $managed = includeTemplate "agents/merge-rex-hooks.tmpl" (dict "source" $managed "live" $current) | fromJson -}}
 {{- $out := deepCopy $current -}}
 {{- range $k, $v := $managed -}}{{- $out = set $out $k $v -}}{{- end -}}
 {{- range $k, $v := $seeds -}}

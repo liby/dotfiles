@@ -13,6 +13,8 @@ brew upgrade --no-ask || status=$?
 if [ -d /opt/homebrew/Caskroom/codex ]; then
   xattr -dr com.apple.quarantine /opt/homebrew/Caskroom/codex
 fi || status=$?
+# A Rex update leaves its agent skills and hooks as they were.
+rex --autostart=false skill setup --session-naming=false || status=$?
 pi update || status=$?
 pi update --extensions || status=$?
 gh extension upgrade --all || status=$?

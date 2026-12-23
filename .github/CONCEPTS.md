@@ -76,21 +76,15 @@ The model and trusted folders are left to each Mac. The settings modifier replac
 
 ## Rex integration
 
-Keep the Rex and Rexume hook commands in [Claude's settings](../.chezmoitemplates/claude/settings.json) and [Codex's hooks](../dot_codex/hooks.json) exactly as their installers generate them, or the installers stop recognizing them. In Codex, keep Rexume after Rex, because inserting a hook before a trusted one asks for trust again.
+Rex owns its agent hooks. The app and server update themselves but leave the installed hooks and skills as they were, and an outdated hook silently leaves agents without pane context, because its command hides errors. The unattended job therefore reruns `rex skill setup`. [Claude's settings](../.chezmoitemplates/claude/settings.json) and [Codex's hooks](../.chezmoitemplates/codex/hooks.json) leave Rex's entries out, and apply [carries the live ones over](../.chezmoitemplates/agents/merge-rex-hooks.tmpl). Codex asks for trust again after a hook changes or moves.
 
-Only the agent that coordinates a shared session names it. Session naming is therefore off in Rex's preference, [`setup-rex`](../dot_local/bin/executable_setup-rex), and both agents' session-start hooks; change them together.
+Keep the Rexume hook commands exactly as its installer generates them, or the installer stops recognizing them.
 
-Turning off **Integrate with available agents** in Rex does not last, because apply restores the hooks. Remove them from both configurations too. Remote Control stays on because theme import and agent actions need it.
+Only the agent that coordinates a shared session names it. Session naming is therefore off in Rex's preference, [`setup-rex`](../dot_local/bin/executable_setup-rex), and the unattended job; change them together.
+
+Turning off **Integrate with available agents** in Rex does not last, because the unattended job installs the hooks again. Remove that step too. Remote Control stays on because theme import and agent actions need it.
 
 `superlogical`, Rex's community MCP server, is declared only in the projects that use it, so other projects neither load its tools nor ask for its sign-in. Change `.mcp.json`, `.codex/config.toml`, and `.pi/mcp.json` together.
-
-### Hook drift
-
-The hook commands suppress Rex's errors, so an outdated one silently leaves agents without pane context.
-
-The app and server update separately, and an older server can flag a newer hook as outdated, so check `rex version` and `rex server status` before editing hooks. Restarting the server closes all sessions, so save work first.
-
-Generate fresh entries with `rex skill setup --session-naming=false` in an empty temporary HOME and copy the changed ones into the source registrations. If they already match, run the same command outside the sandbox in a Rex pane with your usual HOME to refresh the installed skill stubs.
 
 ## Agent guard
 

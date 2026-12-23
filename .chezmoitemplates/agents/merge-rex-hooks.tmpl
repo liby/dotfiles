@@ -1,0 +1,11 @@
+{{- /* Rex installs and updates its own hooks, so source leaves them out and apply carries the live ones over. */ -}}
+{{- $hooks := .source.hooks -}}
+{{- range $event, $groups := get .live "hooks" | default dict -}}
+  {{- $rex := list -}}
+  {{- range $groups -}}
+    {{- if contains "rex __internal" (toJson .) -}}{{- $rex = append $rex . -}}{{- end -}}
+  {{- end -}}
+  {{- /* Rex stays first: Codex trusts a hook by its position. */ -}}
+  {{- if $rex -}}{{- $hooks = set $hooks $event (concat $rex (get $hooks $event | default list)) -}}{{- end -}}
+{{- end -}}
+{{- set .source "hooks" $hooks | toJson -}}
