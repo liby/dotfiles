@@ -94,11 +94,9 @@ hide_rate_limit_model_nudge = true
 ":root" = "read"
 ":slash_tmp" = "write"
 ":tmpdir" = "write"
-{{ range concat (includeTemplate "sandbox/allowed-write-paths.json" . | fromJson) (includeTemplate "sandbox/credential-write-paths.json" . | fromJson) (list "~/.codex") -}}
-{{ if hasPrefix "~/" . -}}
-{{ joinPath $.chezmoi.homeDir (trimPrefix "~/" .) | quote }} = "write"
-{{ else if not (hasPrefix "/private/tmp/" .) -}}
-{{ . | quote }} = "write"
+{{ range concat (includeTemplate "sandbox/allowed-write-paths.json" . | fromJson) (list "~/.codex") -}}
+{{ if not (hasPrefix "/private/tmp/" .) -}}
+{{ . | replace "~/" (print $.chezmoi.homeDir "/") | quote }} = "write"
 {{ end -}}
 {{ end -}}
 # Chrome fails without this entry: openai/codex#40254.

@@ -14,7 +14,7 @@
 */ -}}
 {{- $home := .chezmoi.homeDir -}}
 {{- $allow := list "read_file(*)" (printf "read_file(%s/.config)" $home) -}}
-{{- range concat (includeTemplate "sandbox/allowed-write-paths.json" . | fromJson) (includeTemplate "sandbox/credential-write-paths.json" . | fromJson) -}}
+{{- range includeTemplate "sandbox/allowed-write-paths.json" . | fromJson -}}
   {{- if not (contains "*" .) -}}
     {{- $allow = append $allow (printf "write_file(%s)" (. | replace "~/" (print $home "/"))) -}}
   {{- end -}}

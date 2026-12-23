@@ -1,9 +1,5 @@
 {{- /* chezmoi:modify-template */ -}}
-{{- $hooks := includeTemplate "antigravity/hooks.json" . | mustFromJson -}}
-{{- $current := .chezmoi.stdin | default "{}" | mustFromJson -}}
+{{- $hooks := includeTemplate "antigravity/hooks.json" . | fromJson -}}
+{{- $current := .chezmoi.stdin | default "{}" | fromJson -}}
 {{- $out := set (deepCopy $current) "dotfiles" $hooks -}}
-{{- if deepEqual $current $out -}}
-  {{- .chezmoi.stdin -}}
-{{- else -}}
-  {{- $out | toPrettyJson -}}
-{{- end -}}
+{{- deepEqual $current $out | ternary .chezmoi.stdin ($out | toPrettyJson) -}}

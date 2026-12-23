@@ -3,8 +3,4 @@
 {{- $current := .chezmoi.stdin | default "{}" | fromJson -}}
 {{- $out := deepCopy $current -}}
 {{- range $k, $v := $managed -}}{{- $out = set $out $k $v -}}{{- end -}}
-{{- if deepEqual $current $out -}}
-  {{- .chezmoi.stdin -}}
-{{- else -}}
-  {{- $out | toPrettyJson -}}
-{{- end -}}
+{{- deepEqual $current $out | ternary .chezmoi.stdin ($out | toPrettyJson) -}}

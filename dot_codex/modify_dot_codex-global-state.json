@@ -2,8 +2,4 @@
 {{- $managed := includeTemplate "codex/global-state.json" . | fromJson -}}
 {{- $current := .chezmoi.stdin | default "{}" | fromJson -}}
 {{- $out := mergeOverwrite (deepCopy $current) $managed -}}
-{{- if deepEqual $current $out -}}
-  {{- .chezmoi.stdin -}}
-{{- else -}}
-  {{- $out | toPrettyJson -}}
-{{- end -}}
+{{- deepEqual $current $out | ternary .chezmoi.stdin ($out | toPrettyJson) -}}

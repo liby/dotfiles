@@ -96,15 +96,15 @@
       "surge-cli:*"
     ],
     "filesystem": {
-      "allowWrite": {{ concat (includeTemplate "sandbox/allowed-write-paths.json" . | fromJson) (includeTemplate "sandbox/credential-write-paths.json" . | fromJson) (list "~/.claude" "~/.codex") | toPrettyJson | indent 6 | trim }},
+      "allowWrite": {{ concat (includeTemplate "sandbox/allowed-write-paths.json" . | fromJson) (list "~/.claude" "~/.codex") | toJson }},
       "denyRead": {{ includeTemplate "sandbox/denied-read-paths.json" . }},
-      "allowRead": {{ concat (includeTemplate "sandbox/allowed-read-paths.json" . | fromJson) (list "~/.gnupg") | toPrettyJson | indent 6 | trim }}
+      "allowRead": {{ concat (includeTemplate "sandbox/allowed-read-paths.json" . | fromJson) (list "~/.gnupg") | toJson }}
     },
     "network": {
       "allowedDomains": {{ includeTemplate "sandbox/allowed-domains.json" . }},
       "allowLocalBinding": true,
       "allowMachLookup": {{ includeTemplate "sandbox/allowed-mach-lookups.json" . }},
-      "allowUnixSockets": {{ concat (list (printf "/private/tmp/claude-%v" .chezmoi.uid)) (includeTemplate "sandbox/allowed-unix-sockets.json" . | fromJson) | toPrettyJson | indent 6 | trim }}
+      "allowUnixSockets": {{ concat (list (printf "/private/tmp/claude-%v" .chezmoi.uid)) (includeTemplate "sandbox/allowed-unix-sockets.json" . | fromJson) | toJson }}
     }
   },
   "hooks": {
