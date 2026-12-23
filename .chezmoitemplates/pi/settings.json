@@ -1,3 +1,7 @@
+{{- /*
+  httpIdleTimeoutMs matches the gateway's own response-header timeout.
+  npmCommand: Pi pins sibling packages from the same release, which npm would refuse.
+*/ -}}
 {
   "defaultProjectTrust": "always",
   "defaultProvider": "rc-gateway",

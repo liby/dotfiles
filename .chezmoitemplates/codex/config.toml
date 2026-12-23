@@ -2,6 +2,7 @@ approval_policy = "on-request"
 approvals_reviewer = "auto_review"
 # Updates belong to unattended-upgrades; disable the startup prompt so unattended launches cannot wait for input.
 check_for_update_on_startup = false
+# `auto` may fall back to plaintext files.
 cli_auth_credentials_store = "keyring"
 default_permissions = "development"
 mcp_oauth_credentials_store = "keyring"
@@ -100,6 +101,7 @@ hide_rate_limit_model_nudge = true
 {{ . | quote }} = "write"
 {{ end -}}
 {{ end -}}
+# Chrome fails without this entry: openai/codex#40254.
 "{{ .chezmoi.homeDir }}/.codex/plugins/cache/openai-bundled/browser" = "read"
 # No deny entries: any denied read keeps an approved escalation inside the
 # sandbox, so the shared denied reads are left to the agent guard here.
@@ -114,6 +116,7 @@ hide_rate_limit_model_nudge = true
 
 [permissions.development.network]
 enabled = true
+# Also lets an allowed hostname reach a private address.
 allow_local_binding = true
 
 [permissions.development.network.domains]
@@ -185,6 +188,7 @@ enabled = true
 [plugins."chrome@openai-bundled"]
 enabled = true
 
+# Add no mcp_servers.computer-use entry: it would override this plugin.
 [plugins."computer-use@openai-bundled"]
 enabled = true
 

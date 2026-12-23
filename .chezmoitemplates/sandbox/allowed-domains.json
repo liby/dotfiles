@@ -1,3 +1,11 @@
+{{- /*
+  Add a host only after observed sandbox traffic. Employer and personal hosts go in
+  private.sandbox.allowedDomains.
+  Use a wildcard only when nobody else can publish under the host, except
+  *.blob.core.windows.net, whose accounts for Actions logs GitHub keeps changing.
+  Pi refuses its whole config over a wildcard with one label.
+  127.0.0.1 lets allowed names that resolve to loopback through.
+*/ -}}
 [
   "{{ .private.gitlab.host }}",
   "{{ (urlParse .private.npm.registry).hostname }}",

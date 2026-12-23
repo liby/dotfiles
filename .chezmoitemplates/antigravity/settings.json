@@ -1,4 +1,42 @@
+{{- /*
+  agy reads its sandbox limits from permission rules: write_file paths become
+  writable, read_url hosts reachable. It ignores path globs, and a host covers
+  its subdomains.
+
+  A command rule also lets the command leave the sandbox without review. Besides
+  the shared exclusions, that covers the commands whose Unix socket or Keychain
+  sign-in the other agents reach from inside their sandboxes. cd is listed
+  because every command in a chain needs a rule. Remove a
+  $hostCommands entry once it works sandboxed with the Keychain or socket it needs.
+
+  ~/.config needs its own entry even under read_file(*), or Git and gh fail. A
+  missing rule can be silent: `agy -p` may deny the command and still exit 0.
+*/ -}}
+{{- $home := .chezmoi.homeDir -}}
+{{- $allow := list "read_file(*)" (printf "read_file(%s/.config)" $home) -}}
+{{- range concat (includeTemplate "sandbox/allowed-write-paths.json" . | fromJson) (includeTemplate "sandbox/credential-write-paths.json" . | fromJson) -}}
+  {{- if not (contains "*" .) -}}
+    {{- $allow = append $allow (printf "write_file(%s)" (. | replace "~/" (print $home "/"))) -}}
+  {{- end -}}
+{{- end -}}
+{{- range includeTemplate "sandbox/allowed-domains.json" . | fromJson -}}
+  {{- $allow = append $allow (printf "read_url(%s)" (trimPrefix "*." .)) -}}
+{{- end -}}
+{{- $hostCommands := list "cd" "gh" "git add" "git cherry-pick" "git commit" "git merge" "git rebase" "git revert" "git tag" "mk" "rex" "rexume" -}}
+{{- range concat (includeTemplate "sandbox/excluded-commands.json" . | fromJson) $hostCommands -}}
+  {{- $allow = append $allow (printf "command(%s)" .) -}}
+{{- end -}}
+{{- $deny := list -}}
+{{- range includeTemplate "sandbox/denied-read-paths.json" . | fromJson -}}
+  {{- $deny = append $deny (printf "read_file(%s)" (. | replace "~/" (print $home "/"))) -}}
+{{- end -}}
 {
   "colorScheme": "dark",
+  "enableTerminalSandbox": true,
+  "permissions": {
+    "allow": {{ $allow | uniq | toJson }},
+    "deny": {{ $deny | toJson }}
+  },
+  "toolPermission": "proceed-in-sandbox",
   "usageIndicators": ["context", "quota", "reset"]
 }

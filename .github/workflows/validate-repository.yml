@@ -1,5 +1,6 @@
 name: validate-repository
 
+# No path filter: GitHub leaves a required check pending when a filter skips its workflow.
 on:
   pull_request:
   push:
@@ -233,6 +234,7 @@ jobs:
     runs-on: ubuntu-latest
     timeout-minutes: 2
     steps:
+      # A skipped job can satisfy a required check, so each selected job must report success.
       - name: Require every selected check to pass
         env:
           RESULTS: ${{ toJSON(needs) }}

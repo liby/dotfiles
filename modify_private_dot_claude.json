@@ -11,6 +11,7 @@
 {{- range $name := list "tengu_org_config_required" "tengu_plugin_hooks_modules" -}}
   {{- if hasKey $cached $name -}}{{- $flags = set $flags $name (index $cached $name) -}}{{- end -}}
 {{- end -}}
+{{- /* Auto-dream, a user decision. */ -}}
 {{- $flags = set $flags "tengu_onyx_plover" (dict "available" true "enabled" true) -}}
 {{- /* `/skill-doctor` and plugin permissions in `claude plugin details`. */ -}}
 {{- $flags = set $flags "tengu_lantern_prism" true -}}

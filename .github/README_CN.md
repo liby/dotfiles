@@ -2,7 +2,7 @@
 
 # dotfiles
 
-这套完整配置只支持 Apple Silicon Mac。日常使用的 Claude Code、Codex 和 Pi 共用大部分 instructions 和 skills，多台 Mac 之间由 [chezmoi](https://www.chezmoi.io/) 保持同步。
+这套完整配置只支持 Apple Silicon Mac。日常使用的 Claude Code、Codex、Pi 和 Antigravity CLI 共用大部分 instructions 和 skills，多台 Mac 之间由 [chezmoi](https://www.chezmoi.io/) 保持同步。
 
 ## 如何使用
 
@@ -12,7 +12,7 @@
 
 ### 共享的 instructions
 
-三个 agent [共用一套全局 instructions（英文设计说明）](CONCEPTS.md#shared-agent-instructions)，Markdown 片段按主题放在 [`.chezmoitemplates/agents/`](../.chezmoitemplates/agents/)。chezmoi 用它们生成 `~/.claude/CLAUDE.md`、`~/.codex/AGENTS.md` 和 `~/.pi/agent/AGENTS.md`。Claude Code 和 Codex 还各自加了几条有关自身工具的规则，比如 Claude Code 的命令 sandbox。
+所有 agent [共用一套全局 instructions（英文设计说明）](CONCEPTS.md#shared-agent-instructions)，Markdown 片段按主题放在 [`.chezmoitemplates/agents/`](../.chezmoitemplates/agents/)。chezmoi 用它们生成每个 agent 的全局 instructions 文件，比如 `~/.claude/CLAUDE.md`。Claude Code 和 Codex 还各自加了几条有关自身工具的规则，比如 Claude Code 的命令 sandbox。
 
 ### 共享的 skills
 
@@ -20,7 +20,7 @@ skill 覆盖 commit、code review、code cleanup、PR 描述、review comment �
 
 ### agent-guard 与 sandbox
 
-[agent-guard](https://github.com/Entwining/agent-guard) 会拦截扫描整个 home 目录、读取已知凭据路径等操作。[三个 agent 都用它检查 shell 工具调用](CONCEPTS.md#agent-guard)。Claude Code 和 Pi 也用它检查文件工具的调用。三者的命令 sandbox 共用[允许访问的域名和 Unix socket 列表](../.chezmoitemplates/sandbox/)。
+[agent-guard](https://github.com/Entwining/agent-guard) 会拦截扫描整个 home 目录、读取已知凭据路径等操作。[所有 agent 都用它检查 shell 工具调用](CONCEPTS.md#agent-guard)，除 Codex 外也用它检查文件工具的调用。各个命令 sandbox 的规则都以[同一组共享列表](../.chezmoitemplates/sandbox/)为基础。
 
 ### Credentials 不进仓库
 

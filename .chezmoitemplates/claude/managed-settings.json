@@ -1,3 +1,7 @@
+{{- /*
+  Server-managed settings can displace this file: check /status in both launcher modes.
+  The empty prependPlugins keeps a bundled plugin from hiding hook events from preallow.
+*/ -}}
 {
   "env": {
     "DISABLE_ERROR_REPORTING": "1",

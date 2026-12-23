@@ -1,3 +1,7 @@
+{{- /*
+  Never list a directory that holds a credential store: the browser MCP servers run
+  outside every sandbox and can upload any file listed here.
+*/ -}}
 [
   "{{ output "getconf" "DARWIN_USER_TEMP_DIR" | trim | trimSuffix "/" }}",
   "/private/tmp",

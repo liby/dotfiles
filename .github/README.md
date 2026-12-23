@@ -2,7 +2,7 @@
 
 # dotfiles
 
-My coding-agent setup supports Apple Silicon Macs only. Claude Code, Codex and Pi share most of their instructions and skills. [chezmoi](https://www.chezmoi.io/) keeps it in sync across my Macs.
+My coding-agent setup supports Apple Silicon Macs only. Claude Code, Codex, Pi and Antigravity CLI share most of their instructions and skills. [chezmoi](https://www.chezmoi.io/) keeps it in sync across my Macs.
 
 ## Use it
 
@@ -12,7 +12,7 @@ You can borrow a single [skill](../dot_agents/skills/) without the rest of this 
 
 ### Shared instructions
 
-The [global instructions](CONCEPTS.md#shared-agent-instructions) are short Markdown sections in [`.chezmoitemplates/agents/`](../.chezmoitemplates/agents/). chezmoi builds `~/.claude/CLAUDE.md`, `~/.codex/AGENTS.md` and `~/.pi/agent/AGENTS.md` from them. Claude Code and Codex each add a few rules for their own tools, such as Claude Code's command sandbox.
+The [global instructions](CONCEPTS.md#shared-agent-instructions) are short Markdown sections in [`.chezmoitemplates/agents/`](../.chezmoitemplates/agents/). chezmoi builds each agent's global instruction file, such as `~/.claude/CLAUDE.md`, from them. Claude Code and Codex each add a few rules for their own tools, such as Claude Code's command sandbox.
 
 ### Shared skills
 
@@ -20,7 +20,7 @@ The skills cover workflows such as commits, code review, cleanup, PR description
 
 ### agent-guard and sandboxes
 
-[agent-guard](https://github.com/Entwining/agent-guard) blocks home-directory scans and reads of known credential paths. [All three agents run the guard on shell tool calls](CONCEPTS.md#agent-guard). Claude Code and Pi also run it on file tools. All three command sandboxes use [shared lists of allowed domains and Unix sockets](../.chezmoitemplates/sandbox/).
+[agent-guard](https://github.com/Entwining/agent-guard) blocks home-directory scans and reads of known credential paths. [Every agent runs the guard on shell tool calls](CONCEPTS.md#agent-guard), and all but Codex also run it on file tools. The command sandboxes build on [the same shared lists](../.chezmoitemplates/sandbox/).
 
 ### Credentials stay out of the repository
 
