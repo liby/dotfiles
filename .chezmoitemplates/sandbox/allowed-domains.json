@@ -1,6 +1,7 @@
 {{- /*
   Add a host only after observed sandbox traffic. Employer and personal hosts go in
-  private.sandbox.allowedDomains.
+  private.sandbox.allowedDomains. Leave out telemetry hosts, such as play.googleapis.com:
+  Antigravity CLI has no switch for it and works while it is blocked.
   Use a wildcard only when nobody else can publish under the host, except
   *.blob.core.windows.net, whose accounts for Actions logs GitHub keeps changing.
   Pi refuses its whole config over a wildcard with one label.
@@ -39,8 +40,11 @@
   "proxy.golang.org",
   "sum.golang.org",
   "dl.google.com",
+  "daily-cloudcode-pa.googleapis.com",
   "fonts.googleapis.com",
+  "oauth2.googleapis.com",
   "storage.googleapis.com",
+  "www.googleapis.com",
   "fonts.gstatic.com",
   "api.inngest.com",
   "cli.inngest.com",
