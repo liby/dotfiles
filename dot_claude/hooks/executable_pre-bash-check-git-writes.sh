@@ -1,5 +1,6 @@
 #!/usr/bin/env bash
-# Refuse sandboxed Git writes that can stop halfway on read-only paths.
+# Refuse sandboxed Git writes that can stop halfway on read-only paths. Remove once
+# piped (anthropics/claude-code#103677), cd-prefixed and `git -C` writes all succeed unprompted.
 
 IFS= read -r -d '' input || true
 [[ $input == *git* ]] || exit 0

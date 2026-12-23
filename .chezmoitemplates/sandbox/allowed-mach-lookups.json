@@ -1,3 +1,6 @@
+{{- /*
+  No entry here can let Chromium start: it needs mach-register (anthropics/claude-code#82660).
+*/ -}}
 [
   "com.apple.FSEvents",
   "com.apple.trustd.agent"

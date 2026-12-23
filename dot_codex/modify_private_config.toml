@@ -12,6 +12,7 @@
 {{- end -}}
 {{- $out = setValueAtPath "plugins" $managed.plugins $out -}}
 {{- $out = setValueAtPath "permissions.development" $managed.permissions.development $out -}}
+{{- /* Replace servers whole: one stale transport field can invalidate the entire config. */ -}}
 {{- range $name, $server := $managed.mcp_servers -}}
   {{- if eq $name "node_repl" -}}
     {{- $live := dig "mcp_servers" $name (dict) $current -}}

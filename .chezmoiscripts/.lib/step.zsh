@@ -6,7 +6,7 @@ fi
 # Pass one external command, never a shell function: zsh suspends `set -e` inside a function called
 # here, so it would continue past its first failure. stdin is /dev/null so that a prompt on stdin
 # ends the command instead of waiting unseen. The label is the exact command, so it can be copied
-# from a failed line and rerun.
+# from a failed line and rerun. Leave interactive commands, including `sudo`, unwrapped.
 step() {
   local label=${(j: :)${(q-)@}} output= code=0
   if [[ -n ${CHEZMOI_VERBOSE-} ]]; then

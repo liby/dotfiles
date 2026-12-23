@@ -1,3 +1,7 @@
+{{- /*
+  Codex, Pi and Antigravity CLI run these prefixes outside the sandbox, unreviewed. Add
+  one only when the sandbox breaks it and everything the prefix reaches is acceptable.
+*/ -}}
 [
   "docker",
   "pgrep",

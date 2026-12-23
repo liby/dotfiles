@@ -11,7 +11,7 @@ rex.bind("shift+cmd+r", "quote_selection")
 -- the built-in rule would run in the same pane, racing Rexume, and that command reruns the launch
 -- flags, where Rexume restores the model, effort, and permission mode last used and continues a
 -- cut-off turn once. Codex and OpenCode have rules but no reporter yet; these keep the race away
--- once one reports.
+-- once one reports. Trusting claude also needs its launcher to record the selected route.
 rex.set("resume.trust.claude", false)
 rex.set("resume.trust.codex", false)
 rex.set("resume.trust.opencode", false)

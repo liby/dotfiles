@@ -35,7 +35,7 @@
   ],
   "packageRules": [
     {
-      "description": "Keep routine dependency updates from every manager in one PR",
+      "description": "Keep routine dependency updates from every manager in one PR. An ignoreTests on one file would make Renovate skip its status checks for the whole group.",
       "matchPackageNames": ["*"],
       "groupName": "All dependencies",
       "groupSlug": "all-dependencies",

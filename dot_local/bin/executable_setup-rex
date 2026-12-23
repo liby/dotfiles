@@ -25,5 +25,6 @@ printf '5311deab8a51b08c55121c035a0a3a1967c7d7fa7e38622662c401a7f49dcd8f  %s\n' 
 rex -C "$client" do client.theme.import "path=$theme"
 
 rex skill setup --session-naming=false
+# Rexume's daemon keeps this pane's PATH and finds codex on it for notifications.
 rexume install
 

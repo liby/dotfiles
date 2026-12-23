@@ -1,3 +1,7 @@
+{{- /*
+  The Docker and Rex sockets let a sandboxed process act outside it, which the user accepts.
+  Without Maskey's socket, sandboxed iCloud operations work but go unrecorded.
+*/ -}}
 [
   "~/.gnupg/S.gpg-agent",
   "~/.gnupg/S.gpg-agent.ssh",

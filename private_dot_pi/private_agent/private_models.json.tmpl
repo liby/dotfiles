@@ -1,3 +1,11 @@
+{{- /*
+  rc-gateway: take thinkingLevelMap from the model's `vercel` entry in models.dev and never
+  alias levels, because the gateway succeeds even when it ignores the effort. Write null for an
+  unsupported level: omitting one from off to high restores Pi's default. Take prices from
+  Vercel's row for the pinned provider, not from the gateway's /models. contextWindow is a
+  working budget that makes Pi compact early. maxTokens is the lowest of that budget, the
+  pinned provider's cap and the model owner's published output limit.
+*/ -}}
 {
   "providers": {
     "anthropic": {

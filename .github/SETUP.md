@@ -8,9 +8,9 @@ To borrow a skill such as the [Git commit workflow](../dot_agents/skills/commit/
 
 For a full install, fork the repository and review `.chezmoi.toml.tmpl`, `Brewfile`, and `.chezmoiscripts/` before applying anything.
 
-- Only my YubiKey can decrypt the `*.asc` files. Replace the [encrypted data](CONCEPTS.md#identity-and-encrypted-data) and the GPG recipients in `.chezmoi.toml.tmpl`, or remove both along with the parts that use them.
-- Check which repositories will use the [GitLab identity and signing key](CONCEPTS.md#git-identity-and-signing).
-- Setup mounts a case-sensitive APFS volume at `~/Code`. If you already keep files there, [review the volume setup](CONCEPTS.md#bootstrap) first. It refuses to mount over a non-empty directory.
+- Only my YubiKeys can decrypt the `*.asc` files. Replace the [encrypted data](CONCEPTS.md#identity-and-encrypted-data) and the GPG recipients in `.chezmoi.toml.tmpl`, or remove both along with the parts that use them.
+- Repositories under `~/Code/GitLab/` or with an HTTPS remote on the private GitLab commit with the [GitLab identity](CONCEPTS.md#git-identity-and-signing). Change those rules in the [Git configuration](../dot_config/git/config.tmpl) if yours differ.
+- Setup mounts a case-sensitive APFS volume at `~/Code`. If you already keep files there, [review the volume setup](../.chezmoiscripts/run_once_before_setup-case-sensitive-volume.py) first. It refuses to mount over a non-empty directory.
 - Create the [Maskey entries](CONCEPTS.md#credential-backed-features) you need in your `icloud` store or adapt their consumers to your credential manager.
 
 ## Set up a new Mac
@@ -26,9 +26,9 @@ Wait for the installer to finish. Check that `xcode-select -p` prints a path and
 - Sign in to the App Store so [mas can install the apps in `Brewfile`](https://github.com/mas-cli/mas#app-store-apple-account-requirements).
 - Enable iCloud Keychain with the same Apple Account as your other Macs and let the Maskey entries sync.
 - Have the answers to the private-settings prompts ready. chezmoi keeps them only in `~/.config/chezmoi/chezmoi.toml`, so copy them from another Mac's file.
-- Grant Terminal.app Full Disk Access in System Settings > Privacy & Security. [Notification setup](CONCEPTS.md#configuration-ownership) stops and names the host app if it lacks access. Grant the same permission to any terminal you use for later applies.
+- Grant Terminal.app, and any terminal you use for later applies, Full Disk Access in System Settings > Privacy & Security. [Notification setup](../.chezmoiscripts/run_after_setup-macos-notifications.py) stops without it.
 
-Both commands below apply my full setup. For a fork, replace `liby` with [your `owner/repo`](https://www.chezmoi.io/reference/commands/init/). Stay at the terminal for private settings, `sudo`, YubiKey prompts, the `twg` installer's terms, and GitLab sign-in in the browser.
+Both commands below apply my full setup. For a fork, replace `liby` with [your `owner/repo`](https://www.chezmoi.io/reference/commands/init/). Stay at the terminal for private settings, `sudo`, YubiKey prompts, the `twg` installer's terms, and GitLab and npm registry sign-in in the browser.
 
 If chezmoi is already installed, use it directly.
 
@@ -42,8 +42,6 @@ Otherwise, use [chezmoi's bootstrap command](https://www.chezmoi.io/user-guide/d
 sh -c "$(curl -fsLS https://get.chezmoi.io)" -- -b "$(mktemp -d)" init --apply liby
 ```
 
-`-b` keeps the bootstrap binary temporary. `Brewfile` owns the chezmoi installation used and updated afterwards.
-
 If setup fails, fix the reported error and rerun the same command. [Script triggers](CONCEPTS.md#bootstrap) determine which steps run again.
 
 ### After installation
@@ -52,7 +50,7 @@ Run `gh auth login -p https` to push to GitHub and fetch private repositories ov
 
 Homebrew installs [Rex Snapshot](../Brewfile). Open one local Rex app, or reopen it if it was running during setup. Leave the server running. Run [`setup-rex`](../dot_local/bin/executable_setup-rex) once in a regular Rex pane outside the agent sandbox. In Codex, use `/hooks` to review and trust the Rex and Rexume hooks.
 
-Start the [agent browser](CONCEPTS.md#agent-browser) with `chrome-agent` or open a Claude Code or Pi session. Any local process can use its sessions, including access to other apps through your identity provider. In Chrome Beta, sign in only to ChatGPT, the work services agents need, and the identity provider for `snow`. If you use Google to sign in to ChatGPT, sign out of Google afterwards.
+Start the [agent browser](CONCEPTS.md#agent-browser) with `chrome-agent` or open a Claude Code, Codex, or Pi session. Any local process can use its sessions, including access to other apps through your identity provider. In Chrome Beta, sign in only to ChatGPT, the work services agents need, and the identity provider for `snow`. If you use Google to sign in to ChatGPT, sign out of Google afterwards.
 
 ## Common operations
 
@@ -71,7 +69,7 @@ target="$HOME/.chezmoiscripts/setup-gitconfig.sh"
 chezmoi state delete --bucket=entryState --key="$target"
 ```
 
-For `run_once`, delete the SHA-256 digest of the rendered script from `scriptState`. Scripts with identical contents share this key. To reinstall a missing Claude Code or Pi executable, use the agent installer.
+For `run_once`, delete the SHA-256 digest of the rendered script from `scriptState`. Scripts with identical contents share this key. This example reinstalls a missing Claude Code, Pi, or `twg` executable.
 
 ```sh
 target="$HOME/.chezmoiscripts/install-agent-clis.sh"
@@ -87,7 +85,7 @@ chezmoi diff --recursive --exclude=encrypted "$target"
 chezmoi apply "$target"
 ```
 
-Use a [bucket-wide reset](https://www.chezmoi.io/user-guide/use-scripts-to-perform-actions/#clear-the-state-of-all-run_onchange_-and-run_once_-scripts) only to rerun a whole class of scripts. Clearing `scriptState` reschedules every `run_once` script. Save local edits before clearing `entryState`. It reschedules every `run_onchange` script, including interactive YubiKey setup, and erases the records that prevent the next apply from silently overwriting those edits.
+Use a [bucket-wide reset](https://www.chezmoi.io/user-guide/use-scripts-to-perform-actions/#clear-the-state-of-all-run_onchange_-and-run_once_-scripts) only to rerun a whole class of scripts. Clearing `scriptState` reschedules every `run_once` script. Clearing `entryState` reschedules every `run_onchange` script, YubiKey setup included, and erases the records that keep the next apply from silently overwriting local edits, so save those first.
 
 ### Replace a signing key
 
