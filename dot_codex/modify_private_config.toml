@@ -12,7 +12,7 @@
 {{- end -}}
 {{- /* Turn undeclared plugins off instead of removing them: Desktop reinstalls and enables a
       bundled plugin that has no entry each time it starts. */ -}}
-{{- $plugins := deepCopy $managed.plugins -}}
+{{- $plugins := $managed.plugins -}}
 {{- range $id, $_ := get $current "plugins" | default dict -}}
   {{- if not (hasKey $plugins $id) -}}
     {{- $plugins = set $plugins $id (dict "enabled" false) -}}
@@ -23,23 +23,12 @@
 {{- /* Replace servers whole: one stale transport field can invalidate the entire config. */ -}}
 {{- range $name, $server := $managed.mcp_servers -}}
   {{- if eq $name "node_repl" -}}
-    {{- $live := dig "mcp_servers" $name (dict) $current -}}
-    {{- range $key := list "env" "env_vars" -}}
-      {{- if hasKey $live $key -}}
-        {{- $server = set $server $key (get $live $key) -}}
-      {{- end -}}
-    {{- end -}}
+    {{- $server = mergeOverwrite $server (pick (dig "mcp_servers" $name (dict) $current) "env" "env_vars") -}}
   {{- end -}}
   {{- $out = setValueAtPath (list "mcp_servers" $name) $server $out -}}
 {{- end -}}
 {{- /* Persistent absence: legacy sandbox selectors can override
       default_permissions. Do not add one-time retirements here. */ -}}
-{{- if hasKey $out "default_permissions" -}}
-  {{- $out = deleteValueAtPath "sandbox_mode" $out -}}
-  {{- $out = deleteValueAtPath "sandbox_workspace_write" $out -}}
-{{- end -}}
-{{- if deepEqual $current $out -}}
-  {{- .chezmoi.stdin -}}
-{{- else -}}
-  {{- $out | toToml -}}
-{{- end -}}
+{{- $out = deleteValueAtPath "sandbox_mode" $out -}}
+{{- $out = deleteValueAtPath "sandbox_workspace_write" $out -}}
+{{- deepEqual $current $out | ternary .chezmoi.stdin ($out | toToml) -}}

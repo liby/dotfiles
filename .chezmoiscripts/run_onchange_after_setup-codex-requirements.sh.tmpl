@@ -5,7 +5,8 @@ set -euo pipefail
 # as the system requirements file.
 requirements=$(mktemp)
 trap 'rm -f "$requirements"' EXIT
-print -r -- '{{ includeTemplate "codex/requirements.toml" . | b64enc }}' |
-  base64 -D >"$requirements"
+cat >"$requirements" <<'EOF'
+{{ includeTemplate "codex/requirements.toml" . -}}
+EOF
 sudo install -d -o root -g wheel -m 0755 /etc/codex
 sudo install -o root -g wheel -m 0644 "$requirements" /etc/codex/requirements.toml

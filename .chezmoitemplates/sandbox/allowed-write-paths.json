@@ -34,4 +34,6 @@
   "~/Library/Caches",
   "~/Library/Logs/slackcli",
   "~/go/pkg"
+{{- range includeTemplate "sandbox/credential-directories.json" . | fromJson }}{{ if get . "allowWrite" }},
+  {{ .path | quote }}{{ end }}{{ end }}
 ]

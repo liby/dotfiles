@@ -1,15 +1,8 @@
 {{- /* chezmoi:modify-template */ -}}
 {{- $managed := includeTemplate "claude/settings.json" . | fromJson -}}
-{{- $seeds := dict "model" "opus" -}}
 {{- $current := .chezmoi.stdin | default "{}" | fromJson -}}
 {{- $managed = includeTemplate "agents/merge-rex-hooks.tmpl" (dict "source" $managed "live" $current) | fromJson -}}
 {{- $out := deepCopy $current -}}
 {{- range $k, $v := $managed -}}{{- $out = set $out $k $v -}}{{- end -}}
-{{- range $k, $v := $seeds -}}
-{{-   if not (hasKey $out $k) -}}{{- $out = set $out $k $v -}}{{- end -}}
-{{- end -}}
-{{- if deepEqual $current $out -}}
-  {{- .chezmoi.stdin -}}
-{{- else -}}
-  {{- $out | toPrettyJson -}}
-{{- end -}}
+{{- if not (hasKey $out "model") -}}{{- $out = set $out "model" "opus" -}}{{- end -}}
+{{- deepEqual $current $out | ternary .chezmoi.stdin ($out | toPrettyJson) -}}
