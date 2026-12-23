@@ -3,6 +3,10 @@
   writable, read_url hosts reachable. It ignores path globs, and a host covers
   its subdomains.
 
+  write_file(.) is the workspace. When its account checks load slowly at startup,
+  agy drops from auto to default mode, which otherwise makes the workspace
+  read-only for sandboxed commands.
+
   A command rule also lets the command leave the sandbox without review. Besides
   the shared exclusions, that covers the commands whose Unix socket or Keychain
   sign-in the other agents reach from inside their sandboxes. cd is listed
@@ -13,7 +17,7 @@
   missing rule can be silent: `agy -p` may deny the command and still exit 0.
 */ -}}
 {{- $home := .chezmoi.homeDir -}}
-{{- $allow := list "read_file(*)" (printf "read_file(%s/.config)" $home) -}}
+{{- $allow := list "read_file(*)" (printf "read_file(%s/.config)" $home) "write_file(.)" -}}
 {{- range includeTemplate "sandbox/allowed-write-paths.json" . | fromJson -}}
   {{- if not (contains "*" .) -}}
     {{- $allow = append $allow (printf "write_file(%s)" (. | replace "~/" (print $home "/"))) -}}
