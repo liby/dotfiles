@@ -1,0 +1,9 @@
+{{- /* chezmoi:modify-template */ -}}
+{{- $current := .chezmoi.stdin | default "{}" | fromJson -}}
+{{- $source := includeTemplate "codex/hooks.json" . | fromJson -}}
+{{- $out := includeTemplate "agents/merge-rex-hooks.tmpl" (dict "source" $source "live" $current) | fromJson -}}
+{{- if deepEqual $current $out -}}
+  {{- .chezmoi.stdin -}}
+{{- else -}}
+  {{- $out | toPrettyJson -}}
+{{- end -}}

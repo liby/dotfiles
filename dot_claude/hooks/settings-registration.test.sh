@@ -1,8 +1,9 @@
 #!/usr/bin/env bash
 # The script tests in this directory prove hook behavior; this test proves the
 # managed settings still run each hook on the events and tools it handles. The modify
-# template replaces the whole top-level "hooks" key with the template value, so
-# the template subtree is the deployed end state. The test blanks {{...}} spans
+# template replaces the whole top-level "hooks" key with the template value and
+# adds only the live Rex hooks, so the template subtree is the rest of the
+# deployed end state. The test blanks {{...}} spans
 # and parses the rest as JSON.
 
 set -u
@@ -53,9 +54,6 @@ section() {
 }
 
 AGENT_GUARD="/opt/homebrew/opt/agent-guard/bin/agent-guard --runtime claude"
-# `rex skill setup` recognizes only its own commands; see CONCEPTS.md#rex-integration.
-REX_HOOK="/bin/sh -c 'rex __internal session-start --agent claude --feature-session-naming=false 2>/dev/null || true'"
-REX_PROMPT_HOOK="/bin/sh -c 'rex __internal prompt-submit --agent claude 2>/dev/null || true'"
 # `rexume install` recognizes its hook by this command; see CONCEPTS.md#rex-integration.
 REXUME_HOOK="rexume report claude"
 
@@ -67,8 +65,6 @@ expect_runs PreToolUse Bash "~/.claude/hooks/pre-bash-check-git-writes.sh"
 expect_runs PostToolUse Bash "~/.claude/hooks/post-bash-scan-secrets.sh"
 expect_runs PostToolUseFailure Bash "~/.claude/hooks/post-bash-scan-secrets.sh"
 expect_runs PreCompact "" "~/.claude/hooks/pre-compact-instructions.sh"
-expect_runs SessionStart "" "$REX_HOOK"
-expect_runs UserPromptSubmit "" "$REX_PROMPT_HOOK"
 for event in SessionStart UserPromptSubmit Stop StopFailure; do expect_runs "$event" "" "$REXUME_HOOK"; done
 expect_runs UserPromptSubmit "" "~/.claude/hooks/reminders.sh"
 # expect_runs accepts any matcher that covers the source, but reminders.sh prints the
@@ -88,10 +84,9 @@ check "each agent guard has a finite deadline and blocks when its hook fails" "$
   | all(.timeout | type == "number" and . > 0) and all(.onFailure == "block")' <<<"$HOOKS_JSON")"
 
 section "registered command -> source script"
-# Homebrew installs the guard and rexume, and Rex owns its hooks; every other
-# command deploys from this directory.
+# Homebrew installs the guard and rexume; every other command deploys from this directory.
 while IFS= read -r cmd; do
-  [ "$cmd" = "$AGENT_GUARD" ] || [ "$cmd" = "$REX_HOOK" ] || [ "$cmd" = "$REX_PROMPT_HOOK" ] || [ "$cmd" = "$REXUME_HOOK" ] && continue
+  [ "$cmd" = "$AGENT_GUARD" ] || [ "$cmd" = "$REXUME_HOOK" ] && continue
   base="${cmd#"~/.claude/hooks/"}"
   # Only an executable_ source deploys as an executable hook; a plain source
   # deploys 0644 and a *.test.* name is chezmoi-ignored, so both would register

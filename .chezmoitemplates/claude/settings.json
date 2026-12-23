@@ -178,15 +178,6 @@
     ],
     "SessionStart": [
       {
-        "hooks": [
-          {
-            "type": "command",
-            "command": "/bin/sh -c 'rex __internal session-start --agent claude --feature-session-naming=false 2>/dev/null || true'",
-            "timeout": 5
-          }
-        ]
-      },
-      {
         "matcher": "compact",
         "hooks": [
           {
@@ -221,15 +212,6 @@
           {
             "type": "command",
             "command": "rexume report claude",
-            "timeout": 5
-          }
-        ]
-      },
-      {
-        "hooks": [
-          {
-            "type": "command",
-            "command": "/bin/sh -c 'rex __internal prompt-submit --agent claude 2>/dev/null || true'",
             "timeout": 5
           }
         ]
