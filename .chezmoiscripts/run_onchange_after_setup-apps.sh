@@ -11,7 +11,7 @@ app_path() {
 }
 
 # Adding an app System Events already lists leaves one entry, so this needs no existence check.
-for id in com.hezongyidev.Bob com.runjuu.Input-Source-Pro com.mowglii.ItsycalApp com.raycast.macos com.nssurge.surge-mac com.zzd.Xnip; do
+for id in com.hezongyidev.Bob com.runjuu.Input-Source-Pro com.mowglii.ItsycalApp com.raycast.macos com.nssurge.surge-mac com.superlogical.rex com.zzd.Xnip; do
   osascript -e "tell application \"System Events\" to make login item at end with properties {path:\"$(app_path "$id")\", hidden:false}" >/dev/null
 done
 
