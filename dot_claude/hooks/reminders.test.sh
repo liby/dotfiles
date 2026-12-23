@@ -7,7 +7,8 @@ HERE="$(cd "$(dirname "$0")" && pwd)"
 FRAGMENTS="$HERE/../../.chezmoitemplates/agents/reminders"
 
 SCRIPT=$(mktemp)
-trap 'rm -f "$SCRIPT"' EXIT
+TRANSCRIPT=$(mktemp)
+trap 'rm -f "$SCRIPT" "$TRANSCRIPT"' EXIT
 # Replace each includeTemplate line with the fragment it names.
 while IFS= read -r line; do
   if [[ $line =~ includeTemplate\ \"agents/reminders/([a-z-]+)\.md\" ]]; then
@@ -35,6 +36,22 @@ check "SessionStart prints the compaction reminder, then the evidence reminder" 
 check "UserPromptSubmit prints the evidence reminder" \
   "$(printf '{"hook_event_name":"UserPromptSubmit","prompt":"hi"}' | sh "$SCRIPT")" \
   "$(cat "$FRAGMENTS/evidence.md")"
+# A record that quotes a compaction, as a tool result does, must not count as one.
+printf '%s\n' '{"type":"user","message":{"content":"{\"type\":\"system\",\"subtype\":\"compact_boundary\"}"}}' >"$TRANSCRIPT"
+prompt_after_compaction() {
+  printf '%s\n' '{"isSidechain":false,"type":"system","subtype":"compact_boundary"}' >>"$TRANSCRIPT"
+  jq -n --arg t "$TRANSCRIPT" '{hook_event_name: "UserPromptSubmit", prompt: "hi", transcript_path: $t}' | sh "$SCRIPT"
+}
+prompt_after_compaction >/dev/null
+prompt_after_compaction >/dev/null
+check "UserPromptSubmit omits the handoff reminder after three compactions" \
+  "$(prompt_after_compaction)" "$(cat "$FRAGMENTS/evidence.md")"
+check "UserPromptSubmit adds the handoff reminder after four compactions" \
+  "$(prompt_after_compaction)" \
+  "$(cat "$FRAGMENTS/evidence.md"; echo; sed 's/{n}/4/' "$FRAGMENTS/handoff.md")"
+check "UserPromptSubmit keeps the handoff reminder after more compactions" \
+  "$(prompt_after_compaction)" \
+  "$(cat "$FRAGMENTS/evidence.md"; echo; sed 's/{n}/5/' "$FRAGMENTS/handoff.md")"
 check "SubagentStart passes the evidence reminder as additionalContext" \
   "$(printf '{"hook_event_name":"SubagentStart","agent_type":"Explore"}' | sh "$SCRIPT" |
     jq -r 'select(.hookSpecificOutput.hookEventName == "SubagentStart") | .hookSpecificOutput.additionalContext')" \
