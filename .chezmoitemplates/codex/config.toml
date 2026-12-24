@@ -25,6 +25,7 @@ git-always-force-push = true
 git-branch-prefix = ""
 git-pull-request-merge-method = "squash"
 mac-menu-bar-enabled = false
+notifications-dot-enabled = false
 open-link-in-target-preference = "external-browser"
 # Desktop's power-save blocker is separate from features.prevent_idle_sleep.
 preventSleepWhileRunning = true
