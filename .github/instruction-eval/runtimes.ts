@@ -56,9 +56,14 @@ export const RUNTIMES = {
     launcher: Bun.which("codex") ?? "codex",
     reminder: codexReminder,
     reads: [join(HOME, "Library/Keychains"), codexReminder],
-    // Sign-in depends on the real CODEX_HOME. Startup needs write access to installation_id,
-    // and token refresh creates a temporary file in secrets before renaming it.
-    writes: [join(HOME, ".codex/installation_id"), join(HOME, ".codex/secrets")],
+    // Startup opens installation_id in the real CODEX_HOME. Refresh takes both locks
+    // and atomically replaces codex_auth.age beside unrelated MCP credentials.
+    writes: [
+      ...["installation_id", "auth.lock", "auth.json.lock", "secrets/codex_auth.age"]
+        .map((file) => `(literal ${JSON.stringify(join(HOME, ".codex", file))})`),
+      `(require-all (subpath ${JSON.stringify(join(HOME, ".codex/secrets"))})
+        (regex #"/[.]codex_auth[.]age[.]tmp-[0-9]+-[0-9]+$"))`,
+    ],
     version: ["--version"],
     // The real home's global file cannot be swapped, so the trial root becomes the project root.
     writeArm(root: string, _cwd: string, arm: Buffer) {
