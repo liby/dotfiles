@@ -50,6 +50,8 @@ jobs:
             bash "$t"
           done
           bun test ./dot_codex/managed-hooks/ ./dot_gemini/antigravity-cli/ ./private_dot_pi/private_agent/extensions/
+      - name: Test command wrappers
+        run: bun test ./dot_local/bin/
       - name: Test script output library
         run: zsh .chezmoiscripts/.lib/step.test.zsh
       - name: Test CI wait
