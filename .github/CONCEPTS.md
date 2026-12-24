@@ -56,7 +56,7 @@ Desktop's saved agent mode can [override the approval settings in `config.toml`]
 
 The `development` profile makes `.git/config` and `.git/hooks` read-only in the workspace. A linked worktree uses those in the main checkout's Git directory, which stay unprotected wherever the profile makes that directory writable.
 
-Codex keeps its sign-ins in the Keychain. Before applying this configuration on another Mac, check the login there with `cli_auth_credentials_store` set to `keyring`, because a check against the store in use can pass while the Keychain has no login. Agents never migrate, rewrite, or delete the store.
+With `secret_auth_storage` enabled, Codex stores the sign-in and MCP OAuth tokens in encrypted files under `~/.codex/secrets` and keeps the key in the Keychain. Switching from direct Keychain storage does not migrate credentials. Since `codex login status` checks only the selected store, run `codex -c 'cli_auth_credentials_store="keyring"' -c features.secret_auth_storage=true login status` before applying on another Mac. Check MCP OAuth separately. Agents never migrate, rewrite, or delete the store.
 
 Even with `daemon_auto_start` off, a new TUI attaches to a shared app-server daemon that is already running, and its hooks and commands then see the `REX_*` values of the pane that started the daemon. Stopping the daemon takes its TUIs offline. To retire one, wait until none of its sessions is working, quit each TUI and keep the `codex resume <id>` it prints, run `codex app-server daemon stop`, and resume each session in the pane it came from.
 

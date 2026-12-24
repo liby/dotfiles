@@ -34,22 +34,21 @@ import { RUNTIMES, type RuntimeName } from "./runtimes.ts";
 const HOME = homedir();
 const SCRATCH_ROOT = join(HOME, ".cache/instruction-eval");
 
-const paths = (kind: string, list: string[]) => list.map((path) => `(${kind} ${JSON.stringify(path)})`).join(" ");
+const subpaths = (list: string[]) => list.map((path) => `(subpath ${JSON.stringify(path)})`).join(" ");
 
 /** Seatbelt profile for the model process, or without `model` for one shell command. */
 function profile(workspace: string, model?: { reads: string[]; writes: string[] }) {
-  const reads = [workspace, ...(model?.reads ?? []), ...(model?.writes ?? [])];
-  const writes = [workspace, ...(model?.writes ?? [])];
+  const writes = `${subpaths([workspace])} ${model?.writes.join(" ") ?? ""}`;
   // Node aborts with SIGTRAP on loading `node:dns` unless it may inspect its own process.
   const network = model
     ? '(allow network-outbound (remote tcp "*:443") (remote ip "localhost:*") (literal "/private/var/run/mDNSResponder"))'
     : "(deny mach-lookup)(deny process-info*)(allow process-info* (target self))(deny signal)";
   const text = `(version 1)(allow default)
-    (deny file-read-data ${paths("subpath", ["/Users", "/Volumes", "/private/tmp", "/private/var/folders"])})
-    (allow file-read-data ${paths("subpath", reads)})
+    (deny file-read-data ${subpaths(["/Users", "/Volumes", "/private/tmp", "/private/var/folders"])})
+    (allow file-read-data ${writes} ${subpaths(model?.reads ?? [])})
     ${model ? '(deny file-read-data (regex #"/[.](claude/settings([.]local)?|codex/hooks)[.]json$"))' : ""}
     (deny file-write*)
-    (allow file-write* ${paths("subpath", writes)} (literal "/dev/null"))
+    (allow file-write* ${writes} (literal "/dev/null"))
     (deny network-outbound)(deny network-bind)(deny appleevent-send)
     ${network}`;
   return ["/usr/bin/sandbox-exec", "-p", text];

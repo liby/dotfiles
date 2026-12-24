@@ -56,9 +56,14 @@ export const RUNTIMES = {
     launcher: Bun.which("codex") ?? "codex",
     reminder: codexReminder,
     reads: [join(HOME, "Library/Keychains"), codexReminder],
-    // Codex opens this for writing at startup and exits before any model turn without it;
-    // its sign-in is keyed to the real home, so a separate CODEX_HOME cannot stand in.
-    writes: [join(HOME, ".codex/installation_id")],
+    // Startup opens installation_id in the real CODEX_HOME. Refresh takes both locks
+    // and atomically replaces codex_auth.age beside unrelated MCP credentials.
+    writes: [
+      ...["installation_id", "auth.lock", "auth.json.lock", "secrets/codex_auth.age"]
+        .map((file) => `(literal ${JSON.stringify(join(HOME, ".codex", file))})`),
+      `(require-all (subpath ${JSON.stringify(join(HOME, ".codex/secrets"))})
+        (regex #"/[.]codex_auth[.]age[.]tmp-[0-9]+-[0-9]+$"))`,
+    ],
     version: ["--version"],
     // The real home's global file cannot be swapped, so the trial root becomes the project root.
     writeArm(root: string, _cwd: string, arm: Buffer) {
@@ -71,8 +76,8 @@ export const RUNTIMES = {
       "-c", `projects={${JSON.stringify(cwd)}={trust_level="trusted"}}`,
       ...["shell_tool", "unified_exec", "apps", "view_image", "memories", "multi_agent"]
         .flatMap((feature) => ["--disable", feature]),
-      // --ignore-user-config also drops the credential store setting the sign-in needs.
-      "-c", 'cli_auth_credentials_store="keyring"',
+      // Restore the sign-in store settings skipped by --ignore-user-config.
+      "-c", 'cli_auth_credentials_store="keyring"', "--enable", "secret_auth_storage",
       "-c", `model_reasoning_effort=${JSON.stringify(effort)}`,
       "-c", 'web_search="disabled"',
       "-c", 'project_root_markers=[".trial-root"]',

@@ -19,7 +19,6 @@ ambient-suggestions-enabled = false
 appshotSoundEnabled = false
 code-review-github-link-target = "github"
 composerPlainTextMode = true
-enabled-reasoning-efforts = ["medium", "xhigh", "max", "ultra"]
 # Keep the selected UI behavior when the desktop default writes queue.
 followUpQueueMode = "steer"
 git-always-force-push = true
@@ -73,6 +72,8 @@ pets = false
 pets_creation = false
 plugin_sharing = false
 prevent_idle_sleep = true
+# Desktop can enable this independently. Keep the CLI on the same sign-in store.
+secret_auth_storage = true
 
 [features.code_mode]
 enabled = true
