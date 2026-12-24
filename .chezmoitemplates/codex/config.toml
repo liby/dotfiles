@@ -72,7 +72,7 @@ pets = false
 pets_creation = false
 plugin_sharing = false
 prevent_idle_sleep = true
-# Desktop can turn this on for itself whatever this file says, and the CLI then reads a different sign-in store unless it is on here too.
+# Desktop can enable this independently. Keep the CLI on the same sign-in store.
 secret_auth_storage = true
 
 [features.code_mode]

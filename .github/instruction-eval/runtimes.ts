@@ -56,9 +56,8 @@ export const RUNTIMES = {
     launcher: Bun.which("codex") ?? "codex",
     reminder: codexReminder,
     reads: [join(HOME, "Library/Keychains"), codexReminder],
-    // Codex opens installation_id for writing at startup and exits before any model turn without it;
-    // its sign-in is keyed to the real home, so a separate CODEX_HOME cannot stand in. The sign-in is
-    // an encrypted file in secrets, replaced through a temporary file there when Codex refreshes it.
+    // Sign-in depends on the real CODEX_HOME. Startup needs write access to installation_id,
+    // and token refresh creates a temporary file in secrets before renaming it.
     writes: [join(HOME, ".codex/installation_id"), join(HOME, ".codex/secrets")],
     version: ["--version"],
     // The real home's global file cannot be swapped, so the trial root becomes the project root.
@@ -72,7 +71,7 @@ export const RUNTIMES = {
       "-c", `projects={${JSON.stringify(cwd)}={trust_level="trusted"}}`,
       ...["shell_tool", "unified_exec", "apps", "view_image", "memories", "multi_agent"]
         .flatMap((feature) => ["--disable", feature]),
-      // --ignore-user-config also drops the two settings that select the sign-in store.
+      // Restore the sign-in store settings skipped by --ignore-user-config.
       "-c", 'cli_auth_credentials_store="keyring"', "--enable", "secret_auth_storage",
       "-c", `model_reasoning_effort=${JSON.stringify(effort)}`,
       "-c", 'web_search="disabled"',
