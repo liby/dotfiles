@@ -1,26 +1,74 @@
 #!/usr/bin/env bun
 // Run Homebrew's slackcli with the Slack user token that Maskey syncs to both Macs. When Slack
 // rejects the token, issue a new one through the gateway's Slack OAuth bridge in the agents'
-// browser, store it, and run the command again.
+// browser, store it, and run the command again. After a JSON conversation read, say on stderr
+// where the user reacted: agents project stdout through their own jq, drop `reactions`, and then
+// report a message the user already acknowledged as unanswered.
+import { parseArgs } from "node:util";
+
 const MK = "/opt/homebrew/bin/mk";
 const ENTRY = "slack/SLACKCLI_TOKEN";
 const BRIDGE = new URL("/oauth/slack/", {{ .private.rcGateway.baseUrl | quote }});
 const REJECTED = new Set(["invalid_auth", "token_expired", "token_revoked"]);
 
-const slackcli = (args: string[]) =>
-  Bun.spawn([MK, "run", "--store", "icloud", ENTRY, "--", "/opt/homebrew/bin/slackcli", ...args], { stdio: ["inherit", "inherit", "inherit"] }).exited;
+// With `capture`, stdout still reaches the caller unchanged and is also returned.
+async function slackcli(args: string[], capture: boolean) {
+  const child = Bun.spawn([MK, "run", "--store", "icloud", ENTRY, "--", "/opt/homebrew/bin/slackcli", ...args], {
+    stdio: ["inherit", capture ? "pipe" : "inherit", "inherit"],
+  });
+  const output = capture ? await new Response(child.stdout as ReadableStream).text() : "";
+  // A reader that closed the pipe early has what it wanted; any other failed write loses output.
+  await Bun.write(Bun.stdout, output).catch((error) => {
+    if (error.code !== "EPIPE") throw error;
+  });
+  return { status: await child.exited, output };
+}
 
-// slackcli puts Slack's error code only in its message text, so ask auth.test directly.
-function tokenRejected() {
+function authTest() {
   const probe = Bun.spawnSync([
     MK, "run", "--store", "icloud", ENTRY, "--", "/bin/sh", "-c",
     'printf "Authorization: Bearer %s\\n" "$SLACKCLI_TOKEN" | /usr/bin/curl -sS -H @- https://slack.com/api/auth.test',
   ]);
   try {
-    return REJECTED.has(JSON.parse(probe.stdout.toString()).error);
+    return JSON.parse(probe.stdout.toString());
   } catch {
-    return false;
+    return {};
   }
+}
+
+// slackcli puts Slack's error code only in its message text, so ask auth.test directly.
+const tokenRejected = () => REJECTED.has(authTest().error);
+
+async function selfId(): Promise<string | undefined> {
+  const cache = Bun.file(`${process.env.HOME}/.cache/slackcli/user-id`);
+  const cached = await cache.text().catch(() => "");
+  if (cached) return cached;
+  const id = authTest().user_id;
+  if (id) await Bun.write(cache, id).catch(() => {}); // Without the cache the next read asks again.
+  return id;
+}
+
+export function reactionNote(output: string, args: string[], self: string) {
+  let page: { messages?: any[]; has_more?: boolean; users?: { id: string; name: string }[] };
+  try {
+    page = JSON.parse(output);
+  } catch {
+    return;
+  }
+  const messages = page.messages ?? [];
+  if (!messages.length) return;
+  const { fields } = parseArgs({ args, options: { fields: { type: "string" } }, strict: false }).values;
+  // A nested projection such as `reactions.name` hides who reacted, so only the whole field counts.
+  const kept = typeof fields === "string" && fields.split(",").map((field) => field.trim());
+  const more = page.has_more ? "; has_more is true, so other messages are not shown" : "";
+  if (kept && !(kept.includes("ts") && kept.includes("reactions"))) return `slackcli: --fields left out ts or reactions, so this output cannot show which messages you reacted to${more}`;
+  const name = (id: string) => (id === self ? "you" : (page.users?.find((user) => user.id === id)?.name ?? id));
+  const newest = messages.at(-1);
+  const mine = messages.flatMap((message) =>
+    (message.reactions ?? []).filter((reaction: any) => reaction.users?.includes(self)).map((reaction: any) => `${reaction.name} on ${message.ts}`),
+  );
+  const from = newest.user ? ` is from ${name(newest.user)}` : "";
+  return `slackcli: newest message ${newest.ts}${from}; you (${self}) reacted ${mine.length ? `with ${mine.reverse().join(", ")}` : `to none of the ${messages.length} shown`}${more}`;
 }
 
 async function devtools() {
@@ -75,15 +123,21 @@ async function issueToken() {
   throw new Error(`issuing a new Slack token stopped at ${await send("Runtime.evaluate", { expression: "location.host", returnByValue: true }, sessionId).then((r) => r.result.value)} in the agents' browser; finish that page, then run the command again`);
 }
 
-const args = process.argv.slice(2);
-let status = await slackcli(args);
-if (status !== 0 && tokenRejected()) {
-  const token = await issueToken().catch((error) => {
-    console.error(`slackcli: ${error.message}`);
-    process.exit(status);
-  });
-  await Bun.spawn([MK, "set", "--store", "icloud", "--stdin", ENTRY], { stdin: new Blob([token]), stdout: "ignore" }).exited;
-  console.error("slackcli: issued a new Slack token and ran the command again");
-  status = await slackcli(args);
+if (import.meta.main) {
+  const args = process.argv.slice(2);
+  const read = args[0] === "conversations" && args[1] === "read" && args.includes("--json");
+  let { status, output } = await slackcli(args, read);
+  if (status !== 0 && tokenRejected()) {
+    const token = await issueToken().catch((error) => {
+      console.error(`slackcli: ${error.message}`);
+      process.exit(status);
+    });
+    await Bun.spawn([MK, "set", "--store", "icloud", "--stdin", ENTRY], { stdin: new Blob([token]), stdout: "ignore" }).exited;
+    console.error("slackcli: issued a new Slack token and ran the command again");
+    ({ status, output } = await slackcli(args, read));
+  }
+  const self = status === 0 && read ? await selfId() : undefined;
+  const note = self && reactionNote(output, args, self);
+  if (note) console.error(note);
+  process.exit(status);
 }
-process.exit(status);
