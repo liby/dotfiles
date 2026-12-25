@@ -28,6 +28,7 @@
   {{- $deny = append $deny (printf "read_file(%s)" (. | replace "~/" (print $home "/"))) -}}
 {{- end -}}
 {
+  "altScreenMode": "always",
   "colorScheme": "dark",
   "enableTerminalSandbox": true,
   "permissions": {
@@ -35,5 +36,6 @@
     "deny": {{ $deny | toJson }}
   },
   "toolPermission": "proceed-in-sandbox",
-  "usageIndicators": ["context", "quota", "reset"]
+  "usageIndicators": ["context", "quota", "reset"],
+  "verbosity": "low"
 }
