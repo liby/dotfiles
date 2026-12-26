@@ -22,7 +22,7 @@ npm, uv, pnpm, Bun, and Cargo share one release-age window. Change all of them a
 
 Keep rustup's default toolchain on stable and pin a dated nightly in the project that needs one: the background job would update an undated nightly every day and invalidate mbx's cached outputs. Keep Cargo's default target location so [mbx manages the outputs](https://mr-boxington.jdx.dev/managed-targets). If you move mbx's cache directory, migrate the old store explicitly, or it is never cleaned up.
 
-Test [the Rime patches](../private_Library/Rime) in a temporary user data directory holding copies of the schemas, dictionaries, Lua modules, OpenCC data, and patches, with Squirrel's bundled `Contents/SharedSupport` as the shared data directory. Using `~/Library/Rime` for either can trigger LevelDB repair on the personal dictionary that Squirrel has open.
+Test [the Rime patches](../private_Library/Rime) in a temporary user data directory holding copies of the schemas, dictionaries, Lua modules, OpenCC data, models, and patches, with Squirrel's bundled `Contents/SharedSupport` as the shared data directory. Using `~/Library/Rime` for either can trigger LevelDB repair on the personal dictionary that Squirrel has open. After deployment, let macOS start Squirrel on demand and verify that the candidate panel appears and closes on selection. Launching with `open -j` can hide the panel even while conversion works, and `--reload` leaves it hidden.
 
 ## Repository validation
 

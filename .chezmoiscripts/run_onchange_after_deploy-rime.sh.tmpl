@@ -1,9 +1,27 @@
 #!/bin/zsh
 set -euo pipefail
 
-# rime-ice pin: {{ index (include ".chezmoiexternal.toml" | fromToml) "Library/Rime" | toJson | sha256sum }}
+{{ $externals := include ".chezmoiexternal.toml" | fromToml -}}
+# rime-ice pin: {{ index $externals "Library/Rime" | toJson | sha256sum }}
+# grammar: {{ index $externals "Library/Rime/wanxiang-lts-zh-hans.gram" | toJson | sha256sum }}
 {{ range glob (joinPath .chezmoi.sourceDir "private_Library/Rime/{*.yaml,lua/*.lua}") -}}
 # {{ base . }} hash: {{ include . | sha256sum }}
 {{ end }}
+cd "$HOME/Library/Rime/context_lm"
+model='{{ (index $externals "Library/Rime/context_lm/gpt2.gguf").checksum.sha256 }}'
+source_hash='{{ include "private_Library/Rime/context_lm/context_lm.c" | sha256sum }}'
+if [[ ! -s gpt2.f32 || ! -s context_lm.so || $(xattr -p rime.build context_lm.so 2>/dev/null) != "$model:$source_hash" ]]; then
+  printf '%s  %s\n' "$model" gpt2.gguf "$source_hash" context_lm.c | shasum -a 256 -c - >/dev/null
+  stage=$(mktemp -d .prepare.XXXXXXXX)
+  trap 'rm -rf "$stage"' EXIT
+  clang -O3 -DPREPARE_MODEL -o "$stage/prepare" context_lm.c
+  "$stage/prepare" > "$stage/gpt2.f32"
+  clang -O3 -shared -fvisibility=hidden -undefined dynamic_lookup -framework Accelerate \
+    -o "$stage/context_lm.so" context_lm.c
+  xattr -w rime.build "$model:$source_hash" "$stage/context_lm.so"
+  mv -f "$stage/gpt2.f32" gpt2.f32
+  mv -f "$stage/context_lm.so" context_lm.so
+fi
+
 # Squirrel caches Lua across reloads. On the next input, macOS starts it fresh and it redeploys changed configuration.
 pkill -u "$UID" -x Squirrel || [[ $? == 1 ]]

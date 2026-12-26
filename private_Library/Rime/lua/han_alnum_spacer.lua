@@ -42,21 +42,16 @@ local processor = {}
 
 function processor.init(env)
   local context = env.engine.context
+  env.edit_ms = 0
   local committed = false
-  -- When the client ends the input session (focus moves to another field or app, or another input
-  -- source is selected), Squirrel sends the raw input to the app itself and clears the composition,
-  -- so only update_notifier fires and the history no longer describes the text before the caret.
-  -- Escape or BackSpace emptying the input, and a Lua processor that commits through
-  -- engine:commit_text and then clears the input (select_character's [ and ]), look the same;
-  -- forgetting the history there costs at most one space.
-  -- librime also empties and refills the input within one key (the punctuator does so after a digit
-  -- separator) and segments the refilled input against the history, so the history is forgotten only
-  -- when the input is still empty at the next key.
+  -- On focus loss Squirrel can send raw input to the app without firing Rime's commit_notifier.
+  -- Ignore recent edits and wait one key in case the punctuator refills the input after a decimal point.
   env.commit_connection = context.commit_notifier:connect(function()
     committed = true
   end)
   env.update_connection = context.update_notifier:connect(function(ctx)
     env.session_ended = ctx.input == "" and not committed
+      and rime_api.get_time_ms() - env.edit_ms > 50
     committed = false
   end)
 end
@@ -75,18 +70,36 @@ function processor.func(key, env)
   if env.session_ended then
     history:clear()
     env.session_ended = false
+  elseif env.remaining then
+    history:clear()
+    history:push("raw", env.remaining)
   end
+  env.remaining = nil
   local previous = last_code(history:latest_text())
 
+  local name = key:repr()
   if context:is_composing() then
+    if name == "BackSpace" or name == "Escape" then
+      env.edit_ms = rime_api.get_time_ms()
+    end
     -- Return commits the raw input instead of a candidate, so the filter never sees it.
-    if key:repr() == "Return" and needs_space(previous, context.input:byte()) then
+    if name == "Return" and needs_space(previous, context.input:byte()) then
       env.engine:commit_text(" ")
     end
     return kNoop
   end
 
-  if key:ctrl() or key:super() or caret_keys[key:repr():match("[^+]+$")] then
+  if name == "BackSpace" then
+    -- A bare BackSpace clears librime's entire history but usually deletes one character.
+    local parts = history:to_table()
+    for i, record in ipairs(parts) do
+      parts[i] = record.text
+    end
+    local text = table.concat(parts)
+    env.remaining = text:sub(1, (utf8.offset(text, -1) or 1) - 1)
+    return kNoop
+  end
+  if key:ctrl() or key:super() or caret_keys[name:match("[^+]+$")] then
     history:clear()
     return kNoop
   end
