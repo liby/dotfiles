@@ -1,7 +1,7 @@
 {{- /*
   Add a host only after observed sandbox traffic. Employer and personal hosts go in
-  private.sandbox.allowedDomains. Leave out telemetry hosts, such as play.googleapis.com:
-  Antigravity CLI has no switch for it and works while it is blocked.
+  private.sandbox.allowedDomains. Leave out telemetry hosts, such as play.googleapis.com.
+  Only agy acp supports --disable-telemetry.
   Use a wildcard only when nobody else can publish under the host, except
   *.blob.core.windows.net, whose accounts for Actions logs GitHub keeps changing.
   Pi refuses its whole config over a wildcard with one label.
@@ -60,6 +60,7 @@
   "developers.notion.com",
   "registry.npmjs.org",
   "developers.openai.com",
+  "cdn.playwright.dev",
   "pypi.org",
   "files.pythonhosted.org",
   "api.resend.com",

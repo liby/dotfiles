@@ -1,7 +1,7 @@
 {{- /*
   Add a path only after an observed denial, never a home or source tree. Writable
-  ~/.config directories go in credential-directories.json; the rest stays read-only
-  because Git and shell configuration there runs outside the sandbox.
+  ~/.config directories go in credential-directories.json. Limit chezmoi to its
+  state file. Git, shell and chezmoi settings can run commands outside the sandbox.
   getconf: a default macOS mktemp prefers this directory over TMPDIR. A /var/folders
   glob would open C/ and 0/ too.
   trustdb.gpg: without it, sandboxed signature checks hang.
@@ -16,6 +16,7 @@
   "~/.bun",
   "~/.cache",
   "~/.cargo",
+  "~/.config/chezmoi/chezmoistate.boltdb",
   "~/.docker/buildx",
   "~/.gnupg/trustdb.gpg",
   "~/.local/bin",

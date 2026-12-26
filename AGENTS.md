@@ -7,15 +7,15 @@ This repository is public. Unless the user says otherwise, its tracked paths, fi
 ## Workflow
 
 - Push only on request, even to task branches. For local work, omit push status and offers to push.
-- Before adding an init question, script or override, check what the app or existing configuration already handles on the intended Macs. Weigh the remaining benefit against the upkeep.
+- Before adding init questions, scripts or overrides, weigh their upkeep against what the app and existing configuration leave unsolved on the intended Macs.
+- Before dropping a [redundant setting](.github/CONCEPTS.md#configuration-ownership), check what survives apply and what the app reads and writes back without the key.
 - Edit `.chezmoi.toml.tmpl` and run `chezmoi init` to regenerate `~/.config/chezmoi/chezmoi.toml`.
 - Put Claude-only project rules in `.claude/rules/`.
 - Before committing, run `chezmoi status --exclude=encrypted <dest-path>` and `chezmoi diff --recursive --exclude=encrypted <dest-path>` for each changed non-secret managed target. Never run bare status or diff because either can expose plaintext. Reserve repository-wide status for requested drift audits. Report inaccessible targets without widening permissions. Omit routine encrypted exclusions from drift reports.
 - In the diff, `-` is destination-only and `+` is rendered-target-only. Show the scoped diff when both sides changed. Re-add only in-scope drift and report unrelated drift without changing it.
 - Use `chezmoi merge` only on an explicitly selected, non-encrypted, non-`modify_` target. Review template directives manually.
-- Before dropping a setting as redundant, check what the app reads and writes back when the key is absent.
-- When replacing or retiring a mechanism, remove in-scope scripts, settings, tests and instructions that only it needed. For each managed path being retired or replaced, verify the exact non-secret destination and remove the source and live target together. Keep compatibility readers and migration markers out of source. Audit later residue explicitly. In the commit, name the non-secret paths or fields, the reason for removal, and any local content to preserve.
-- Verify configuration changes through the normal launch or update path. A clean `chezmoi diff` or a test that supplies the value directly cannot show the app picked it up. State what remains unverified if you cannot observe the effect.
+- When replacing or retiring a mechanism, remove in-scope scripts, settings, tests and instructions that only it needed. For each removed or replaced managed path, verify the exact non-secret destination and remove obsolete source and live files together. Audit later residue explicitly. Keep compatibility readers and migration markers out of source. In the commit, name the non-secret paths or fields, the reason and any local content to preserve.
+- Verify configuration changes on normal launch or update. A clean `chezmoi diff` or an injected test value cannot establish that the app picked up the change. Report any unverified effect.
 - Preserve order wherever it affects behavior, including workflow steps and hooks. For unordered settings, follow upstream order where available, otherwise alphabetize small or unrelated sets and group related keys by function. Keep existing order when only another file’s style differs.
 - In Markdown templates, keep each prose paragraph on one physical line except at explicit hard breaks.
 

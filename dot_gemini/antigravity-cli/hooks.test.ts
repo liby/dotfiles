@@ -12,14 +12,12 @@ const registry = await Bun.file(templates + "/antigravity/hooks.json").json();
 const fragment = async (name: string) => (await Bun.file(templates + "/agents/reminders/" + name + ".md").text()).trim();
 const evidence = await fragment("evidence");
 const compaction = await fragment("compaction");
-const source = await Bun.file(import.meta.dir + "/private_hooks.ts.tmpl").text();
+const source = await Bun.file(import.meta.dir + "/private_hooks.ts").text();
 mkdirSync(home + "/.proto/bin", { recursive: true });
 symlinkSync(process.execPath, home + "/.proto/bin/bun");
 mkdirSync(hooks, { recursive: true });
 mkdirSync(cli + "/brain/test", { recursive: true });
 writeFileSync(cli + "/hooks.ts", source
-  .replace('{{ includeTemplate "agents/reminders/evidence.md" . | trim | toJson }}', JSON.stringify(evidence))
-  .replace('{{ includeTemplate "agents/reminders/compaction.md" . | trim | toJson }}', JSON.stringify(compaction))
   .replace("/opt/homebrew/opt/agent-guard/bin/agent-guard", home + "/guard")
   .replace("/opt/homebrew/opt/gitleaks/bin/gitleaks", home + "/gitleaks"));
 
@@ -85,7 +83,13 @@ test("withholds command and task output unless Gitleaks reports it clean", () =>
   expect(invoke("PostToolUse", { result: "ordinary" }, "run_command").overwriteResult).toBeTruthy();
 });
 
-test("sends evidence once per turn and both reminders once per checkpoint", () => {
+test("reminds once per checkpoint and suggests handoff only at the start of a turn after four", async () => {
+  const handoff = await fragment("handoff");
+  const template = await Bun.file(import.meta.dir + "/private_reminders.ts.tmpl").text();
+  writeFileSync(cli + "/reminders.ts", template
+    .replace('{{ includeTemplate "agents/reminders/handoff.md" . | trim | toJson }}', JSON.stringify(handoff))
+    .replace('{{ includeTemplate "agents/reminders/compaction.md" . | trim | toJson }}', JSON.stringify(compaction))
+    .replace('{{ includeTemplate "agents/reminders/evidence.md" . | trim | toJson }}', JSON.stringify(evidence)));
   function message(invocationNum: number, ...steps: (string | object)[]) {
     writeFileSync(transcriptPath, steps.map(step => JSON.stringify(typeof step === "string" ? { type: step } : step)).join("\n") + "\n");
     return invoke("PreInvocation", { invocationNum }).injectSteps?.[0].systemMessage.systemMessage;
@@ -95,8 +99,12 @@ test("sends evidence once per turn and both reminders once per checkpoint", () =
   const automatic = ["CHECKPOINT", "PLANNER_RESPONSE", "GENERIC"];
   expect(message(0, "USER_INPUT")).toBe(evidence);
   expect(message(1, "USER_INPUT", "PLANNER_RESPONSE")).toBeUndefined();
-  expect(message(0, "CHECKPOINT", "USER_INPUT")).toBe(both);
-  expect(message(0, "CHECKPOINT", "PLANNER_RESPONSE", "USER_INPUT")).toBe(both);
+  const three = ["CHECKPOINT", "CHECKPOINT", "CHECKPOINT"];
+  expect(message(0, ...three, "PLANNER_RESPONSE", "USER_INPUT")).toBe(both);
+  expect(message(0, ...three, sent, "CHECKPOINT", "USER_INPUT")).toBe(both + "\n\n" + handoff.replace("{n}", "4"));
+  expect(message(0, ...three, ...automatic, "CHECKPOINT", sent, "USER_INPUT")).toBe(evidence + "\n\n" + handoff.replace("{n}", "5"));
   expect(message(3, ...automatic, sent, "PLANNER_RESPONSE")).toBeUndefined();
-  expect(message(4, sent, ...automatic, { type: "SYSTEM_MESSAGE", content: "other hook" })).toBe(both);
+  expect(message(4, ...three, sent, ...automatic, { type: "SYSTEM_MESSAGE", content: "other hook" })).toBe(both);
+  writeFileSync(transcriptPath, '{"type":"CHECKPOINT"\n' + '{"type":"CHECKPOINT"}\n'.repeat(4));
+  expect(invoke("PreInvocation", { invocationNum: 0 }).injectSteps[0].systemMessage.systemMessage).toBe(both);
 });

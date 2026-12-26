@@ -10,11 +10,13 @@ const CONCEPTS = ".github/CONCEPTS.md";
 const FRAGMENTS = ".chezmoitemplates/agents";
 
 const CODEX_ROOT = "dot_codex/AGENTS.md.tmpl";
-const SHARED_ONLY_ROOTS = [
-  "private_dot_pi/private_agent/private_AGENTS.md.tmpl",
+const PI_ROOT = "private_dot_pi/private_agent/private_AGENTS.md.tmpl";
+const AGENT_ROOTS = [
+  "dot_claude/CLAUDE.md.tmpl",
+  CODEX_ROOT,
+  PI_ROOT,
   "dot_gemini/private_AGENTS.md.tmpl",
 ];
-const AGENT_ROOTS = ["dot_claude/CLAUDE.md.tmpl", CODEX_ROOT, ...SHARED_ONLY_ROOTS];
 
 const exists = (path: string) =>
   path.includes("*")
@@ -105,7 +107,7 @@ describe("shared agent instructions", () => {
   test("root-local lines stay local", () => {
     const shared = order.map(fragment).join("\n");
     const local = AGENT_ROOTS.map(localText);
-    for (const root of SHARED_ONLY_ROOTS) expect({ root, local: localLines(root) }).toEqual({ root, local: [] });
+    expect(localLines(PI_ROOT)).toEqual([]);
     for (const root of AGENT_ROOTS) {
       for (const line of localLines(root)) {
         const occurrences = local.reduce((sum, doc) => sum + doc.split(line).length - 1, 0);

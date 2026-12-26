@@ -72,7 +72,7 @@ Never adopt `~/.pi/agent` wholesale: it holds credentials, sessions, and trust d
 
 ### Antigravity CLI configuration
 
-The model and trusted folders are left to each Mac. The settings modifier replaces whole top-level keys, so anything `agy` saved under `permissions` is lost on apply. The desktop app and IDE share `~/.gemini/config/hooks.json`, so the [CLI adapter](../dot_gemini/antigravity-cli/private_hooks.ts.tmpl) skips their transcripts.
+The model and trusted folders are left to each Mac. The settings modifier replaces whole top-level keys, so anything `agy` saved under `permissions` is lost on apply. The desktop app and IDE share `~/.gemini/config/hooks.json`, so the [CLI adapter](../dot_gemini/antigravity-cli/private_hooks.ts) skips their transcripts.
 
 Even when `agy` withholds a tool result from the model, a [scan of saved sessions](SETUP.md#check-saved-sessions-for-exposed-credentials) can still find the original in both the step output file and the SQLite database.
 
@@ -118,7 +118,7 @@ Pi reads the shared core from `~/.pi/agent/AGENTS.md` because a project's `.pi/A
 
 When a new model generation arrives, rerun the saved cases with each runtime's main model before rewriting anything. Change text only when a case fails there or a recorded revert condition has been met in real use. When a change ships without a passing comparison, record its revert condition with a threshold and an end date, and write the verdict by that date even if nothing changes. Cases, grading, rendered documents, and run records stay outside this public repository.
 
-A new [reminder](../.chezmoitemplates/agents/reminders) needs its event wired into every runtime's adapter, except the handoff reminder, which stays Claude Code only until a replay in another runtime shows that it moves new work and leaves follow-ups in place. Claude Code and Codex keep a copy for every prompt, so keep it short, and add a rule only when the startup instructions have been shown not to work for it.
+Wire each new [reminder](../.chezmoitemplates/agents/reminders) into every runtime's adapter. Enable handoff only after a replay in that runtime shows that it moves new work and leaves follow-ups in place. Claude Code and Codex keep a copy for every prompt, so keep it short, and add a rule only when the startup instructions have been shown not to work for it.
 
 If Codex exits between compaction and the next turn, [the queued reminder can be lost](https://github.com/openai/codex/issues/56316) and does not return on resume. In Antigravity, compaction can write its checkpoint after the hook runs, so the first reply can come before the reminders.
 

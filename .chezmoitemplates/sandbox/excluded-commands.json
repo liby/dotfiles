@@ -1,24 +1,35 @@
 {{- /*
-  Codex, Pi and Antigravity CLI run these prefixes outside the sandbox, unreviewed. Add
-  one only when the sandbox breaks it and everything the prefix reaches is acceptable.
+  Claude checks permissions separately. Elsewhere, exclusions can skip review.
+  Add a prefix there only if the sandbox breaks the command and the user accepts
+  every operation it covers without review.
 */ -}}
-[
-  "docker",
-  "pgrep",
-  "ps",
-  "surge-cli --raw dump active",
-  "surge-cli --raw dump policy",
-  "surge-cli --raw dump policy-group-sub-policies",
-  "surge-cli dns lookup",
-  "surge-cli dns trace",
-  "surge-cli dump active",
-  "surge-cli dump policy",
-  "surge-cli dump policy-group-sub-policies",
-  "surge-cli proxy-runtime-status",
-  "surge-cli rule explain",
-  "surge-cli rule match",
-  "surge-cli rule temp list",
-  "surge-cli status",
-  "surge-cli summary",
-  "surge-cli version"
-]
+{{- $commands := list "docker" "pgrep" "ps" -}}
+{{- if eq . "claude" -}}
+  {{- $commands = concat $commands (list "chezmoi" "codex" "git" "snow" "surge-cli") | sortAlpha -}}
+{{- else -}}
+  {{- $commands = concat $commands (list
+    "surge-cli --raw dump active"
+    "surge-cli --raw dump policy"
+    "surge-cli --raw dump policy-group-sub-policies"
+    "surge-cli dns lookup"
+    "surge-cli dns trace"
+    "surge-cli dump active"
+    "surge-cli dump policy"
+    "surge-cli dump policy-group-sub-policies"
+    "surge-cli proxy-runtime-status"
+    "surge-cli rule explain"
+    "surge-cli rule match"
+    "surge-cli rule temp list"
+    "surge-cli status"
+    "surge-cli summary"
+    "surge-cli version"
+  ) -}}
+  {{- if eq . "agy" -}}
+    {{- /* Each segment needs a rule. Drop a command once it works sandboxed, including any .git writes, Keychain or socket access. */ -}}
+    {{- $commands = concat $commands (list
+      "cd" "gh" "git add" "git cherry-pick" "git commit" "git merge"
+      "git rebase" "git revert" "git tag" "mk" "rex" "rexume"
+    ) -}}
+  {{- end -}}
+{{- end -}}
+{{- $commands | toJson -}}

@@ -1,11 +1,13 @@
 #!/bin/zsh
+PATH=/opt/homebrew/bin:/usr/bin:/bin
 
 # Prints the shared reminders for the event that runs this hook; its stdout becomes developer
 # context after the compaction summary (SessionStart, compact source) or for the turn
 # (UserPromptSubmit). The summary can drop the evidence reminder of the prompt it replaced,
 # so compaction repeats it. Codex ignores matchers for UserPromptSubmit, so the link rule
 # also covers links found after tool calls.
-case $(jq -r .hook_event_name) in
+{ read -r event; read -r transcript; } < <(jq -r '.hook_event_name, (.transcript_path // "")')
+case $event in
 SessionStart)
   cat <<'REMINDER'
 {{ includeTemplate "agents/reminders/compaction.md" . | trim }}
@@ -19,5 +21,13 @@ UserPromptSubmit)
 
 When producing Markdown, do not preserve or create a links block. Every link-bearing sentence must state requested substantive content beyond the link relationship. Put each useful URL on descriptive link text in the existing sentence about the fact or action it supports; never add a separate see, tracking, related, or reference sentence, paragraph, list, or section merely to retain it. Preserve literal or separate URLs only when the requested format or artifact purpose requires them.
 REMINDER
+  [[ -f $transcript ]] || exit 0
+  count=$(rg --no-config -c '^\{[^{}]*"type":"compacted"' -- "$transcript" 2>/dev/null)
+  if (( count >= 4 )); then
+    sed "s/{n}/$count/" <<'REMINDER'
+
+{{ includeTemplate "agents/reminders/handoff.md" . | trim }}
+REMINDER
+  fi
   ;;
 esac

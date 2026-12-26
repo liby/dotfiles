@@ -28,5 +28,5 @@
       "/private/tmp/claude-{{ .chezmoi.uid }}/plugin-tool-staging"
     ]
   },
-  "excludedCommands": {{ includeTemplate "sandbox/excluded-commands.json" . | fromJson | toPrettyJson | indent 2 | trim }}
+  "excludedCommands": {{ includeTemplate "sandbox/excluded-commands.json" "pi" | fromJson | toPrettyJson | indent 2 | trim }}
 }

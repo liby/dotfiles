@@ -14,10 +14,12 @@ const WRITE_LIST_SOURCES = [
   ".chezmoitemplates/codex/config.toml",
   "private_dot_pi/private_agent/extensions/sandbox.json.tmpl",
 ];
-test("agent-writable ~/.config paths come only from the credential-directory registry", () => {
+test("only chezmoi's state file is writable under ~/.config outside the credential registry", () => {
   for (const path of WRITE_LIST_SOURCES) {
-    expect({ path, entries: read(path).match(/"(?:~|\{\{ \.chezmoi\.homeDir \}\})\/\.config(?:\/[^"]*)?"/g) ?? [] }).toEqual({ path, entries: [] });
+    const entries = read(path).match(/"(?:~|\{\{ \.chezmoi\.homeDir \}\})\/\.config(?:\/[^"]*)?"/g) ?? [];
+    expect(entries, path).toEqual(path.endsWith("/allowed-write-paths.json") ? ['"~/.config/chezmoi/chezmoistate.boltdb"'] : []);
   }
+  expect(read(".chezmoitemplates/antigravity/settings.json")).not.toMatch(/write_file\([^)]*\/\.config\b/);
 });
 
 // The write list is derived by template lookup of `allowWrite`, so a misspelt
