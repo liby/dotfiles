@@ -1,6 +1,8 @@
 {{ includeTemplate "agents/authority.md" . }}
 {{ includeTemplate "agents/protected-inputs.md" . }}
 {{ includeTemplate "agents/tools.md" . }}
+The terminal sandbox makes `.git` read-only, including in linked worktrees. Set `BypassSandbox: true` on the first attempt for each authorized Git write. Run reads separately in the sandbox.
+
 {{ includeTemplate "agents/delegation.md" . }}
 {{ includeTemplate "agents/coding-principles.md" . }}
 {{ includeTemplate "agents/delivery.md" . }}

@@ -38,10 +38,10 @@ jobs:
         run: python3 -m unittest discover --start-directory .github/tests
       - name: Test Git push hook
         run: bash dot_config/git/git-protect-branches.test.sh
-      - name: Install zsh
+      - name: Install zsh and ripgrep
         run: |
           sudo apt-get update
-          sudo apt-get install --yes --no-install-recommends -o Acquire::Retries=3 zsh
+          sudo apt-get install --yes --no-install-recommends -o Acquire::Retries=3 zsh ripgrep
       - name: Test portable agent hooks
         run: |
           for t in dot_claude/hooks/*.test.sh; do

@@ -1,5 +1,3 @@
-const evidence = {{ includeTemplate "agents/reminders/evidence.md" . | trim | toJson }};
-const compaction = {{ includeTemplate "agents/reminders/compaction.md" . | trim | toJson }};
 const home = process.env.HOME!;
 const gemini = home + "/.gemini/";
 const event = await Bun.stdin.json();
@@ -59,37 +57,49 @@ function checkOutput() {
   return { overwriteResult: "Output withheld because it may contain secrets (" + [...rules].sort().join(", ") + ")." };
 }
 
-function pendingCheckpoint(path: string) {
-  if (!path.startsWith(gemini + "antigravity-cli/brain/")) return false;
+function checkpoints(path: string, evidence: string, first: boolean) {
+  if (!path.startsWith(gemini + "antigravity-cli/brain/")) return {};
   try {
     // One invocation can append a checkpoint, a reply and several tool results.
     const log = Buffer.from(Bun.mmap(path, { shared: false }).buffer);
+    let pending: boolean | undefined;
+    let count = 0;
     let end = log.length;
-    while (end > 1) {
+    while (end > 1 && (first || pending === undefined)) {
       const start = log.lastIndexOf(10, end - 2) + 1;
-      const step = JSON.parse(log.toString("utf8", start, end));
-      if (step.type === "CHECKPOINT") return true;
-      if (step.type === "SYSTEM_MESSAGE" && step.content?.includes(evidence)) return false;
+      const line = log.subarray(start, end);
       end = start;
+      if (!line.includes("CHECKPOINT") && (pending !== undefined || !line.includes("SYSTEM_MESSAGE"))) continue;
+      const step = JSON.parse(line.toString());
+      if (step.type === "CHECKPOINT") {
+        pending ??= true;
+        count++;
+      } else if (step.type === "SYSTEM_MESSAGE" && step.content?.includes(evidence)) {
+        pending ??= false;
+      }
     }
+    return { pending, count };
   } catch {
     // A missing or incomplete transcript must not suppress the turn's evidence reminder.
+    return {};
   }
-  return false;
 }
 
-function handle() {
+async function handle() {
   const path = (event.transcriptPath ?? "").replace(/^~\//, home + "/");
   if (path.startsWith(gemini + "antigravity/") || path.startsWith(gemini + "antigravity-ide/")) return {};
   if (event.hookEventName === "PreToolUse") return checkTool();
   if (event.hookEventName === "PostToolUse") return checkOutput();
   if (event.hookEventName === "PreInvocation") {
-    const compacted = pendingCheckpoint(path);
-    if (!compacted && (event.invocationNum ?? 0) !== 0) return {};
-    const message = compacted ? compaction + "\n\n" + evidence : evidence;
+    const { evidence, compaction, handoff } = await import(import.meta.dir + "/reminders.ts");
+    const first = (event.invocationNum ?? 0) === 0;
+    const { pending, count = 0 } = checkpoints(path, evidence, first);
+    if (!first && !pending) return {};
+    let message = pending ? compaction + "\n\n" + evidence : evidence;
+    if (first && count >= 4) message += "\n\n" + handoff.replace("{n}", String(count));
     return { injectSteps: [{ systemMessage: { systemMessage: message } }] };
   }
   return {};
 }
 
-console.log(JSON.stringify(handle()));
+console.log(JSON.stringify(await handle()));

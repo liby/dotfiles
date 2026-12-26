@@ -1,14 +1,17 @@
 import { expect, test } from "bun:test";
 
 type Message = { role: string; timestamp: number; content?: string };
-type Context = (event: { messages: Message[] }) => { messages: Message[] } | undefined;
+const branch = (count: number) => ({ sessionManager: { getBranch: () => Array(count).fill({ type: "compaction" }) } });
+type Context = (event: { messages: Message[] }, ctx?: ReturnType<typeof branch>) => { messages: Message[] } | undefined;
 
 const fragment = async (name: string) =>
   (await Bun.file(new URL(`../../../.chezmoitemplates/agents/reminders/${name}.md`, import.meta.url)).text()).trim();
 const compaction = await fragment("compaction");
 const evidence = await fragment("evidence");
+const handoff = await fragment("handoff");
 const template = await Bun.file(new URL("./reminders.ts.tmpl", import.meta.url)).text();
 const source = template
+  .replace('{{ includeTemplate "agents/reminders/handoff.md" . | trim | toJson }}', JSON.stringify(handoff))
   .replace('{{ includeTemplate "agents/reminders/compaction.md" . | trim | toJson }}', JSON.stringify(compaction))
   .replace('{{ includeTemplate "agents/reminders/evidence.md" . | trim | toJson }}', JSON.stringify(evidence));
 const script = new Bun.Transpiler({ loader: "ts" }).transformSync(source);
@@ -16,7 +19,7 @@ const { default: register } = await import(`data:text/javascript;base64,${Buffer
 let context: Context;
 register({ on: (event: string, handler: Context) => {
   expect(event).toBe("context");
-  context = handler;
+  context = (event, ctx = branch(1)) => handler(event, ctx);
 } });
 
 const reminder = (content: string) => expect.objectContaining({ role: "custom", content, display: false });
@@ -52,4 +55,14 @@ test("keeps the evidence reminder after in-turn compaction leaves no prompt", ()
   const summary = { role: "compactionSummary", timestamp: 10 };
   const kept = { role: "toolResult", timestamp: 2 };
   expect(context({ messages: [summary, kept] })?.messages).toEqual([summary, kept, reminder(compaction), reminder(evidence)]);
+});
+
+test("limits handoff to prompts after the fourth compaction on this branch", () => {
+  const messages = [
+    { role: "compactionSummary", timestamp: 10 },
+    { role: "user", timestamp: 2 },
+    { role: "user", timestamp: 11 },
+  ];
+  const before = context({ messages }, branch(3))!.messages;
+  expect(context({ messages }, branch(4))?.messages).toEqual([...before, reminder(handoff.replace("{n}", "4"))]);
 });
