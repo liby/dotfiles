@@ -74,6 +74,8 @@ Never adopt `~/.pi/agent` wholesale: it holds credentials, sessions, and trust d
 
 The model and trusted folders are left to each Mac. The settings modifier replaces whole top-level keys, so anything `agy` saved under `permissions` is lost on apply. The desktop app and IDE share `~/.gemini/config/hooks.json`, so the [CLI adapter](../dot_gemini/antigravity-cli/private_hooks.ts.tmpl) skips their transcripts.
 
+Even when `agy` withholds a tool result from the model, a [scan of saved sessions](SETUP.md#check-saved-sessions-for-exposed-credentials) can still find the original in both the step output file and the SQLite database.
+
 ## Rex integration
 
 Rex owns its agent hooks. The app and server update themselves but leave the installed hooks and skills as they were, and an outdated hook silently leaves agents without pane context, because its command hides errors. The unattended job therefore reruns `rex skill setup`. [Claude's settings](../.chezmoitemplates/claude/settings.json) and [Codex's hooks](../.chezmoitemplates/codex/hooks.json) leave Rex's entries out, and apply [carries the live ones over](../.chezmoitemplates/agents/merge-rex-hooks.tmpl). Codex asks for trust again after a hook changes or moves.

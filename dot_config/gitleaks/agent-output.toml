@@ -1,0 +1,19 @@
+# Short Basic credentials are base64 user and password pairs. Other tokens need
+# a higher floor to skip placeholders such as undefined. The URL entropy floor
+# excludes common examples such as password and changeme.
+[extend]
+useDefault = true
+
+[[rules]]
+id = "authorization-header"
+description = "Credential in an Authorization header"
+regex = '''(?i)\bauthorization\\?["']?\s*:\s*\\?["']?(?:basic\s+([A-Za-z0-9+/]{8,}={0,2})|(?:apikey|bearer|token)\s+([A-Za-z0-9._~+/=-]{20,}))'''
+keywords = ["authorization"]
+
+[[rules]]
+id = "uri-credential"
+description = "Password embedded in a URL"
+regex = '''\b[a-zA-Z][a-zA-Z0-9+.-]*://[^\s:/@]*:([^\s/@<$][^\s/@]{7,})@[^\s/]+'''
+secretGroup = 1
+entropy = 3.0
+keywords = ["://"]

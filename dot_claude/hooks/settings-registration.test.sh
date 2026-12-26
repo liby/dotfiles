@@ -53,17 +53,13 @@ section() {
   printf '\n== %s ==\n' "$1"
 }
 
-AGENT_GUARD="/opt/homebrew/opt/agent-guard/bin/agent-guard --runtime claude"
+AGENT_GUARD="/opt/homebrew/opt/agent-guard/bin/agent-guard --runtime claude --claude-sandbox-git"
 # `rexume install` recognizes its hook by this command; see CONCEPTS.md#rex-integration.
 REXUME_HOOK="rexume report claude"
 
 section "required coverage"
 for tool in Bash Read Edit Write Grep; do expect_runs PreToolUse "$tool" "$AGENT_GUARD"; done
 for tool in Edit Write; do expect_runs PreToolUse "$tool" "~/.claude/hooks/pre-edit-warn-chezmoi.sh"; done
-expect_runs PreToolUse Bash "~/.claude/hooks/pre-bash-check-git-writes.sh"
-# A failed command's output reaches the model too, so the scan runs on both events.
-expect_runs PostToolUse Bash "~/.claude/hooks/post-bash-scan-secrets.sh"
-expect_runs PostToolUseFailure Bash "~/.claude/hooks/post-bash-scan-secrets.sh"
 expect_runs PreCompact "" "~/.claude/hooks/pre-compact-instructions.sh"
 for event in SessionStart UserPromptSubmit Stop StopFailure; do expect_runs "$event" "" "$REXUME_HOOK"; done
 expect_runs UserPromptSubmit "" "~/.claude/hooks/reminders.sh"

@@ -58,6 +58,12 @@ Use [chezmoi's daily workflow](https://www.chezmoi.io/user-guide/daily-operation
 
 [Editing encrypted files](https://www.chezmoi.io/reference/commands/edit-encrypted/) requires a YubiKey and should not be delegated to an agent.
 
+### Check saved sessions for exposed credentials
+
+Close active sessions before running [`scan-session-secrets`](../dot_local/bin/executable_scan-session-secrets). It checks JSONL transcripts, compressed Codex rollouts, Claude Code tool results (`.txt`, `.json`), and Antigravity CLI databases and text files (`.txt`, `.log`, `.md`, `.json`). It saves no report. Keep the output private because paths can identify projects.
+
+To check only a copy, run `scan-session-secrets --root codex=/path/to/copy codex`. Without the final `codex`, the other agents' stores are scanned too. Run `scan-session-secrets --help` for exit codes and how to read the results.
+
 ### Rerun a setup script
 
 Check the source filename in [`.chezmoiscripts/`](../.chezmoiscripts/) and use the matching example. On a fresh init, status already shows `R` for every script. Plain `run_after_` scripts run on every full apply.
@@ -98,6 +104,7 @@ If your new YubiKey carries a different key, insert it and [rerun each script](#
 
 Review the commits since the last version applied on this Mac, including any upstream changes merged into a fork.
 
+- Upgrade [agent-guard](CONCEPTS.md#agent-guard) to 0.8.33 or later before applying Claude Code settings. Earlier versions reject `--claude-sandbox-git` and block tool calls. The package installer skips upgrades.
 - Check retired files and fields for local changes before removing them. A clean `chezmoi status` [can miss obsolete settings](CONCEPTS.md#configuration-ownership).
 - Follow any new manual steps in [Set up a new Mac](#set-up-a-new-mac), including sign-ins. `chezmoi apply` skips these.
 - If `.chezmoi.toml.tmpl` changed, run [`chezmoi init`](https://www.chezmoi.io/reference/commands/init/) before applying to regenerate this Mac's configuration.
