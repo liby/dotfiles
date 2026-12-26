@@ -10,7 +10,7 @@ const reminders = {
 // Each copy stays where it was first inserted, as Claude Code and Codex keep theirs, so
 // earlier requests remain a cacheable prefix of later ones.
 export default function (pi: ExtensionAPI) {
-  pi.on("context", (event, ctx) => {
+  pi.on("context_with_system", (event, ctx) => {
     const messages = [...event.messages];
     const inserts: { names: (keyof typeof reminders)[]; at: number; timestamp: number }[] = [];
 
@@ -31,15 +31,22 @@ export default function (pi: ExtensionAPI) {
     });
 
     if (inserts.length === 0) return;
+    // Pi sends custom messages as user text and folds unsupported system messages into the initial prompt.
+    const compat = ctx.model?.compat;
+    const inline = compat && "supportsMidConvoSystemMessages" in compat && compat.supportsMidConvoSystemMessages;
     // Insert from the end so positions found in the original context stay valid.
     for (const { names, at, timestamp } of inserts.sort((a, b) => b.at - a.at)) {
-      messages.splice(at, 0, ...names.map((name) => ({
-        role: "custom",
-        customType: `${name}-reminder`,
-        content: name === "handoff" ? reminders.handoff.replace("{n}", String(count)) : reminders[name],
-        display: false,
-        timestamp,
-      })));
+      messages.splice(at, 0, ...names.map((name): typeof messages[number] => {
+        const content = name === "handoff" ? reminders.handoff.replace("{n}", String(count)) : reminders[name];
+        if (inline) return { role: "system", content, timestamp };
+        return {
+          role: "custom",
+          customType: `${name}-reminder`,
+          content: `<system-reminder>\n${content}\n</system-reminder>`,
+          display: false,
+          timestamp,
+        };
+      }));
     }
     return { messages };
   });
