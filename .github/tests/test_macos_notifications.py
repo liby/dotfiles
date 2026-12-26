@@ -64,7 +64,7 @@ class ReconcileTest(unittest.TestCase):
 
 class ApplyTest(unittest.TestCase):
     def setUp(self):
-        self.policy = patch.object(notifications, "POLICY", {"target": {"allow": True}})
+        self.policy = patch.object(notifications, "POLICY", {"target": {"allow": True, "app": "Target"}})
         self.version = patch.object(notifications.platform, "mac_ver", return_value=("27.0.1", (), ""))
         self.policy.start()
         self.version.start()
@@ -87,11 +87,11 @@ class ApplyTest(unittest.TestCase):
         self.addCleanup(restart.stop)
 
     def exported(self, flags):
+        apps = [{"bundle-id": "unrelated", "flags": 1 << 60, "registration": b"other-opaque"}]
+        if flags is not None:
+            apps.insert(0, {"bundle-id": "target", "flags": flags, "registration": b"opaque"})
         return subprocess.CompletedProcess([], 0, stdout=plistlib.dumps({
-            "apps": [
-                {"bundle-id": "target", "flags": flags, "registration": b"opaque"},
-                {"bundle-id": "unrelated", "flags": 1 << 60, "registration": b"other-opaque"},
-            ],
+            "apps": apps,
             "global": {"preserve": True},
         }))
 
@@ -126,24 +126,24 @@ class ApplyTest(unittest.TestCase):
         self.assertTrue(self.pending_reload.exists())
 
     def test_already_missing_registration_is_allowed_but_new_loss_is_an_error(self):
-        policy = {"target": {"allow": True}, "late": {"allow": True}}
+        notifications.POLICY.update({
+            "late": {"allow": True, "app": "Browser"},
+            "helper": {"allow": True, "app": "Browser"},
+            "muted": {"allow": False, "app": "Muted"},
+        })
         for target_lost in (False, True):
             with self.subTest(target_lost=target_lost):
-                readback = self.exported(1 << 25)
-                if target_lost:
-                    preferences = plistlib.loads(readback.stdout)
-                    preferences["apps"] = [app for app in preferences["apps"] if app["bundle-id"] != "target"]
-                    readback.stdout = plistlib.dumps(preferences)
+                readback = self.exported(None if target_lost else 1 << 25)
                 replies = [self.exported(0), subprocess.CompletedProcess([], 0), readback]
-                with patch.object(notifications, "POLICY", policy):
-                    with patch.object(notifications.subprocess, "run", side_effect=replies):
-                        with patch("builtins.print") as output:
-                            if target_lost:
-                                with self.assertRaises(SystemExit):
-                                    notifications.main()
-                            else:
+                with patch.object(notifications.subprocess, "run", side_effect=replies):
+                    with patch.object(notifications.sys, "stderr", io.StringIO()) as stderr:
+                        if target_lost:
+                            with self.assertRaises(SystemExit):
                                 notifications.main()
-                self.assertTrue(any("late" in call.args[0] for call in output.call_args_list))
+                        else:
+                            notifications.main()
+                self.assertEqual(stderr.getvalue().count("Browser"), 1)
+                self.assertNotIn("Muted", stderr.getvalue())
                 self.assertEqual(self.pending_reload.exists(), target_lost)
 
     def test_failed_reload_is_retried_when_preferences_already_match(self):
@@ -221,9 +221,9 @@ class ApplyTest(unittest.TestCase):
                     self.store.parent.mkdir(parents=True)
                     self.store.touch()
                 with patch.object(notifications.subprocess, "run", return_value=reply) as run:
-                    with patch("builtins.print") as output:
+                    with patch.object(notifications.sys, "stderr", io.StringIO()) as stderr:
                         notifications.main()
-                self.assertIn("target", output.call_args.args[0])
+                self.assertIn("Target", stderr.getvalue())
                 self.assertEqual(run.call_count, 1)
                 self.restart.assert_not_called()
 

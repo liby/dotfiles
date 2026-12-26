@@ -19,7 +19,8 @@ function run([mark]) {
       return url.isNil() || $.NSBundle.bundleWithURL(url).bundleIdentifier.js !== id
     })
     if (missing.length) {
-      console.log(`${mark} Set ${name} for .${missing.join(', .')} in Finder (Get Info, Change All)`)
+      const types = new Intl.ListFormat('en').format(missing.map(ext => `.${ext}`))
+      console.log(`${mark} Set ${name} as the default app for ${types} files in Finder`)
     }
   }
 }
