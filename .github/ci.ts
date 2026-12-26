@@ -8,10 +8,10 @@ export const inputs = {
     "dot_config/uv/uv.toml",
   ],
   hooks: [
-    "dot_claude/hooks/executable_post-bash-scan-secrets.sh",
-    "dot_claude/hooks/post-bash-scan-secrets.test.sh",
-    "dot_claude/hooks/post-bash-scan-secrets.toml",
     "dot_claude/scripts",
+    "dot_config/gitleaks/agent-output.toml",
+    "dot_local/bin/executable_scan-session-secrets",
+    "dot_local/bin/scan-session-secrets.test.py",
     "dot_local/share/claude-launcher",
     "dot_zprofile",
     "dot_zshenv",

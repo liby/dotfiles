@@ -114,7 +114,7 @@
         "hooks": [
           {
             "type": "command",
-            "command": "/opt/homebrew/opt/agent-guard/bin/agent-guard --runtime claude",
+            "command": "/opt/homebrew/opt/agent-guard/bin/agent-guard --runtime claude --claude-sandbox-git",
             "timeout": 5,
             "onFailure": "block"
           }
@@ -126,40 +126,6 @@
           {
             "type": "command",
             "command": "~/.claude/hooks/pre-edit-warn-chezmoi.sh",
-            "timeout": 10
-          }
-        ]
-      },
-      {
-        "matcher": "Bash",
-        "hooks": [
-          {
-            "type": "command",
-            "command": "~/.claude/hooks/pre-bash-check-git-writes.sh",
-            "timeout": 10
-          }
-        ]
-      }
-    ],
-    "PostToolUse": [
-      {
-        "matcher": "Bash",
-        "hooks": [
-          {
-            "type": "command",
-            "command": "~/.claude/hooks/post-bash-scan-secrets.sh",
-            "timeout": 10
-          }
-        ]
-      }
-    ],
-    "PostToolUseFailure": [
-      {
-        "matcher": "Bash",
-        "hooks": [
-          {
-            "type": "command",
-            "command": "~/.claude/hooks/post-bash-scan-secrets.sh",
             "timeout": 10
           }
         ]

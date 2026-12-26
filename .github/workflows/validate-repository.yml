@@ -45,7 +45,6 @@ jobs:
       - name: Test portable agent hooks
         run: |
           for t in dot_claude/hooks/*.test.sh; do
-            [[ $t == dot_claude/hooks/post-bash-scan-secrets.test.sh ]] && continue
             echo "== $t"
             bash "$t"
           done
@@ -139,14 +138,12 @@ jobs:
         uses: actions/checkout@v7.0.1
         with:
           persist-credentials: false
-      # The Brewfile installs the scanner the hook runs, so the test takes it
-      # from the same channel rather than a pinned copy machines never run.
-      - name: Install the secret scanner
-        run: brew install gitleaks
+      - name: Install session scanner dependencies
+        run: brew install gitleaks python
       - name: Test Claude launcher
         run: zsh dot_local/share/claude-launcher/bin/claude.test.zsh
-      - name: Test the secret scanner hook
-        run: bash dot_claude/hooks/post-bash-scan-secrets.test.sh
+      - name: Test the session secret scanner
+        run: /opt/homebrew/opt/python/bin/python3 -I dot_local/bin/scan-session-secrets.test.py
       - name: Test Claude scripts
         run: |
           for t in dot_claude/scripts/*.test.sh; do

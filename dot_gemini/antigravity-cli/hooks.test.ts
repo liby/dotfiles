@@ -20,7 +20,8 @@ mkdirSync(cli + "/brain/test", { recursive: true });
 writeFileSync(cli + "/hooks.ts", source
   .replace('{{ includeTemplate "agents/reminders/evidence.md" . | trim | toJson }}', JSON.stringify(evidence))
   .replace('{{ includeTemplate "agents/reminders/compaction.md" . | trim | toJson }}', JSON.stringify(compaction))
-  .replace("/opt/homebrew/opt/agent-guard/bin/agent-guard", home + "/guard"));
+  .replace("/opt/homebrew/opt/agent-guard/bin/agent-guard", home + "/guard")
+  .replace("/opt/homebrew/opt/gitleaks/bin/gitleaks", home + "/gitleaks"));
 
 function invoke(hookEventName: string, fields: object, name?: string) {
   const [entry] = registry[hookEventName];
@@ -56,14 +57,30 @@ test("checks the command or path before consulting chezmoi and blocks a missing 
   expect(invoke("PreToolUse", { CommandLine: "pwd" }, "run_command").decision).toBe("deny");
 });
 
-test("withholds flagged results and results the scanner could not check", () => {
-  const scanner = hooks + "/post-bash-scan-secrets.sh";
-  executable(scanner, `case "$(cat)" in
-    *flagged*) echo '{"hookSpecificOutput":{"additionalContext":"warning"}}';;
-    *) echo '{}';;
+test("withholds command and task output unless Gitleaks reports it clean", () => {
+  const scanner = home + "/gitleaks";
+  executable(scanner, `
+  for flag in "--config $HOME/.config/gitleaks/agent-output.toml" "--ignore-gitleaks-allow" "--gitleaks-ignore-path /dev/null"; do
+    case " $* " in *" $flag "*) ;; *) exit 1;; esac
+  done
+  case "$(cat)" in
+    *flagged*) echo '[{"RuleID":"sample","Match":"private"}]';;
+    *broken*) echo "[]"; exit 1;;
+    *malformed*) echo '[{"Match":"private"}]';;
+    *) echo '[]';;
   esac`);
   expect(invoke("PostToolUse", { result: "ordinary" }, "run_command")).toEqual({});
-  expect(invoke("PostToolUse", { error: "flagged" }, "manage_task")).toEqual({ overwriteResult: "warning" });
+  for (const reply of [
+    invoke("PostToolUse", { result: "flagged" }, "run_command"),
+    invoke("PostToolUse", { error: "flagged" }, "manage_task"),
+  ]) {
+    expect(reply.overwriteResult).toContain("sample");
+    expect(reply.overwriteResult).not.toContain("private");
+  }
+  expect(invoke("PostToolUse", { result: "broken" }, "run_command").overwriteResult).toBeTruthy();
+  const { overwriteResult } = invoke("PostToolUse", { result: "malformed" }, "run_command");
+  expect(overwriteResult).toBeTruthy();
+  expect(overwriteResult).not.toContain("private");
   unlinkSync(scanner);
   expect(invoke("PostToolUse", { result: "ordinary" }, "run_command").overwriteResult).toBeTruthy();
 });
