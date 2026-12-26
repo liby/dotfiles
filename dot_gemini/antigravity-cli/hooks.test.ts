@@ -105,4 +105,6 @@ test("reminds once per checkpoint and suggests handoff only at the start of a tu
   expect(message(0, ...three, ...automatic, "CHECKPOINT", sent, "USER_INPUT")).toBe(evidence + "\n\n" + handoff.replace("{n}", "5"));
   expect(message(3, ...automatic, sent, "PLANNER_RESPONSE")).toBeUndefined();
   expect(message(4, ...three, sent, ...automatic, { type: "SYSTEM_MESSAGE", content: "other hook" })).toBe(both);
+  writeFileSync(transcriptPath, '{"type":"CHECKPOINT"\n' + '{"type":"CHECKPOINT"}\n'.repeat(4));
+  expect(invoke("PreInvocation", { invocationNum: 0 }).injectSteps[0].systemMessage.systemMessage).toBe(both);
 });

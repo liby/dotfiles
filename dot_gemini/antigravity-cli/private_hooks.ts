@@ -59,10 +59,10 @@ function checkOutput() {
 
 function checkpoints(path: string, evidence: string, first: boolean) {
   if (!path.startsWith(gemini + "antigravity-cli/brain/")) return {};
+  let pending: boolean | undefined;
   try {
     // One invocation can append a checkpoint, a reply and several tool results.
     const log = Buffer.from(Bun.mmap(path, { shared: false }).buffer);
-    let pending: boolean | undefined;
     let count = 0;
     let end = log.length;
     while (end > 1 && (first || pending === undefined)) {
@@ -80,8 +80,8 @@ function checkpoints(path: string, evidence: string, first: boolean) {
     }
     return { pending, count };
   } catch {
-    // A missing or incomplete transcript must not suppress the turn's evidence reminder.
-    return {};
+    // An older broken record invalidates the count but not a newer checkpoint.
+    return { pending };
   }
 }
 
