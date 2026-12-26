@@ -1,7 +1,7 @@
 {{ includeTemplate "agents/authority.md" . }}
 {{ includeTemplate "agents/protected-inputs.md" . }}
 {{ includeTemplate "agents/tools.md" . }}
-The terminal sandbox makes `.git` read-only, including in linked worktrees. Set `BypassSandbox: true` on the first attempt for each authorized Git write. Run reads separately in the sandbox.
+The terminal sandbox makes `.git` read-only even in linked worktrees and blocks the Rex socket and process inspection. Set `BypassSandbox: true` on the first attempt for each authorized Git write, `rex` or `rexume` call to the Rex server, or `ps` or `pgrep` query. Run Git reads and CLI help separately in the sandbox.
 
 {{ includeTemplate "agents/delegation.md" . }}
 {{ includeTemplate "agents/coding-principles.md" . }}
