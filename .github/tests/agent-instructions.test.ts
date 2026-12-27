@@ -1,7 +1,7 @@
 import { describe, expect, test } from "bun:test";
 import { existsSync, readFileSync } from "node:fs";
 import { join, resolve } from "node:path";
-import { inputs } from "../ci";
+import { inputs, shared } from "../ci";
 
 const ROOT = resolve(import.meta.dir, "../..");
 const read = (path: string) => readFileSync(join(ROOT, path), "utf8");
@@ -47,7 +47,7 @@ test("pre-action route triggers name existing paths", () => {
 test("the required job covers each path filter and its inputs exist", () => {
   const workflow = Bun.YAML.parse(read(".github/workflows/validate-repository.yml"));
   expect(workflow.jobs.required.needs.sort()).toEqual(["contracts", ...Object.keys(inputs)].sort());
-  for (const paths of Object.values(inputs)) {
+  for (const paths of [shared, ...Object.values(inputs)]) {
     for (const path of paths) expect(exists(path), path).toBe(true);
   }
 });
