@@ -8,7 +8,6 @@ export GOTOOLCHAIN=local
 # glab still reads ~/.config/glab-cli before its macOS default under ~/Library/Application Support,
 # but only so configurations made before that default keep working; select it explicitly.
 export GLAB_CONFIG_DIR="$HOME/.config/glab-cli"
-export ORACLE_ENGINE="browser"
 # Pi sends a copy to the viewing terminal over OSC 52 only in an SSH or Mosh session, which a Rex
 # pane viewed from the other Mac is not, so its copies would stay on the hosting Mac.
 export PI_CLIPBOARD_OSC52=1

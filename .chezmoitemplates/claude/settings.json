@@ -52,7 +52,6 @@
     "defaultMode": "auto",
     "allow": [
       "Bash(codex:*)",
-      "Bash(oracle:*)",
       "Bash(pi:*)",
       "Bash(snow:*)",
       "Edit",

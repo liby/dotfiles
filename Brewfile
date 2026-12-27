@@ -4,7 +4,6 @@ tap "getsentry/tools"
 tap "inngest/tap"
 tap "resend/cli"
 tap "shaharia-lab/tap"
-tap "steipete/tap"
 
 # Static checker for GitHub Actions workflow files
 brew "actionlint"
@@ -50,8 +49,6 @@ brew "lychee"
 brew "mas"
 # Simple tool to make locally trusted development certificates
 brew "mkcert"
-# Bundle prompts + files for second-model review
-brew "steipete/tap/oracle", trusted: true
 # Pinentry for GPG on Mac
 brew "pinentry-mac"
 # Pluggable multi-language version manager
