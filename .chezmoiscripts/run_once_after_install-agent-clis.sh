@@ -21,10 +21,10 @@ if [[ ! -x "$HOME/.local/bin/pi" ]]; then
   }
 fi
 
-# twg has no Homebrew formula. Its installer asks on the terminal to accept Atlassian's terms, so it
-# runs outside step, and it always schedules an upkeep LaunchAgent; twg refreshes OAuth on demand
-# and unattended-upgrades upgrades it, so that agent is turned off.
+# Run the installer outside step so it can ask for acceptance of Atlassian's terms.
 if [[ ! -x "$HOME/.local/bin/twg" ]]; then
   curl -fsSL https://teamwork-graph.atlassian.com/cli/install | bash -s -- --skip-skills --skip-login
-  step "$HOME/.local/bin/twg" upkeep disable
 fi
+# A retry can find the binary while the installer's LaunchAgent is still active.
+# twg refreshes OAuth on demand and unattended-upgrades handles upgrades.
+step "$HOME/.local/bin/twg" upkeep disable
