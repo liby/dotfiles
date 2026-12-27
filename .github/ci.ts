@@ -1,5 +1,7 @@
 import { $ } from "bun";
 
+export const shared = [".github/ci.ts", ".github/workflows/validate-repository.yml", ".github/workflows/actions.lock"];
+
 export const inputs = {
   lockfile: [".github/workflows"],
   resolve: [
@@ -23,7 +25,6 @@ export const inputs = {
 if (import.meta.main) {
   const checks: string[] = [];
   if (process.env.GITHUB_EVENT_NAME === "pull_request") {
-    const shared = [".github/ci.ts", ".github/workflows/validate-repository.yml", ".github/workflows/actions.lock"];
     for (const [job, paths] of Object.entries(inputs)) {
       const changed = await $`git diff --no-renames --name-only HEAD^1 HEAD -- ${shared} ${paths}`.text();
       if (changed) checks.push(job);

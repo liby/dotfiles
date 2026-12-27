@@ -88,7 +88,9 @@ https://user:password@db.internal/
 
     def test_gaps_do_not_hide_later_findings(self):
         record = self.codex / "unfinished.jsonl"
-        text = f'line one\nconst API_TOKEN = "{secrets.token_urlsafe(24)}";\n'
+        # Random values can match the generic-api-key allowlists even at high entropy.
+        value = base64.urlsafe_b64encode(bytes(range(24))).decode()
+        text = f'line one\nconst API_TOKEN = "{value}";\n'
         record.write_text('{"message":\n' + json.dumps({"payload": {"output": text}}))
         saved = self.claude / "tool-results/output.json"
         saved.write_text(json.dumps({"text": text}, indent=2))

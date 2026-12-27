@@ -40,7 +40,7 @@ Applications write their own state into the files that [`modify_` sources](https
 
 Manage portable preferences, including interaction habits. Do not declare a value that matches the application's default unless it enforces a boundary or the application has been seen to change it.
 
-Importing [`input-source-pro/settings.json`](../.chezmoitemplates/input-source-pro/settings.json) replaces all of the app's settings without asking, so export changes made in the app first. The macOS defaults script writes whole arrays, so it removes a Dock tile, stack, or input source added by hand.
+Export local changes before importing [`input-source-pro/settings.json`](../.chezmoitemplates/input-source-pro/settings.json). The import URL replaces rules, keyboard configurations and shortcuts without confirmation, but can leave preferences omitted from the export unchanged. The macOS defaults script writes whole arrays, so it removes a Dock tile, stack, or input source added by hand.
 
 ### Shell startup
 
