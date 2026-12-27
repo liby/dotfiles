@@ -43,7 +43,6 @@ An allow match skips the auto-mode classifier, except for documented cases such 
 - Declare a new credential path to the shared [agent guard](../../.github/CONCEPTS.md#agent-guard) first. Add a `Read` or `Edit` deny only for what the guard cannot reach, because Claude also applies those rules to every sandboxed process.
 - Put a credential directory in `sandbox.filesystem.denyRead`, not a `Read(<dir>/**)` deny: after a `cd` into a target Claude cannot resolve, such a rule denies every relative read. Add no `Bash(*name*)` deny: it blocks commands that merely mention the name and misses a glob that matches it.
 - Keep bare `Bash`, `PowerShell`, `Agent`, `Monitor`, and wildcarded interpreters, shells, or package-manager `run` commands out of `permissions.allow`: `auto` mode strips them before matching.
-- `Bash(oracle:*)` is allowed because Oracle sessions outlive the Skill turn whose frontmatter preapproves it.
 - `Bash(codex:*)` and `Bash(pi:*)` are allowed by user decision, because the classifier denies legitimate per-run flags as `Create Unsafe Agents`.
 - Give another host CLI a global allow rule only when a reproducer on the current version shows Claude denying a command that its Skill grant matches.
 - `additionalDirectories` holds `~/Code/.mbx/targets`, where mbx points each Cargo project's `target` symlink: Claude Code asks a person, even in auto mode, for a path that resolves through a symlink outside the working directories ([#97585](https://github.com/anthropics/claude-code/issues/97585)). Remove it once auto mode reviews such paths.
