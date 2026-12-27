@@ -14,33 +14,25 @@ eval "$(/opt/homebrew/bin/brew shellenv)"
 
 brewfile="{{ .chezmoi.sourceDir }}/Brewfile"
 
-# mas derives its catalog region from macOS, which can differ from the signed-in US App Store.
-# Keep that catalog on the US store only while installing the Brewfile's apps.
-# https://github.com/mas-cli/mas/blob/ed676787f0a0a26e23a10548eb841bc15411fa52/Sources/mas/Controllers/ITunesSearchAppStoreSearcher.swift#L18-L23
-current_locale=$(defaults read NSGlobalDomain AppleLocale 2>/dev/null || true)
-restore_locale() {
-  local exit_status=$1
-  trap - EXIT
-  if [[ -n "$current_locale" ]]; then
-    defaults write NSGlobalDomain AppleLocale -string "$current_locale"
+# A failing step can bypass the script's EXIT trap under zsh's set -e.
+(
+  # mas derives its catalog region from macOS, which can differ from the signed-in US App Store.
+  # The fw keyword only sets the first weekday. Other overrides can change the region.
+  # https://github.com/mas-cli/mas/blob/7c70ffdfd9f71a654300a78b3b627782e6abe1b4/Sources/mas/Models/Region.swift#L96-L102
+  current_locale=$(defaults read NSGlobalDomain AppleLocale 2>/dev/null || true)
+  if [[ -n "$current_locale" && "$current_locale" != (en_US|en_US@fw=???) ]]; then
+    trap 'defaults write NSGlobalDomain AppleLocale -string "$current_locale"' EXIT
+    defaults write NSGlobalDomain AppleLocale -string en_US
   fi
-  exit "$exit_status"
-}
-trap 'restore_locale $?' EXIT
 
-if [[ -n "$current_locale" ]]; then
-  defaults write NSGlobalDomain AppleLocale -string en_US
-fi
-
-# A transient brew bundle failure would abort the whole apply.
-attempt=1
-# Upgrades are left to the owners in CONCEPTS.md: a `mas upgrade` here would need sudo and
-# make the App Store ask to quit each running app it updates.
-until brew bundle --no-upgrade --file="$brewfile"; do
-  (( attempt++ < 3 )) || exit 1
-  print -u2 -r -- "$step_yellow!$step_reset brew bundle failed; retrying in 10 seconds (attempt $attempt of 3)"
-  sleep 10
-done
+  attempt=1
+  # A mas upgrade here would need sudo and make the App Store ask to quit running apps.
+  until brew bundle --no-upgrade --file="$brewfile"; do
+    (( attempt++ < 3 )) || exit 1
+    print -u2 -r -- "$step_yellow!$step_reset brew bundle failed; retrying in 10 seconds (attempt $attempt of 3)"
+    sleep 10
+  done
+)
 
 # Approval of the CLI does not cover its helper executables or carry over on upgrade.
 if [ -d /opt/homebrew/Caskroom/codex ]; then

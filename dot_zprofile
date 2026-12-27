@@ -5,7 +5,7 @@
 # A shell started from a brew process inherits HOMEBREW_BREW_FILE and HOMEBREW_PATH with a PATH
 # brew stripped to the system dirs. If that HOMEBREW_PATH starts with Homebrew's bin and sbin,
 # shellenv takes them as already on PATH and prints nothing.
-eval "$(env -u HOMEBREW_BREW_FILE -u HOMEBREW_PATH /opt/homebrew/bin/brew shellenv)"
+eval "$(env -u HOMEBREW_BREW_FILE -u HOMEBREW_PATH /opt/homebrew/bin/brew shellenv zsh)"
 
 # OrbStack.app creates ~/.orbstack on first launch, after the cask has already installed `orb`.
 [[ -r ~/.orbstack/shell/init.zsh ]] && source ~/.orbstack/shell/init.zsh
