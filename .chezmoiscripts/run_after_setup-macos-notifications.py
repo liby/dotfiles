@@ -13,30 +13,31 @@ SILENT_BANNERS = {
     "allow": True, "style": "temporary", "center": True,
     "lock": True, "badge": False, "sound": False,
 }
+CHROME = {**SILENT_BANNERS, "app": "Google Chrome"}
 POLICY = {
-    "com.apple.AppStore": {**SILENT_BANNERS, "style": "none", "badge": True},
+    "com.apple.AppStore": {**SILENT_BANNERS, "app": "App Store", "style": "none", "badge": True},
     "com.apple.FaceTime": {"allow": False},
     "com.apple.Home": {"allow": False},
     "com.apple.Passbook": {"allow": False},
     "com.apple.Passwords": {
-        "allow": True, "style": "temporary", "center": True,
+        "app": "Passwords", "allow": True, "style": "temporary", "center": True,
         "lock": True, "sound": False,
     },
     "com.apple.Photos": {"allow": False},
-    "com.apple.ScriptEditor2": SILENT_BANNERS,
-    "com.apple.finder": SILENT_BANNERS,
+    "com.apple.ScriptEditor2": {**SILENT_BANNERS, "app": "Script Editor"},
+    "com.apple.finder": {**SILENT_BANNERS, "app": "Finder"},
     "com.apple.gamecenter": {"allow": False},
     "com.apple.mobilephone": {"allow": False},
     "com.apple.tips": {"allow": False},
-    "com.google.Chrome": SILENT_BANNERS,
+    "com.google.Chrome": CHROME,
     "com.google.Chrome.beta": {"allow": False},
     "com.google.Chrome.beta.framework.AlertNotificationService": {"allow": False},
-    "com.google.Chrome.framework.AlertNotificationService": SILENT_BANNERS,
+    "com.google.Chrome.framework.AlertNotificationService": CHROME,
     "com.google.chrome.for.testing": {"allow": False},
     "com.google.chrome.for.testing.framework.AlertNotificationService": {"allow": False},
-    "com.openai.codex": {**SILENT_BANNERS, "badge": True, "sound": True},
+    "com.openai.codex": {**SILENT_BANNERS, "app": "ChatGPT", "badge": True, "sound": True},
     "com.superlogical.rex": {
-        **SILENT_BANNERS, "style": "persistent", "lock": False, "grouping": 0,
+        **SILENT_BANNERS, "app": "Rex", "style": "persistent", "lock": False, "grouping": 0,
     },
 }
 
@@ -185,9 +186,10 @@ def main():
     ))
     preferences = read_preferences(domain)
     changed, missing = reconcile(preferences)
-    if missing:
-        print(f"{style('!', 33)} Launch these apps so they register for notifications, then rerun chezmoi apply: "
-              + ", ".join(sorted(missing)), file=sys.stderr)
+    pending = sorted({POLICY[bundle_id]["app"] for bundle_id in missing if POLICY[bundle_id]["allow"]})
+    if pending:
+        print(f"{style('!', 33)} Open {', '.join(pending)}, then rerun chezmoi apply to set up notifications",
+              file=sys.stderr)
     if not changed and not PENDING_RELOAD.exists():
         return
     if changed:
