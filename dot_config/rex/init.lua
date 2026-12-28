@@ -1,3 +1,4 @@
+require("rex-plugins.agent_usage")
 require("rex-plugins.confirm_close")
 require("rex-plugins.quote_selection")
 
