@@ -65,4 +65,5 @@ sh "{{ .chezmoi.sourceDir }}/.github/dev-tools/install-mbx.sh" "$HOME/.local/bin
 # The store shares the Code volume with the checkouts, so mbx adopts an existing `target/` by
 # rename and restores outputs as APFS clones. `settings set` keeps the file's other keys.
 mbx settings set cache_dir "$HOME/Code/.mbx"
+mbx settings set target.evict_first '/private/tmp,/private/var/folders,~/.cache'
 step mbx setup --yes
