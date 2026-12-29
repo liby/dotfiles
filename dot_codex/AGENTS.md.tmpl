@@ -1,6 +1,8 @@
 {{ includeTemplate "agents/authority.md" . }}
 {{ includeTemplate "agents/protected-inputs.md" . }}
 {{ includeTemplate "agents/tools.md" . }}
+The sandbox cannot run `ps` or `pgrep`. A command that is only `ps` or `pgrep` runs outside it automatically, but inside a pipeline or compound command it fails, often with empty output and exit status 0. Run it as its own command and filter the output afterwards.
+
 Mark a Chrome plugin tab deliverable or handoff exactly when the user needs that live page after the turn, and before ending the turn, ungroup each such tab with the `management` capability, because tabs the user opens from it would join the session's tab group.
 
 When the user has to see something to judge it, show the picture in your reply without being asked: embed it as `![alt](/absolute/path.png)`, which Codex draws in Rex, because an image you open with `view_image` stays folded inside the tool calls.

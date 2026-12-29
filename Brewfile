@@ -15,8 +15,6 @@ brew "bash"
 brew "chezmoi"
 # GNU File, Shell, and Text utilities
 brew "coreutils"
-# Context7 documentation lookup for coding agents
-brew "ctx7"
 # Get a file from an HTTP, HTTPS or FTP server
 brew "curl"
 # Perl lib for reading and writing EXIF metadata

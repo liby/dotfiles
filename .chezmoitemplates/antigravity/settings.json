@@ -7,11 +7,12 @@
   agy drops from auto to default mode, which otherwise makes the workspace
   read-only for sandboxed commands.
 
-  ~/.config needs its own entry even under read_file(*), or Git and gh fail. A
+  ~/.config needs its own entry even under read_file(*), or Git and gh fail, and
+  so does pnpm's config file, whose directory can also hold registry tokens. A
   missing rule can be silent: `agy -p` may deny the command and still exit 0.
 */ -}}
 {{- $home := .chezmoi.homeDir -}}
-{{- $allow := list "read_file(*)" (printf "read_file(%s/.config)" $home) "write_file(.)" -}}
+{{- $allow := list "read_file(*)" (printf "read_file(%s/.config)" $home) (printf "read_file(%s/Library/Preferences/pnpm/config.yaml)" $home) "write_file(.)" -}}
 {{- range includeTemplate "sandbox/allowed-write-paths.json" . | fromJson -}}
   {{- if not (contains "*" .) -}}
     {{- $allow = append $allow (printf "write_file(%s)" (. | replace "~/" (print $home "/"))) -}}
