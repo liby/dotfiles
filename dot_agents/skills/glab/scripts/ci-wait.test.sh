@@ -32,6 +32,7 @@ FAIL=0
 
 new_case() {
   CASE=$FIXTURE/$1
+  args=("$MR" --timeout 10s)
   mkdir "$CASE"
   printf '' >"$CASE/bridges"
   printf '' >"$CASE/statuses"
@@ -42,7 +43,7 @@ answer() { printf '%s\n' "$2" >"$CASE/$1"; }
 expect() {
   local name=$1 want=$2 status=0 out text ok=1
   shift 2
-  out=$(CASE=$CASE CI_WAIT_INTERVAL=0.1 PATH="$FIXTURE/bin:$PATH" zsh "$SCRIPT" "$MR" --timeout "${TIMEOUT:-10s}" 2>&1) || status=$?
+  out=$(CASE=$CASE CI_WAIT_INTERVAL=0.1 PATH="$FIXTURE/bin:$PATH" zsh "$SCRIPT" "${args[@]}" 2>&1) || status=$?
   [[ $status -eq $want ]] || ok=0
   for text; do [[ $out == *"$text"* ]] || ok=0; done
   if [[ $ok -eq 1 ]]; then
@@ -58,6 +59,7 @@ mr() { printf '{"sha":"%s","head_pipeline":{"id":100,"project_id":10,"sha":"%s",
 job() { printf '{"id":%s,"name":"%s","status":"%s","allow_failure":%s,"web_url":"https://gitlab.example.com/j/%s"}\n' "$1" "$2" "$3" "${4:-false}" "$1"; }
 
 new_case pass
+args=("$MR" --timeout 90)
 answer mr.1 "$(mr "$SHA" running)"
 answer mr "$(mr "$SHA" success)"
 answer jobs.1 "$(job 1 test running)"
@@ -88,6 +90,7 @@ answer jobs "$(job 1 test success)"
 expect "a merged results pipeline" 0
 
 new_case new-push
+args=(--timeout 9m "$MR")
 answer mr.1 "$(mr "$OLD" failed)"
 answer "commit-$OLD" "{\"parent_ids\":[\"$MERGE\"]}"
 answer mr "$(mr "$SHA" success)"
@@ -95,16 +98,18 @@ answer jobs "$(job 1 test success)"
 expect "the previous push's pipeline until the new one exists" 0
 
 new_case rollback
+args=("$MR")
 answer mr.1 "$(mr "$OLD" success)"
 answer "commit-$OLD" "{\"parent_ids\":[\"$SHA\"]}"
 answer mr "$(mr "$SHA" failed)"
 answer jobs "$(job 1 test success)"
-expect "the dropped commit's pipeline until the current head has one" 1
+expect "the dropped commit's pipeline until the current head has one" 1 https://gitlab.example.com/p/100
 
 new_case timeout
 answer mr "$(mr "$SHA" running)"
 answer jobs "$(job 1 test running)"
-TIMEOUT=1s expect "timeout" 124
+args=("$MR" --timeout 1s)
+expect "timeout" 124
 
 printf '%d passed, %d failed\n' "$PASS" "$FAIL"
 [[ $FAIL -eq 0 ]]

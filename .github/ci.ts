@@ -24,11 +24,9 @@ export const inputs = {
 // The first parent of GitHub's test merge is the base. Include both paths of a rename.
 if (import.meta.main) {
   const checks: string[] = [];
-  if (process.env.GITHUB_EVENT_NAME === "pull_request") {
-    for (const [job, paths] of Object.entries(inputs)) {
-      const changed = await $`git diff --no-renames --name-only HEAD^1 HEAD -- ${shared} ${paths}`.text();
-      if (changed) checks.push(job);
-    }
+  for (const [job, paths] of Object.entries(inputs)) {
+    const changed = await $`git diff --no-renames --name-only HEAD^1 HEAD -- ${shared} ${paths}`.text();
+    if (changed) checks.push(job);
   }
   console.log(`checks=${JSON.stringify(checks)}`);
 }

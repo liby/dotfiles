@@ -28,7 +28,7 @@ Test [the Rime patches](../private_Library/Rime) in a temporary user data direct
 
 Add a check only for a realistic mistake that would otherwise surface after merge and apply or go unnoticed. Derive the expected result from the source that owns it, because a test that copies current values or wording fails on harmless edits.
 
-Keep a behavior test beside the source it tests; [`.github/tests`](tests/) holds only tests with no managed source to sit beside. List every input that can change a slow or macOS-only check in [`ci.ts`](ci.ts). Pushes to `main` skip those checks, which is safe only while the ruleset requires an up-to-date pull request.
+Keep a behavior test beside the source it tests. [`.github/tests`](tests/) holds only tests with no managed source to sit beside. List every input that can change a slow or macOS-only check in [`ci.ts`](ci.ts). Repository validation runs only on pull requests because `main` requires an up-to-date, passing PR and allows only squash merges with no bypass. Revisit the triggers and diff selection before relaxing those rules or enabling a merge queue.
 
 These stay outside CI on purpose: prose, full template rendering, whether a runtime enforces its permission settings, and anything that needs the Keychain, the YubiKey, a sign-in, or a fresh Mac. When you edit a skill, check its commands against the installed CLI.
 

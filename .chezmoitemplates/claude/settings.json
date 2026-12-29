@@ -84,11 +84,7 @@
   "sandbox": {
     "enabled": true,
     "failIfUnavailable": true,
-    {{- $excluded := list -}}
-    {{- range includeTemplate "sandbox/excluded-commands.json" "claude" | fromJson -}}
-      {{- $excluded = append $excluded (printf "%s:*" .) -}}
-    {{- end }}
-    "excludedCommands": {{ $excluded | toJson }},
+    "excludedCommands": {{ includeTemplate "sandbox/excluded-commands.json" "claude" | fromJson | jq `map(. + ":*")` | first | toJson }},
     "filesystem": {
       "allowWrite": {{ concat (includeTemplate "sandbox/allowed-write-paths.json" . | fromJson) (list "~/.claude" "~/.codex") | toJson }},
       "denyRead": {{ includeTemplate "sandbox/denied-read-paths.json" . }},

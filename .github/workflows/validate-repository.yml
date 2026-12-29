@@ -3,8 +3,6 @@ name: validate-repository
 # No path filter: GitHub leaves a required check pending when a filter skips its workflow.
 on:
   pull_request:
-  push:
-    branches: [main]
 
 concurrency:
   group: ${{ github.workflow }}-${{ github.ref }}

@@ -1,20 +1,24 @@
 #!/bin/zsh
-# Usage: ci-wait <merge request URL> [--timeout 45m]
 # Waits for a GitLab merge request's head pipeline and exits 0 passed, 1 failed, 2 waiting for a
 # person, or 124 timed out.
 set -uo pipefail
 zmodload zsh/datetime
 
-if [[ ! ${1-} =~ '^https://([^/]+)/(.+)/-/merge_requests/([0-9]+)' ]]; then
-  print -u2 'usage: ci-wait <merge request URL> [--timeout 45m]'
+usage() {
+  print -u2 'usage: ci-wait <merge request URL> [--timeout N|Ns|Nm] (default 45m)'
   exit 64
-fi
+}
+
+zparseopts -D -E -F -- -timeout:=opts || usage
+[[ $# == 1 && $1 =~ '^https://([^/]+)/(.+)/-/merge_requests/([0-9]+)' ]] || usage
 host=$match[1] project=$match[2] iid=$match[3]
-timeout=${3:-45m}
+timeout=${opts[2]-45m}
 case $timeout in
-  *m) deadline=$(( EPOCHSECONDS + ${timeout%m} * 60 )) ;;
-  *s) deadline=$(( EPOCHSECONDS + ${timeout%s} )) ;;
+  <->m) seconds=$(( ${timeout%m} * 60 )) ;;
+  <->|<->s) seconds=${timeout%s} ;;
+  *) usage ;;
 esac
+deadline=$(( EPOCHSECONDS + seconds ))
 
 api() { glab api --hostname $host "$@" }
 
