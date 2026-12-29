@@ -58,6 +58,25 @@ Use [chezmoi's daily workflow](https://www.chezmoi.io/user-guide/daily-operation
 
 [Editing encrypted files](https://www.chezmoi.io/reference/commands/edit-encrypted/) requires a YubiKey and should not be delegated to an agent.
 
+### Check caches after removing a worktree
+
+The [weekly job](../private_Library/private_Application%20Support/com.liby.unattended-upgrades/executable_unattended-upgrades) prunes unused pnpm packages. Review Xcode's DerivedData separately. A generated workspace can disappear while its checkout is still in use.
+
+With the Code volume mounted, set `removed` to the full path of the worktree you removed, without a trailing slash. Run this read-only check in zsh.
+
+```zsh
+removed=~/Code/worktrees/example
+for data in ~/Library/Developer/Xcode/DerivedData/*(N/); do
+  [[ -f $data/info.plist ]] || continue
+  workspace=$(plutil -extract WorkspacePath raw -expect string "$data/info.plist") || continue
+  [[ ! -e $removed && $workspace == "$removed"/* ]] || continue
+  du -sh "$data"
+  lsof -nP +D "$data"
+done
+```
+
+Each match shows the directory size and any open files visible to `lsof`. Keep the directory if you see open files or errors, or if a build could still use it.
+
 ### Check saved sessions for exposed credentials
 
 Close active sessions before running [`scan-session-secrets`](../dot_local/bin/executable_scan-session-secrets). It checks JSONL transcripts, compressed Codex rollouts, Claude Code tool results (`.txt`, `.json`), and Antigravity CLI databases and text files (`.txt`, `.log`, `.md`, `.json`). It saves no report. Keep the output private because paths can identify projects.
