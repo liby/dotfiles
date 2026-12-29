@@ -154,7 +154,6 @@ These are the [Maskey](https://github.com/Entwining/maskey) entries this reposit
 claude-gateway/ANTHROPIC_AUTH_TOKEN
 claude-gateway/ANTHROPIC_VERTEX_BASE_URL
 claude-gateway/ANTHROPIC_VERTEX_PROJECT_ID
-context7/CONTEXT7_API_KEY
 git/GITLAB_USER_EMAIL
 git/GITLAB_USER_NAME
 glab/GITLAB_CLIENT_ID
@@ -169,7 +168,6 @@ typesafe/TYPESAFE_API_KEY
 `mk run` masks every stored value in the command's output, so keep non-secret constants in the consumer. `mk get` needs the owner's grant, after which any program that can run `mk` can read the entry, so grant only the entries that a consumer below reads that way. Every consumer passes `--store icloud`, because another store can be a Mac's default.
 
 - `claude-gateway`: the [Claude launcher](../dot_local/share/claude-launcher/bin/executable_claude) reads these with `mk get`, only in gateway mode.
-- `context7`: the [Context7 skill](../dot_agents/skills/context7/SKILL.md). An optional `CONTEXT7_BASE_URL` names a trusted proxy for the official `/api/v2` API, without a trailing slash; its host must join the sandbox's allowed domains.
 - `git`: the [Git configuration script](../.chezmoiscripts/run_onchange_after_setup-gitconfig.sh.tmpl).
 - `glab`: the [glab setup script](../.chezmoiscripts/run_onchange_after_setup-glab.sh.tmpl). `GITLAB_CLIENT_ID` is the private GitLab's OAuth application ID, and the registry domains are comma-separated.
 - `npm`: the [npm registry setup script](../.chezmoiscripts/run_after_setup-npm-registry.sh.tmpl). Scopes are comma-separated. A dropped scope keeps its route until `npm config delete <scope>:registry`.
