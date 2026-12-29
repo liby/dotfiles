@@ -20,7 +20,7 @@ FAIL=0
 run_case() {
   local name=$1 expected=$2 repo=$3 ref=$4 marker=${5-CODEX_THREAD_ID=t} got status=0 err
   err=$(cd "$repo" && printf 'refs/heads/x %s %s %s\n' "$ZERO" "$ref" "$ZERO" |
-    env -u CLAUDE_CODE_CHILD_SESSION -u CODEX_THREAD_ID -u PI_CODING_AGENT ${marker:+"$marker"} \
+    env -u ANTIGRAVITY_CONVERSATION_ID -u CLAUDE_CODE_CHILD_SESSION -u CODEX_THREAD_ID -u PI_CODING_AGENT ${marker:+"$marker"} \
       sh "$HOOK" origin "$FIXTURE/remote.git" 2>&1 >/dev/null) || status=$?
   if [[ $status -eq 0 ]]; then
     got=pass
@@ -44,6 +44,7 @@ run_case "feature branch" pass "$FIXTURE/clone" refs/heads/feature/x
 run_case "tag" pass "$FIXTURE/clone" refs/tags/v1.0.0
 run_case "default from remote HEAD ref" refuse "$FIXTURE/clone" refs/heads/stable
 run_case "default asked from the remote" refuse "$FIXTURE/unlinked" refs/heads/stable
+run_case "Antigravity CLI marker" refuse "$FIXTURE/clone" refs/heads/main ANTIGRAVITY_CONVERSATION_ID=t
 run_case "Claude Code marker" refuse "$FIXTURE/clone" refs/heads/main CLAUDE_CODE_CHILD_SESSION=1
 run_case "Pi marker" refuse "$FIXTURE/clone" refs/heads/main PI_CODING_AGENT=true
 run_case "no agent marker" pass "$FIXTURE/clone" refs/heads/main ""

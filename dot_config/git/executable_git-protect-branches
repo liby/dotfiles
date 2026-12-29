@@ -4,7 +4,7 @@ set -u
 
 # Not CLAUDECODE: IDE extensions set it in integrated terminals too, where
 # the user pushes by hand.
-[ -n "${CLAUDE_CODE_CHILD_SESSION-}${CODEX_THREAD_ID-}${PI_CODING_AGENT-}" ] || exit 0
+[ -n "${ANTIGRAVITY_CONVERSATION_ID-}${CLAUDE_CODE_CHILD_SESSION-}${CODEX_THREAD_ID-}${PI_CODING_AGENT-}" ] || exit 0
 
 remote=$1
 url=$2

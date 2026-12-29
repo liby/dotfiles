@@ -96,10 +96,7 @@ fi
 # native binary replaces, so a child that inherits the declaration is not mistaken for it.
 export REXUME_LAUNCH_PID=$$ REXUME_LAUNCH="[\"claude\",\"--$mode\"]"
 
-# Rex renders OSC 8 links, but Claude Code detects support from a terminal list that omits it.
-# Remove once that list includes rex (https://github.com/anthropics/claude-code/issues/106261).
-[[ $TERM_PROGRAM == rex ]] && export FORCE_HYPERLINK=${FORCE_HYPERLINK-1}
-# Rex also draws kitty graphics as Unicode placeholders, but Claude Code does not detect that support,
+# Rex draws kitty graphics as Unicode placeholders, but Claude Code does not detect that support,
 # and it ignores this override in settings `env`.
 # Remove once a `--debug-file` log in Rex reports `kittyGraphics=yes` from a probe without the variable.
 [[ $TERM_PROGRAM == rex ]] && export CLAUDE_CODE_FORCE_TERMINAL_IMAGES=${CLAUDE_CODE_FORCE_TERMINAL_IMAGES-1}
