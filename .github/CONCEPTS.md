@@ -80,7 +80,7 @@ Rex owns its agent hooks. The app and server update themselves but leave the ins
 
 Keep the Rexume hook commands exactly as its installer generates them, or the installer stops recognizing them.
 
-Only the agent that coordinates a shared session names it. Session naming is therefore off in Rex's preference, [`setup-rex`](../dot_local/bin/executable_setup-rex), and the unattended job; change them together.
+Only the agent that coordinates a shared session names it. Session naming therefore stays off, which is Rex's default on a first setup. A later setup keeps each agent's choice.
 
 Turning off **Integrate with available agents** in Rex does not last, because the unattended job installs the hooks again. Remove that step too. Remote Control stays on because theme import and agent actions need it.
 
@@ -116,9 +116,11 @@ Keep the rule for choosing a browser in the [shared tool instructions](../.chezm
 
 Pi reads the shared core from `~/.pi/agent/AGENTS.md` because a project's `.pi/APPEND_SYSTEM.md` replaces a global one. Antigravity reads several [global rule locations](https://antigravity.google/docs/rules/); keep the core in only one.
 
-When a new model generation arrives, rerun the saved cases with each runtime's main model before rewriting anything. Change text only when a case fails there or a recorded revert condition has been met in real use. When a change ships without a passing comparison, record its revert condition with a threshold and an end date, and write the verdict by that date even if nothing changes. Cases, grading, rendered documents, and run records stay outside this public repository.
+Only Claude Code loads `~/.claude/rules/`. The other roots copy the user's private term list from there through [`private-terms.tmpl`](../.chezmoitemplates/agents/private-terms.tmpl), so a change to the list needs an apply on each Mac.
 
-Wire each new [reminder](../.chezmoitemplates/agents/reminders) into every runtime's adapter. Enable handoff only after a replay in that runtime shows that it moves new work and leaves follow-ups in place. Claude Code and Codex keep a copy for every prompt, so keep it short, and add a rule only when the startup instructions have been shown not to work for it.
+[`compare.ts`](instruction-eval/compare.ts) runs private cases on this checkout and an earlier revision. Stand-ins answer for `gh`, `glab` and `sentry`, and a case can start right after a compaction; 50 cases take about six minutes with two runs each. Run it before merging a change to these instructions or to a skill, and with `--base none` when a new model becomes the main one, to find text it no longer needs. [What a result decides](../dot_agents/skills/write-skill/references/evaluation.md#what-a-result-decides) tells when to ship. It covers Claude Code only. Codex loads the `AGENTS.md` of its home beside any test copy, so testing a deletion there needs a separate signed-in `CODEX_HOME`; until one exists, watch deletions in real use. Cases, rendered documents, and run records stay outside this public repository.
+
+Wire each new [reminder](../.chezmoitemplates/agents/reminders) into every runtime's adapter. Claude Code and Codex keep a copy for every prompt, so keep it short, and add a rule only when the startup instructions have been shown not to work for it.
 
 If Codex exits between compaction and the next turn, [the queued reminder can be lost](https://github.com/openai/codex/issues/56316) and does not return on resume. In Antigravity, compaction can write its checkpoint after the hook runs, so the first reply can come before the reminders.
 

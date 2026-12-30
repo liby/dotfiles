@@ -11,7 +11,7 @@ source_path=$(chezmoi source-path "$file_path" 2>/dev/null) || exit 0
 [[ -n "$source_path" ]] || exit 0
 
 case "${source_path##*/}" in
-  encrypted_*|create_encrypted_*|modify_encrypted_*)
+  encrypted_* | create_encrypted_* | modify_encrypted_*)
     decision="deny"
     reason="This target has an encrypted chezmoi source. Follow the repository's encrypted-file workflow; do not edit ciphertext directly."
     ;;

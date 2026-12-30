@@ -30,28 +30,20 @@ jobs:
           jobSummary: false
       - name: Set up Bun
         uses: oven-sh/setup-bun@v2.2.0
+      - name: Check formatting
+        run: .github/format.sh && git diff --exit-code
       - name: Test repository contracts
         run: bun test ./.github/tests/
       - name: Test bootstrap logic
         run: python3 -m unittest discover --start-directory .github/tests
-      - name: Test Git push hook
-        run: bash dot_config/git/git-protect-branches.test.sh
       - name: Install zsh and ripgrep
         run: |
           sudo apt-get update
           sudo apt-get install --yes --no-install-recommends -o Acquire::Retries=3 zsh ripgrep
-      - name: Test Claude hooks
-        run: |
-          for t in dot_claude/hooks/*.test.sh; do
-            echo "== $t"
-            bash "$t"
-          done
-      - name: Test managed tools and skills
+      - name: Test hooks, managed tools and skills
         run: bun test
       - name: Test script output library
         run: zsh .chezmoiscripts/.lib/step.test.zsh
-      - name: Test CI wait
-        run: bash dot_agents/skills/glab/scripts/ci-wait.test.sh
       - name: Select checks for the merge result
         id: select
         run: bun .github/ci.ts >> "$GITHUB_OUTPUT"

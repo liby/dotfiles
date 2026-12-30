@@ -17,7 +17,9 @@ const WRITE_LIST_SOURCES = [
 test("only chezmoi's state file is writable under ~/.config outside the credential registry", () => {
   for (const path of WRITE_LIST_SOURCES) {
     const entries = read(path).match(/"(?:~|\{\{ \.chezmoi\.homeDir \}\})\/\.config(?:\/[^"]*)?"/g) ?? [];
-    expect(entries, path).toEqual(path.endsWith("/allowed-write-paths.json") ? ['"~/.config/chezmoi/chezmoistate.boltdb"'] : []);
+    expect(entries, path).toEqual(
+      path.endsWith("/allowed-write-paths.json") ? ['"~/.config/chezmoi/chezmoistate.boltdb"'] : [],
+    );
   }
   expect(read(".chezmoitemplates/antigravity/settings.json")).not.toMatch(/write_file\([^)]*\/\.config\b/);
 });

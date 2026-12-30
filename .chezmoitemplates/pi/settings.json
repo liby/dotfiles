@@ -15,7 +15,6 @@
   "compaction": {
     "reserveTokens": 50000
   },
-  "tuiMode": "fullscreen",
   "fullscreenCopyOnSelect": false,
   "modelThinkingLevels": {
     "rc-gateway/deepseek/deepseek-v4.1-flash-1214": "max"

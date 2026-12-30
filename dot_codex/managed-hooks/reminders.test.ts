@@ -1,17 +1,10 @@
 import { expect, test } from "bun:test";
 import { mkdtempSync, rmSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
+import { join } from "node:path";
+import { compaction, evidence, handoff, render } from "../../.github/tests/reminders";
 
-const fragment = async (name: string) =>
-  (await Bun.file(new URL(`../../.chezmoitemplates/agents/reminders/${name}.md`, import.meta.url)).text()).trim();
-const compaction = await fragment("compaction");
-const evidence = await fragment("evidence");
-const handoff = await fragment("handoff");
-const template = await Bun.file(new URL("./executable_reminders.tmpl", import.meta.url)).text();
-const script = template
-  .replace('{{ includeTemplate "agents/reminders/handoff.md" . | trim }}', handoff)
-  .replace('{{ includeTemplate "agents/reminders/compaction.md" . | trim }}', compaction)
-  .replaceAll('{{ includeTemplate "agents/reminders/evidence.md" . | trim }}', evidence);
+const script = render(join(import.meta.dir, "executable_reminders.tmpl"));
 
 const run = (input: object) => {
   const result = Bun.spawnSync(["/bin/zsh", "-f", "-c", script], {
@@ -32,16 +25,20 @@ test("prints only the reminders for the event that runs it", () => {
 });
 
 test("counts only compaction records in the active rollout", () => {
-  const dir = mkdtempSync(tmpdir() + "/rollout-");
+  const dir = mkdtempSync(join(tmpdir(), "rollout-"));
   try {
-    const transcript_path = dir + "/session.jsonl";
+    const transcript_path = join(dir, "session.jsonl");
     const prompt = { hook_event_name: "UserPromptSubmit" };
     const base = run(prompt);
     for (const count of [0, 3, 4, 5]) {
       const records = Array.from({ length: count }, (_, ordinal) => ({ ordinal, type: "compacted" }));
-      writeFileSync(transcript_path, [...records, { type: "event_msg", payload: { type: "compacted" } }]
-        .map(record => JSON.stringify(record)).join("\n"));
-      const extra = count < 4 ? "" : "\n" + handoff.replace("{n}", String(count)) + "\n";
+      writeFileSync(
+        transcript_path,
+        [...records, { type: "event_msg", payload: { type: "compacted" } }]
+          .map((record) => JSON.stringify(record))
+          .join("\n"),
+      );
+      const extra = count < 4 ? "" : `\n${handoff(count)}\n`;
       expect(run({ ...prompt, transcript_path })).toBe(base + extra);
     }
   } finally {

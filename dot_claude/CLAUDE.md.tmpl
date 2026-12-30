@@ -4,7 +4,9 @@
 {{ $excluded := includeTemplate "sandbox/excluded-commands.json" "claude" | fromJson -}}
 Sandbox exclusions (`{{ join "`, `" $excluded }}`) apply only when every command in a Bash call qualifies, without `cd`, redirects, heredocs, command substitutions, Git's `-C`, `-c`, `--git-dir` or `--work-tree`, or `git worktree add` with an absolute path. Run an authorized Git write that no exclusion covers and that needs a path outside the sandbox's write paths, such as another checkout (`git -C <checkout>`) or a linked worktree's shared metadata, as a standalone call with `dangerouslyDisableSandbox: true`. Never request `/add-dir`.
 
-To show the user an image, `Read` it in the main conversation and say it is shown there: in Rex, Claude Code draws every image you read as a thumbnail in the transcript, which your own context does not mention. For other files, give the user `! open <path>` when they're on this Mac.
+For a task that stays in one worktree of this repository, call `EnterWorktree` with the branch name as `name`, because Git then works there inside the sandbox. It enters the worktree that has that branch, or creates one in `~/Code/worktrees` from the default branch. For another base, create it with `git worktree add` first. Until `ExitWorktree` with `keep`, Git commands in the repository's other checkouts are refused.
+
+To show a picture, `Read` it in the main conversation and say it is shown there, because Claude Code draws it for the user in Rex without telling you. For other files, give the user `! open <path>` when they're on this Mac.
 
 Before saving auto-memory, read the applicable skills and save nothing they already say.
 

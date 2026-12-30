@@ -22,38 +22,46 @@ reset='\033[0m'
 
 sep=" ${dim}∙${reset} " # U+2219 bullet operator: lower profile than │, distinct from the effort circle glyphs
 
-read -r _now _month < <(date "+%s %m")
+_now=$(date +%s)
 
 # Claude Code passes COLUMNS to the statusline when it runs on a TTY.
 cols=${COLUMNS:-80}
-if   (( cols < 60 ));  then branch_max=16; bar_width=6
-elif (( cols < 100 )); then branch_max=28; bar_width=8
-else                        branch_max=40; bar_width=10
+if ((cols < 60)); then
+  branch_max=16
+  bar_width=6
+elif ((cols < 100)); then
+  branch_max=28
+  bar_width=8
+else
+  branch_max=40
+  bar_width=10
 fi
 
 file_mtime() {
-  stat -f %m "$1" 2>/dev/null || echo 0
+  stat -f %m "$1" 2>/dev/null || printf 0
 }
 
-# Render helpers return via globals (_pct_color, _bar, _row, _dollars) instead
-# of $( ) command substitution: each $( ) forks a subshell (~0.4 ms measured on
-# this machine) and these run per row on every statusline tick.
+# Helpers return through globals because each $( ) forks on every tick.
 color_for_pct() {
-  if (( $1 >= 90 )); then _pct_color=$red
-  elif (( $1 >= 70 )); then _pct_color=$coral
-  elif (( $1 >= 50 )); then _pct_color=$cyan
-  else _pct_color=$muted
+  if (($1 >= 90)); then
+    _pct_color=$red
+  elif (($1 >= 70)); then
+    _pct_color=$coral
+  elif (($1 >= 50)); then
+    _pct_color=$cyan
+  else
+    _pct_color=$muted
   fi
 }
 
 build_bar() {
   local pct=$1 width=$2
-  (( pct < 0 )) && pct=0
-  (( pct > 100 )) && pct=100
+  ((pct < 0)) && pct=0
+  ((pct > 100)) && pct=100
 
-  local filled=$(( pct * width / 100 ))
-  (( pct > 0 && filled == 0 )) && filled=1
-  local empty=$(( width - filled ))
+  local filled=$((pct * width / 100))
+  ((pct > 0 && filled == 0)) && filled=1
+  local empty=$((width - filled))
   color_for_pct "$pct"
 
   local fill_buf empty_buf
@@ -65,15 +73,6 @@ build_bar() {
   _bar="${_pct_color}${fill_buf}${faint}${empty_buf}${reset}"
 }
 
-cents_to_dollars() {
-  local raw
-  printf -v raw "%.0f" "$1"
-  local whole=$(( raw / 100 )) rem=$(( raw % 100 ))
-  if [ "$rem" -eq 0 ]; then _dollars=$whole
-  else printf -v _dollars '%d.%02d' "$whole" "$rem"
-  fi
-}
-
 render_rate_row() {
   local label="$1" pct_raw="$2" reset_time="$3" suffix="$4"
   local pct pct_fmt
@@ -83,35 +82,8 @@ render_rate_row() {
   _row="${muted}${label}${reset} ${_bar}${_pct_color}${pct_fmt}%${reset}${sep}${sky}${reset_time}${reset}${suffix}"
 }
 
-queue_extra_rate_row() {
-  local extra_enabled extra_pct_raw extra_used_raw extra_limit_raw
-  {
-    read -r extra_enabled
-    read -r extra_pct_raw
-    read -r extra_used_raw
-    read -r extra_limit_raw
-  } < <(jq -r '
-    (.extra_usage.is_enabled // false),
-    (.extra_usage.utilization // 0),
-    (.extra_usage.used_credits // 0),
-    (.extra_usage.monthly_limit // 0)
-  ' <<< "$usage_data" 2>/dev/null)
-
-  [ "$extra_enabled" = "true" ] || return
-  local extra_used extra_limit month extra_reset
-  cents_to_dollars "$extra_used_raw";  extra_used=$_dollars
-  cents_to_dollars "$extra_limit_raw"; extra_limit=$_dollars
-  month=$(( 10#$_month % 12 + 1 ))
-  printf -v extra_reset "%02d-01" "$month"
-  queue_row "Ex" "$extra_pct_raw" "$extra_reset" " ${dim}\$${extra_used}/\$${extra_limit}${reset}"
-}
-
 {
-  read -r compact_at
-  read -r input_tokens
-  read -r output_tokens
-  read -r cache_create
-  read -r cache_read
+  read -r pct_used
   read -r cwd
   read -r live_limits
   read -r session_id
@@ -122,22 +94,8 @@ queue_extra_rate_row() {
   read -r session_cost
 } < <(jq -r '
   def env_on($name): $ENV[$name] // "" | ascii_downcase | sub("^\\s+|\\s+$"; ""; "g") | IN("1", "true", "yes", "on");
-  # Context % is measured against the token count where CC auto-compacts, which
-  # stdin does not carry: CLAUDE_CODE_AUTO_COMPACT_WINDOW, which outranks every
-  # autoCompactWindow setting, capped at the model window, less the reserve of
-  # min(max output tokens, 20000) + 13000 that CC keeps, a fixed 33000 while the
-  # pinned models keep output budgets above 20000. A value jq cannot parse leaves
-  # Context unknown instead of failing the call, which would also drop the
-  # Vertex flag and send a gateway session to the subscription endpoints.
-  (($ENV.CLAUDE_CODE_AUTO_COMPACT_WINDOW // "") | tonumber? // null) as $window
-  | (if $window then ([.context_window.context_window_size, $window] | min) - 33000 else 0 end),
-  # CC sends null or zeros until the first response after a start or a compaction.
-  # The postTokens of the compaction record leaves out the system prompt, tools,
-  # and re-attached files, so it cannot stand in for the real size.
-  (.context_window.current_usage.input_tokens // 0),
-  (.context_window.current_usage.output_tokens // 0),
-  (.context_window.current_usage.cache_creation_input_tokens // 0),
-  (.context_window.current_usage.cache_read_input_tokens // 0),
+  # Null or zero until the first response after a start or a compaction.
+  (.context_window.used_percentage // 0 | round),
   (.cwd // ""),
   (.rate_limits // {} | tojson),
   (.session_id // ""),
@@ -146,7 +104,7 @@ queue_extra_rate_row() {
   .version,
   env_on("CLAUDE_CODE_USE_VERTEX"),
   (.cost.total_cost_usd | if . > 0 then . * 1000 | round | "$\(. / 1000 | floor).\(. % 1000 + 1000 | tostring | .[1:])" else "" end)
-' <<< "$input")
+' <<<"$input")
 
 dir_name="${cwd##*/}"
 
@@ -155,14 +113,11 @@ git_branch=$(git -C "$cwd" symbolic-ref --short HEAD 2>/dev/null) && {
   # diff-index flags mtime-only changes, and diff rewrites the index even with
   # --no-optional-locks; status compares content without taking index.lock, so
   # a tick never blocks the user's own git commands
-  [ -z "$(git --no-optional-locks -C "$cwd" status --porcelain --untracked-files=no 2>/dev/null)" ] ||
+  [[ -z "$(git --no-optional-locks -C "$cwd" status --porcelain --untracked-files=no 2>/dev/null)" ]] ||
     git_dirty="*"
 }
 
-used_tokens=$(( input_tokens + output_tokens + cache_create + cache_read ))
-if (( compact_at > 0 && used_tokens > 0 )); then
-  pct_used=$(( used_tokens * 100 / compact_at ))
-  (( pct_used > 100 )) && pct_used=100
+if ((pct_used > 0)); then
   color_for_pct "$pct_used"
   line1="${sky}Context${reset} ${_pct_color}${pct_used}%${reset}"
 else
@@ -170,9 +125,9 @@ else
 fi
 line1+="${sep}"
 line1+="${amber}${dir_name}${reset}"
-if [ -n "$git_branch" ]; then
-  if (( ${#git_branch} > branch_max )); then
-    keep=$(( (branch_max - 1) / 2 ))
+if [[ -n "$git_branch" ]]; then
+  if ((${#git_branch} > branch_max)); then
+    keep=$(((branch_max - 1) / 2))
     git_branch="${git_branch:0:keep}…${git_branch:${#git_branch}-keep}"
   fi
   line1+="${muted}:${rose}${git_branch}${ruby}${git_dirty}${reset}"
@@ -181,15 +136,15 @@ line1+="${sep}${claude}${model_name}${reset}"
 # effort.level is absent when the model has no effort parameter. The symbols
 # mirror the CLI's effort ladder. Ultracode is not shown: it runs at any effort
 # level and stdin does not carry it.
-if [ -n "$effort" ]; then
+if [[ -n "$effort" ]]; then
   line1+="${sep}"
   case "$effort" in
-    max)    line1+="${red}◈ ${effort}${reset}" ;;
-    xhigh)  line1+="${coral}◉ ${effort}${reset}" ;;
-    high)   line1+="${amber}● ${effort}${reset}" ;;
+    max) line1+="${red}◈ ${effort}${reset}" ;;
+    xhigh) line1+="${coral}◉ ${effort}${reset}" ;;
+    high) line1+="${amber}● ${effort}${reset}" ;;
     medium) line1+="${cyan}◐ ${effort}${reset}" ;;
-    low)    line1+="${muted}○ ${effort}${reset}" ;;
-    *)      line1+="${dim}◌ ${effort}${reset}" ;;
+    low) line1+="${muted}○ ${effort}${reset}" ;;
+    *) line1+="${dim}◌ ${effort}${reset}" ;;
   esac
 fi
 
@@ -199,8 +154,8 @@ fi
 line2="${muted}${session_id:0:8}${faint}${session_id:8}${reset}"
 
 # The rate rows meter the subscription, which a Vertex (gateway) session does not use
-if [ "$vertex" = true ]; then
-  [ -n "$session_cost" ] && line2+="${sep}${green}${session_cost}${reset}"
+if [[ "$vertex" = true ]]; then
+  [[ -n "$session_cost" ]] && line2+="${sep}${green}${session_cost}${reset}"
   printf "%b\n%b" "$line1" "$line2"
   exit 0
 fi
@@ -208,12 +163,12 @@ fi
 # Claude Code's default macOS sources: the env token, else the Keychain item,
 # or the plaintext file CC writes when the Keychain is unavailable
 get_oauth_token() {
-  if [ -n "$CLAUDE_CODE_OAUTH_TOKEN" ]; then
+  if [[ -n "$CLAUDE_CODE_OAUTH_TOKEN" ]]; then
     printf '%s' "$CLAUDE_CODE_OAUTH_TOKEN"
     return
   fi
   { security find-generic-password -s "Claude Code-credentials" -w 2>/dev/null ||
-      cat "$HOME/.claude/.credentials.json" 2>/dev/null; } |
+    cat "$HOME/.claude/.credentials.json" 2>/dev/null; } |
     jq -r '.claudeAiOauth.accessToken // empty' 2>/dev/null
 }
 
@@ -234,29 +189,28 @@ error_file="${cache_dir}/usage-last-error.json"
 lock_dir="${cache_dir}/refresh.lock"
 processes_dir="${cache_dir}/processes"
 retry_backoff_cold=300
-cache_max_age_enabled=300
-cache_max_age_disabled=10800
+cache_max_age=10800
 # Rows only the snapshot carries, such as a per-model weekly limit, would lag a
 # whole TTL. Usage under such a limit also counts toward 7d, so once 7d has
 # risen this many points past the snapshot, a snapshot at least this old is
 # refetched early; while usage is flat the endpoint sees no extra requests.
 early_refresh_points=5
 early_refresh_min_age=1800
-[ -d "$cache_dir" ] || mkdir -p -m 700 "$cache_dir"
+[[ -d "$cache_dir" ]] || mkdir -p -m 700 "$cache_dir"
 
 # Failure backoff. Marker: "token" = no credential, else HTTP status of the
 # last failure (000 = curl failed). Credential problems retry soon since CC
 # may refresh the OAuth token at any moment; other failures afford a full
 # TTL while a snapshot exists to render.
 retry_backed_off() {
-  [ -f "$retry_file" ] || return 1
+  [[ -f "$retry_file" ]] || return 1
   local marker='' backoff=$retry_backoff_cold
-  IFS= read -r marker < "$retry_file" # no fork; marker has no trailing newline
+  IFS= read -r marker <"$retry_file" # no fork; marker has no trailing newline
   case "$marker" in
-    token|401|403) ;;
-    *) [ -n "$usage_data" ] && backoff=$cache_max_age ;;
+    token | 401 | 403) ;;
+    *) [[ -n "$usage_data" ]] && backoff=$cache_max_age ;;
   esac
-  (( _now - $(file_mtime "$retry_file") < backoff ))
+  ((_now - $(file_mtime "$retry_file") < backoff))
 }
 
 # Decide refresh from on-disk state; refresh_usage_cache re-runs this under the
@@ -264,19 +218,13 @@ retry_backed_off() {
 read_usage_state() {
   needs_refresh=true
   usage_data=""
-  extra_active=0
-  cache_max_age=$cache_max_age_disabled
   usage_mtime=0
-  if [ -f "$usage_file" ]; then
+  if [[ -f "$usage_file" ]]; then
     # Stat before reading: a fetch replacing the file in between then dates the
     # newer body too early instead of an older body too late
     usage_mtime=$(file_mtime "$usage_file")
     usage_data=$(<"$usage_file")
-    if [[ "$usage_data" =~ \"is_enabled\"[[:space:]]*:[[:space:]]*true ]]; then
-      cache_max_age=$cache_max_age_enabled
-      extra_active=1
-    fi
-    (( _now - usage_mtime < cache_max_age )) && needs_refresh=false
+    ((_now - usage_mtime < cache_max_age)) && needs_refresh=false
   fi
   $needs_refresh && retry_backed_off && needs_refresh=false
 }
@@ -288,7 +236,7 @@ acquire_lock() {
   mkdir "$lock_dir" 2>/dev/null && return
   local lock_mtime
   lock_mtime=$(file_mtime "$lock_dir")
-  (( lock_mtime > 0 && _now - lock_mtime > 30 )) && rmdir "$lock_dir" 2>/dev/null
+  ((lock_mtime > 0 && _now - lock_mtime > 30)) && rmdir "$lock_dir" 2>/dev/null
   return 1
 }
 
@@ -296,45 +244,45 @@ refresh_usage_cache() { # [snapshot mtime an early refetch was decided on]
   acquire_lock || return
   read_usage_state
   # An early refetch stands only while no session has fetched since the decision
-  [ "${1:-}" = "$usage_mtime" ] && ! retry_backed_off && needs_refresh=true
+  [[ "${1:-}" = "$usage_mtime" ]] && ! retry_backed_off && needs_refresh=true
   if $needs_refresh; then
     # Orphans from ticks killed between mktemp and mv; only lock holders
     # create them, so sweeping while holding the lock is safe. set +f: the
     # script runs under set -f, which would keep the glob literal and make this
     # rm a silent no-op.
-    set +f; rm -f "${cache_dir}"/tmp.*; set -f
+    set +f
+    rm -f "${cache_dir}"/tmp.*
+    set -f
     # A record unchanged for longer than the 7-day window holds only ended
     # windows, which Claude Code has already dropped from stdin
-    [ -d "$processes_dir" ] && find "$processes_dir" -type f -mtime +8 -delete
+    [[ -d "$processes_dir" ]] && find "$processes_dir" -type f -mtime +8 -delete
     local token
     token=$(get_oauth_token)
-    if [ -n "$token" ]; then
+    if [[ -n "$token" ]]; then
       local body_file http_code
       body_file=$(mktemp "${cache_dir}/tmp.XXXXXX")
       # Keep the bearer header out of curl's argument vector.
       http_code=$(printf 'Authorization: Bearer %s\n' "$token" |
         curl -s -o "$body_file" -w '%{http_code}' --max-time 5 \
-        -H "Accept: application/json" \
-        -H "Content-Type: application/json" \
-        -H @- \
-        -H "anthropic-beta: oauth-2025-04-20" \
-        -H "User-Agent: claude-code/${claude_version}" \
-        "https://api.anthropic.com/api/oauth/usage" 2>/dev/null)
+          -H "Accept: application/json" \
+          -H "Content-Type: application/json" \
+          -H @- \
+          -H "anthropic-beta: oauth-2025-04-20" \
+          -H "User-Agent: claude-code/${claude_version}" \
+          "https://api.anthropic.com/api/oauth/usage" 2>/dev/null)
       # limits[] lists the meters that apply to the account, so a plan without
       # a 5h window still answers with a valid body
-      if jq -e '.limits | type == "array"' < "$body_file" >/dev/null 2>&1 && mv "$body_file" "$usage_file"; then
+      if jq -e '.limits | type == "array"' <"$body_file" >/dev/null 2>&1 && mv "$body_file" "$usage_file"; then
         rm -f "$retry_file"
-        # Re-derive the coupled usage_data, extra_active, and cache_max_age
-        # tuple so the Ex row and cache policy match the fresh response.
         read_usage_state
       else
         # Keep the last failed body for diagnosis; successes leave it in place,
         # so its mtime dates the last failure. retry_backed_off reads the marker.
         mv "$body_file" "$error_file" 2>/dev/null || rm -f "$body_file"
-        printf '%s' "${http_code:-000}" > "$retry_file"
+        printf '%s' "${http_code:-000}" >"$retry_file"
       fi
     else
-      printf 'token' > "$retry_file"
+      printf 'token' >"$retry_file"
     fi
   fi
   rmdir "$lock_dir" 2>/dev/null
@@ -353,9 +301,9 @@ $needs_refresh && refresh_usage_cache
 process_file="${processes_dir}/${PPID}"
 process_seen=''
 changed_at=$_now
-if [ -f "$process_file" ]; then
-  IFS= read -r process_seen < "$process_file"
-elif [ "$live_limits" != "{}" ]; then
+if [[ -f "$process_file" ]]; then
+  IFS= read -r process_seen <"$process_file"
+elif [[ "$live_limits" != "{}" ]]; then
   # A process records its first tick, which precedes its first API response, so
   # values without a record come from a process that outlived or predates its
   # record and may be replays from any time since it started
@@ -370,9 +318,9 @@ merge_rate_limits() { # shared_json; sets process_record, merged_limits, refetch
     read -r refetch_early
     IFS= read -r -d '' rate_rows
   } < <(jq -rn --arg live "$live_limits" --arg seen "$process_seen" --argjson changed_at "$changed_at" \
-      --arg shared "$1" --arg api "$usage_data" --argjson api_at "$usage_mtime" --argjson now "$_now" \
-      --argjson stale_after "$cache_max_age_disabled" \
-      --argjson early_points "$early_refresh_points" --argjson early_age "$early_refresh_min_age" '
+    --arg shared "$1" --arg api "$usage_data" --argjson api_at "$usage_mtime" --argjson now "$_now" \
+    --argjson stale_after "$cache_max_age" \
+    --argjson early_points "$early_refresh_points" --argjson early_age "$early_refresh_min_age" '
     def epoch: if . then sub("(\\.[0-9]+)?(Z|[+-][0-9:]+)?$"; "") | strptime("%Y-%m-%dT%H:%M:%S") | mktime else null end;
     def win: if .used_percentage then {used_percentage: (.used_percentage | round), resets_at, observed_at: (.observed_at // 0), fresh: (.fresh // false)} else null end;
     def open: .resets_at == null or .resets_at > $now;
@@ -435,40 +383,48 @@ merge_rate_limits() { # shared_json; sets process_record, merged_limits, refetch
 }
 
 shared_data=''
-[ -f "$rate_file" ] && IFS= read -r shared_data < "$rate_file"
+[[ -f "$rate_file" ]] && IFS= read -r shared_data <"$rate_file"
 merge_rate_limits "$shared_data"
-if [ "$refetch_early" = true ] && ! retry_backed_off; then
+if [[ "$refetch_early" = true ]] && ! retry_backed_off; then
   early_from=$usage_mtime
   refresh_usage_cache "$early_from"
-  [ "$usage_mtime" = "$early_from" ] || merge_rate_limits "$shared_data"
+  [[ "$usage_mtime" = "$early_from" ]] || merge_rate_limits "$shared_data"
 fi
 # Replace the record whole: a torn one would make the next tick's replay look
 # new. tmp.* left by a killed tick ages out with the records.
-if [ -n "$process_record" ]; then
-  [ -d "$processes_dir" ] || mkdir -p -m 700 "$processes_dir"
+if [[ -n "$process_record" ]]; then
+  [[ -d "$processes_dir" ]] || mkdir -p -m 700 "$processes_dir"
   tmp=$(mktemp "${processes_dir}/tmp.XXXXXX") &&
-    printf '%s\n' "$process_record" > "$tmp" && mv "$tmp" "$process_file"
+    printf '%s\n' "$process_record" >"$tmp" && mv "$tmp" "$process_file"
 fi
 # Publish under the lock; when another session published after the read above,
 # merge again on top of its file so neither advance is lost
-if [ -n "$merged_limits" ] && acquire_lock; then
+if [[ -n "$merged_limits" ]] && acquire_lock; then
   latest_shared=''
-  [ -f "$rate_file" ] && IFS= read -r latest_shared < "$rate_file"
-  [ "$latest_shared" = "$shared_data" ] || merge_rate_limits "$latest_shared"
-  [ -n "$merged_limits" ] && tmp=$(mktemp "${cache_dir}/tmp.XXXXXX") &&
-    printf '%s\n' "$merged_limits" > "$tmp" && mv "$tmp" "$rate_file"
+  [[ -f "$rate_file" ]] && IFS= read -r latest_shared <"$rate_file"
+  [[ "$latest_shared" = "$shared_data" ]] || merge_rate_limits "$latest_shared"
+  [[ -n "$merged_limits" ]] && tmp=$(mktemp "${cache_dir}/tmp.XXXXXX") &&
+    printf '%s\n' "$merged_limits" >"$tmp" && mv "$tmp" "$rate_file"
   rmdir "$lock_dir" 2>/dev/null
 fi
 
 # Queue every row first, then pad the label and time columns to their widest
-# entries: mixed rows stay aligned, an all-expired display keeps its marker next
-# to "--" instead of floating at timestamp width, and the Ex row shares the columns.
-row_labels=(); row_pcts=(); row_times=(); row_suffixes=(); _label_w=0; _time_w=0
+# entries, so an all-expired display keeps its marker next to "--" instead of
+# floating at timestamp width.
+row_labels=()
+row_pcts=()
+row_times=()
+row_suffixes=()
+_label_w=0
+_time_w=0
 queue_row() { # label pct time suffix: single writer keeps the arrays aligned
   local t="${3:---}"
-  row_labels+=("$1"); row_pcts+=("$2"); row_times+=("$t"); row_suffixes+=("$4")
-  (( ${#1} > _label_w )) && _label_w=${#1}
-  (( ${#t} > _time_w )) && _time_w=${#t}
+  row_labels+=("$1")
+  row_pcts+=("$2")
+  row_times+=("$t")
+  row_suffixes+=("$4")
+  ((${#1} > _label_w)) && _label_w=${#1}
+  ((${#t} > _time_w)) && _time_w=${#t}
 }
 queue_rate_row() { # label pct reset_epoch source age
   local label="$1" pct="$2" reset_epoch="$3" suffix="" age=${5:+ $5}
@@ -477,25 +433,24 @@ queue_rate_row() { # label pct reset_epoch source age
   # interval. Either is followed by the time since the value was observed.
   case "$4" in
     shared) suffix=" ${cache}≈${age}${reset}" ;;
-    stale)  suffix=" ${cache}≋${age}${reset}" ;;
+    stale) suffix=" ${cache}≋${age}${reset}" ;;
   esac
   # Zero only a confirmed-ended window: a reset in the past means the next
   # window starts empty, so current usage is 0%; an unknown resets_at keeps the
   # pct because that window may still be live.
-  if [ -n "$reset_epoch" ] && (( reset_epoch <= _now )); then
+  if [[ -n "$reset_epoch" ]] && ((reset_epoch <= _now)); then
     pct=0
     reset_epoch=""
   fi
   # Keep "%m-%d %H:%M" for every real timestamp so the column reads uniformly,
   # rounded to the nearest 5 minutes so it does not jitter (19:59 vs 20:00)
   local reset_time=''
-  [ -n "$reset_epoch" ] && reset_time=$(date -j -r $(( (reset_epoch + 150) / 300 * 300 )) +"%m-%d %H:%M")
+  [[ -n "$reset_epoch" ]] && reset_time=$(date -j -r $(((reset_epoch + 150) / 300 * 300)) +"%m-%d %H:%M")
   queue_row "$label" "$pct" "$reset_time" "$suffix"
 }
 while IFS= read -r _label && IFS= read -r _pct && IFS= read -r _reset && IFS= read -r _source && IFS= read -r _age; do
   queue_rate_row "$_label" "$_pct" "$_reset" "$_source" "$_age"
-done <<< "$rate_rows"
-(( extra_active )) && queue_extra_rate_row
+done <<<"$rate_rows"
 
 rate_lines=""
 for _i in "${!row_labels[@]}"; do
@@ -506,6 +461,6 @@ for _i in "${!row_labels[@]}"; do
 done
 
 printf "%b\n%b" "$line1" "$line2"
-[ -n "$rate_lines" ] && printf "\n%b" "$rate_lines"
+[[ -n "$rate_lines" ]] && printf "\n%b" "$rate_lines"
 
 exit 0
