@@ -11,6 +11,9 @@ project_doc_fallback_filenames = [".claude/CLAUDE.md", "CLAUDE.md"]
 suppress_unstable_features_warning = true
 web_search = "live"
 
+[agents]
+max_concurrent_threads_per_session = 16
+
 [analytics]
 enabled = false
 
@@ -78,6 +81,7 @@ enabled = true
 
 [memories]
 version = "v2"
+use_memories = false
 consolidation_model = "gpt-6.2-sol"
 extract_model = "gpt-6.2-sol"
 
