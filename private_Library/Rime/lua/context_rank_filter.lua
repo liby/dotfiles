@@ -7,7 +7,7 @@ function filter.init(env)
   local dir = rime_api.get_user_data_dir() .. "/context_lm/"
   local open, err = package.loadlib(dir .. "context_lm.so", "open_context_lm")
   env.score = open and open(dir .. "gpt2.f32")
-  env.page_size = env.engine.schema.config:get_int("menu/page_size")
+  env.page_size = env.engine.schema.page_size
   if not env.score then
     log.warning("context_rank_filter: " .. (err or "cannot load gpt2.f32"))
   end
