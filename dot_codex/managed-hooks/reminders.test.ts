@@ -28,11 +28,7 @@ test("prints only the reminders for the event that runs it", () => {
   expect(script).not.toContain("{{");
   expect(run({ hook_event_name: "SessionStart", source: "compact" })).toBe(`${compaction}\n\n${evidence}\n`);
 
-  const context = run({ hook_event_name: "UserPromptSubmit", prompt: "Draft a concise note." });
-  expect(context.startsWith(`${evidence}\n\n`)).toBe(true);
-  // The Codex-only link rule follows the shared reminder.
-  expect(context.slice(evidence.length).trim()).not.toBe("");
-  expect(context).not.toContain(compaction);
+  expect(run({ hook_event_name: "UserPromptSubmit", prompt: "Draft a concise note." })).toBe(`${evidence}\n`);
 });
 
 test("counts only compaction records in the active rollout", () => {

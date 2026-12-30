@@ -11,7 +11,7 @@ gh skill preview <owner/repo> <skill>
 gh skill update <skill> --all --dry-run --dir <skill-directory>
 ```
 
-Write path, when Authority authorizes it:
+Write path:
 
 ```bash
 gh skill install <owner/repo> <skill> --dir <skill-directory>

@@ -23,6 +23,7 @@ cat >"$FIXTURE/bin/chezmoi" <<'EOF'
 case "$2" in
   */home/managed.txt) printf '%s\n' "${FIXTURE_SOURCE}/dot_managed.txt" ;;
   */home/partial.json) printf '%s\n' "${FIXTURE_SOURCE}/modify_partial.json" ;;
+  */home/glab.yml) printf '%s\n' "${FIXTURE_SOURCE}/modify_private_config.yml" ;;
   */home/encrypted.txt) printf '%s\n' "${FIXTURE_SOURCE}/encrypted_dot_encrypted.txt.asc" ;;
   */home/encrypted-create.txt) printf '%s\n' "${FIXTURE_SOURCE}/create_encrypted_dot_encrypted-create.txt.asc" ;;
   */home/encrypted-partial.txt) printf '%s\n' "${FIXTURE_SOURCE}/modify_encrypted_dot_encrypted-partial.txt.asc" ;;
@@ -65,11 +66,11 @@ run_case "managed absolute target" deny "$FIXTURE/home/managed.txt"
 jq -e --arg source "$FIXTURE/source/dot_managed.txt" \
   '.hookSpecificOutput.permissionDecisionReason | contains($source)' <<<"$REPLY" >/dev/null || fail_reason "managed absolute target"
 
-run_case "partially managed target" ask "$FIXTURE/home/partial.json"
-jq -e --arg source "$FIXTURE/source/modify_partial.json" '.hookSpecificOutput
-  | (.permissionDecisionReason | contains($source))
-    and (.additionalContext == .permissionDecisionReason)' \
+run_case "partially managed target" allow "$FIXTURE/home/partial.json"
+jq -e --arg source "$FIXTURE/source/modify_partial.json" \
+  '.hookSpecificOutput | (.additionalContext | contains($source)) and (has("permissionDecision") | not)' \
   <<<"$REPLY" >/dev/null || fail_reason "partially managed target"
+run_case "glab credentials" deny "$FIXTURE/home/glab.yml"
 run_case "unmanaged path" allow "$FIXTURE/home/unmanaged.txt"
 for target in encrypted encrypted-create encrypted-partial; do
   run_case "$target target" deny "$FIXTURE/home/$target.txt"

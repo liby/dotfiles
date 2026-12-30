@@ -24,6 +24,8 @@
 {{- range includeTemplate "sandbox/excluded-commands.json" "agy" | fromJson -}}
   {{- $allow = append $allow (printf "command(%s)" .) -}}
 {{- end -}}
+{{- /* Opening a page through an MCP server needs execute_url beside the mcp rule. */ -}}
+{{- $allow = concat $allow (list "mcp(chrome-agent/*)" "execute_url(*)") -}}
 {{- $deny := list -}}
 {{- range includeTemplate "sandbox/denied-read-paths.json" . | fromJson -}}
   {{- $deny = append $deny (printf "read_file(%s)" (. | replace "~/" (print $home "/"))) -}}

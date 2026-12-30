@@ -27,6 +27,8 @@ Honor the user's grouping, staged-only selection, hand-picked hunks and named am
 
 Keep one request's work together through follow-up reviews, corrections and extensions, including the tests, migration and documentation it needs. Fixes inside the requested review scope belong to it even when they predate the request. Multiple independently revertible fixes can serve the same request. Split a later unrelated request or incidental defect, even in the same file, unless the user bundled them. Follow an explicit request for separate commits.
 
+Before pushing a branch or opening its PR or MR, apply the same grouping to all its unmerged commits you may rewrite, however they will be merged. Commits do not stay separate because they came from different findings, review rounds or pushes.
+
 When an existing commit on this branch already holds that work and belongs to the same author, amend it at HEAD or use `--fixup=<target>` for an earlier commit. Match the work the user is pursuing, even if a different commit introduced the lines. A remote-tracking branch containing the target calls for a new commit unless force-pushing that branch is authorized and nobody else builds on it. A fixup gives no authority to rebase or autosquash.
 
 ## Protect the index

@@ -1,5 +1,5 @@
 #!/usr/bin/env bash
-# Ask reasons are user-only; repeat modify_ warnings as additionalContext.
+# A `modify_` target gets a note without a decision, because `ask` would wait for a person even in auto mode.
 
 command -v jq &>/dev/null || exit 0
 command -v chezmoi &>/dev/null || exit 0
@@ -15,8 +15,12 @@ case "${source_path##*/}" in
     decision="deny"
     reason="This target has an encrypted chezmoi source. Follow the repository's encrypted-file workflow; do not edit ciphertext directly."
     ;;
+  modify_private_config.yml)
+    decision="deny"
+    reason="This file holds glab credentials. Change its settings in the source and run chezmoi apply: $source_path"
+    ;;
   modify_*)
-    decision="ask"
+    decision=""
     reason="This target is partially managed by chezmoi. Edit unmanaged keys here; edit managed keys in the source and run chezmoi apply: $source_path"
     ;;
   *)
@@ -26,16 +30,7 @@ case "${source_path##*/}" in
 esac
 
 jq -n --arg decision "$decision" --arg reason "$reason" '
-  {
-    "hookSpecificOutput": {
-      "hookEventName": "PreToolUse",
-      "permissionDecision": $decision,
-      "permissionDecisionReason": $reason
-    }
-  }
-  | if $decision == "ask" then
-      .hookSpecificOutput.additionalContext = $reason
-    else
-      .
-    end
+  {hookSpecificOutput: ({hookEventName: "PreToolUse"} +
+    if $decision == "" then {additionalContext: $reason}
+    else {permissionDecision: $decision, permissionDecisionReason: $reason} end)}
 '
