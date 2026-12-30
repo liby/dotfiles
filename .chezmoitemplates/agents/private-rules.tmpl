@@ -1,0 +1,8 @@
+{{- range $name := list "multi-model-work" "names-in-prose" -}}
+{{- $path := joinPath $.chezmoi.homeDir ".claude/rules" (print $name ".md") -}}
+{{- if stat $path }}
+What follows is a copy of `~/.claude/rules/{{ $name }}.md`. Change it there.
+
+{{ include $path | trim }}
+{{ end -}}
+{{- end -}}
