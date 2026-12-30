@@ -18,16 +18,30 @@ SPEC.loader.exec_module(notifications)
 
 class ReconcileTest(unittest.TestCase):
     def test_selected_fields_preserve_registration_and_other_apps(self):
-        preferences = {"apps": [
-            {"bundle-id": "target", "flags": (1 << 60) | 32 | 4096 | 7,
-             "grouping": 2, "content_visibility": 3, "registration": b"opaque"},
-            {"bundle-id": "unrelated", "flags": 123, "grouping": 1},
-        ], "global": {"preserve": True}}
+        preferences = {
+            "apps": [
+                {
+                    "bundle-id": "target",
+                    "flags": (1 << 60) | 32 | 4096 | 7,
+                    "grouping": 2,
+                    "content_visibility": 3,
+                    "registration": b"opaque",
+                },
+                {"bundle-id": "unrelated", "flags": 123, "grouping": 1},
+            ],
+            "global": {"preserve": True},
+        }
         original = copy.deepcopy(preferences)
-        policy = {"target": {
-            "allow": True, "center": True, "lock": True,
-            "badge": False, "sound": False, "style": "persistent",
-        }}
+        policy = {
+            "target": {
+                "allow": True,
+                "center": True,
+                "lock": True,
+                "badge": False,
+                "sound": False,
+                "style": "persistent",
+            }
+        }
         with patch.object(notifications, "POLICY", policy):
             self.assertEqual(notifications.reconcile(preferences), ({"target"}, set()))
             self.assertEqual(preferences["apps"][0]["flags"], (1 << 60) | 32 | (1 << 25) | 16)
@@ -37,10 +51,12 @@ class ReconcileTest(unittest.TestCase):
             self.assertEqual(notifications.reconcile(preferences), (set(), set()))
 
     def test_disable_only_owns_allow_bit_in_every_matching_registration(self):
-        preferences = {"apps": [
-            {"bundle-id": "target", "flags": (1 << 25) | 4096 | 31},
-            {"bundle-id": "target", "flags": (1 << 60) | (1 << 25) | 8},
-        ]}
+        preferences = {
+            "apps": [
+                {"bundle-id": "target", "flags": (1 << 25) | 4096 | 31},
+                {"bundle-id": "target", "flags": (1 << 60) | (1 << 25) | 8},
+            ]
+        }
         with patch.object(notifications, "POLICY", {"target": {"allow": False}}):
             self.assertEqual(notifications.reconcile(preferences), ({"target"}, set()))
         self.assertEqual([a["flags"] for a in preferences["apps"]], [4096 | 31, (1 << 60) | 8])
@@ -51,9 +67,14 @@ class ReconcileTest(unittest.TestCase):
                 preferences = {"apps": [{"bundle-id": "target", "flags": old, "grouping": 2}]}
                 with patch.object(notifications, "POLICY", {"target": {"style": style, "grouping": 0}}):
                     notifications.reconcile(preferences)
-                self.assertEqual(preferences["apps"][0], {
-                    "bundle-id": "target", "flags": expected, "grouping": 0,
-                })
+                self.assertEqual(
+                    preferences["apps"][0],
+                    {
+                        "bundle-id": "target",
+                        "flags": expected,
+                        "grouping": 0,
+                    },
+                )
 
     def test_missing_registration_is_reported_without_fabricating_state(self):
         preferences = {"apps": []}
@@ -90,10 +111,16 @@ class ApplyTest(unittest.TestCase):
         apps = [{"bundle-id": "unrelated", "flags": 1 << 60, "registration": b"other-opaque"}]
         if flags is not None:
             apps.insert(0, {"bundle-id": "target", "flags": flags, "registration": b"opaque"})
-        return subprocess.CompletedProcess([], 0, stdout=plistlib.dumps({
-            "apps": apps,
-            "global": {"preserve": True},
-        }))
+        return subprocess.CompletedProcess(
+            [],
+            0,
+            stdout=plistlib.dumps(
+                {
+                    "apps": apps,
+                    "global": {"preserve": True},
+                }
+            ),
+        )
 
     def test_no_drift_does_not_write_or_restart(self):
         with patch.object(notifications.subprocess, "run", return_value=self.exported(1 << 25)) as run:
@@ -109,12 +136,15 @@ class ApplyTest(unittest.TestCase):
             notifications.main()
         calls = run.call_args_list
         self.assertEqual([c.args[0][1] for c in calls], ["export", "import", "export"])
-        self.assertEqual(plistlib.loads(calls[1].kwargs["input"]), {
-            "apps": [
-                {"bundle-id": "target", "flags": 1 << 25, "registration": b"opaque"},
-                {"bundle-id": "unrelated", "flags": 1 << 60, "registration": b"other-opaque"},
-            ],
-        })
+        self.assertEqual(
+            plistlib.loads(calls[1].kwargs["input"]),
+            {
+                "apps": [
+                    {"bundle-id": "target", "flags": 1 << 25, "registration": b"opaque"},
+                    {"bundle-id": "unrelated", "flags": 1 << 60, "registration": b"other-opaque"},
+                ],
+            },
+        )
         self.restart.assert_called_once_with()
         self.assertFalse(self.pending_reload.exists())
 
@@ -126,11 +156,13 @@ class ApplyTest(unittest.TestCase):
         self.assertTrue(self.pending_reload.exists())
 
     def test_already_missing_registration_is_allowed_but_new_loss_is_an_error(self):
-        notifications.POLICY.update({
-            "late": {"allow": True, "app": "Browser"},
-            "helper": {"allow": True, "app": "Browser"},
-            "muted": {"allow": False, "app": "Muted"},
-        })
+        notifications.POLICY.update(
+            {
+                "late": {"allow": True, "app": "Browser"},
+                "helper": {"allow": True, "app": "Browser"},
+                "muted": {"allow": False, "app": "Muted"},
+            }
+        )
         for target_lost in (False, True):
             with self.subTest(target_lost=target_lost):
                 readback = self.exported(None if target_lost else 1 << 25)
@@ -162,7 +194,9 @@ class ApplyTest(unittest.TestCase):
     def test_export_and_import_failures_propagate(self):
         for failed_call in range(2):
             with self.subTest(failed_call=failed_call):
-                replies = [self.exported(0)][:failed_call] + [subprocess.CalledProcessError(1, ["native-tool"])]
+                replies = [self.exported(0)][:failed_call] + [
+                    subprocess.CalledProcessError(1, ["native-tool"])
+                ]
                 with patch.object(notifications.subprocess, "run", side_effect=replies) as run:
                     with self.assertRaises(subprocess.CalledProcessError):
                         notifications.main()
@@ -199,7 +233,9 @@ class ApplyTest(unittest.TestCase):
                 stderr.isatty = lambda: tty
                 with patch.object(notifications.sys, "stderr", stderr):
                     with patch.object(notifications, "terminal_app", return_value=app):
-                        with patch.object(notifications.os, "listdir", side_effect=PermissionError) as listdir:
+                        with patch.object(
+                            notifications.os, "listdir", side_effect=PermissionError
+                        ) as listdir:
                             with patch.object(notifications.subprocess, "run", return_value=reply) as run:
                                 with self.assertRaises(SystemExit) as raised:
                                     notifications.main()
@@ -210,7 +246,9 @@ class ApplyTest(unittest.TestCase):
                 else:
                     self.assertNotIn("Shift-Command-G", message)
                 listdir.assert_called_once_with(Path.home() / "Library/Safari")
-                self.assertEqual([c.args[0][0] for c in run.call_args_list], ["/usr/bin/defaults", "/usr/bin/open"])
+                self.assertEqual(
+                    [c.args[0][0] for c in run.call_args_list], ["/usr/bin/defaults", "/usr/bin/open"]
+                )
                 self.assertIn("Privacy_AllFiles", run.call_args.args[0][1])
 
     def test_empty_export_without_denial_reports_unregistered_apps_and_succeeds(self):
@@ -232,15 +270,23 @@ class TerminalAppTest(unittest.TestCase):
     def test_returns_outermost_bundle_of_nearest_app_ancestor(self):
         rex_server = "/Users/me/Library/Application Support/com.superlogical.rex/RexServer/Versions/Current/Rex Server.app"
         for ancestors, expected in [
-            (["20 /opt/homebrew/bin/chezmoi", "10 /usr/bin/login", f"1 {rex_server}/Contents/MacOS/rex"], rex_server),
-            (["1 /Applications/Visual Studio Code.app/Contents/Frameworks/Code Helper (Plugin).app/Contents/MacOS/Code Helper (Plugin)"],
-             "/Applications/Visual Studio Code.app"),
+            (
+                ["20 /opt/homebrew/bin/chezmoi", "10 /usr/bin/login", f"1 {rex_server}/Contents/MacOS/rex"],
+                rex_server,
+            ),
+            (
+                [
+                    "1 /Applications/Visual Studio Code.app/Contents/Frameworks/Code Helper (Plugin).app/Contents/MacOS/Code Helper (Plugin)"
+                ],
+                "/Applications/Visual Studio Code.app",
+            ),
             (["1 /usr/sbin/sshd"], None),
             ([None], None),
         ]:
             with self.subTest(ancestors=ancestors):
                 replies = [
-                    subprocess.CompletedProcess([], 1, stdout="") if line is None
+                    subprocess.CompletedProcess([], 1, stdout="")
+                    if line is None
                     else subprocess.CompletedProcess([], 0, stdout=f"  {line}\n")
                     for line in ancestors
                 ]
@@ -262,7 +308,9 @@ class RestartTest(unittest.TestCase):
 
     def test_signal_failure_and_restart_timeout_propagate(self):
         with patch.object(notifications, "usernoted_pids", return_value={10}):
-            with patch.object(notifications.subprocess, "run", side_effect=subprocess.CalledProcessError(1, ["killall"])):
+            with patch.object(
+                notifications.subprocess, "run", side_effect=subprocess.CalledProcessError(1, ["killall"])
+            ):
                 with self.assertRaises(subprocess.CalledProcessError):
                     notifications.restart_usernoted()
             with patch.object(notifications.subprocess, "run"):
@@ -280,9 +328,16 @@ class RestartTest(unittest.TestCase):
                     else:
                         with self.assertRaises(subprocess.CalledProcessError):
                             notifications.usernoted_pids()
-                self.assertEqual(run.call_args.args[0], [
-                    "/usr/bin/pgrep", "-U", str(notifications.os.getuid()), "-x", "usernoted",
-                ])
+                self.assertEqual(
+                    run.call_args.args[0],
+                    [
+                        "/usr/bin/pgrep",
+                        "-U",
+                        str(notifications.os.getuid()),
+                        "-x",
+                        "usernoted",
+                    ],
+                )
 
 
 if __name__ == "__main__":

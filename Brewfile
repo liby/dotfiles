@@ -13,8 +13,6 @@ brew "entwining/tap/agent-guard", trusted: true
 brew "bash"
 # Manage your dotfiles across multiple diverse machines, securely
 brew "chezmoi"
-# GNU File, Shell, and Text utilities
-brew "coreutils"
 # Get a file from an HTTP, HTTPS or FTP server
 brew "curl"
 # Perl lib for reading and writing EXIF metadata

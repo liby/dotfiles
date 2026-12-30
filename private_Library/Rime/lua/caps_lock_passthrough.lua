@@ -4,19 +4,19 @@
 -- Committing through the engine records the letter in the commit history, which skips keys
 -- carrying the Caps Lock modifier.
 
-local kAccepted = 1
-local kNoop = 2
+local accepted = 1
+local noop = 2
 
 local function processor(key, env)
   if key:release() or not key:caps() or key:ctrl() or key:alt() or key:super() then
-    return kNoop
+    return noop
   end
   local code = key.keycode
   if code < 0x80 and string.char(code):find("%a") then
     env.engine:commit_text(string.char(code))
-    return kAccepted
+    return accepted
   end
-  return kNoop
+  return noop
 end
 
 return processor

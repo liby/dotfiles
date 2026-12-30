@@ -3,7 +3,7 @@
 -- printable keys passed through. It cannot see the host's text, so a caret moved without ending
 -- the input session leaves a stale entry.
 
-local kNoop = 2
+local noop = 2
 
 local function char_class(code)
   if not code then
@@ -63,7 +63,7 @@ end
 
 function processor.func(key, env)
   if key:release() then
-    return kNoop
+    return noop
   end
   local context = env.engine.context
   local history = context.commit_history
@@ -86,7 +86,7 @@ function processor.func(key, env)
     if name == "Return" and needs_space(previous, context.input:byte()) then
       env.engine:commit_text(" ")
     end
-    return kNoop
+    return noop
   end
 
   if name == "BackSpace" then
@@ -97,11 +97,11 @@ function processor.func(key, env)
     end
     local text = table.concat(parts)
     env.remaining = text:sub(1, (utf8.offset(text, -1) or 1) - 1)
-    return kNoop
+    return noop
   end
   if key:ctrl() or key:super() or caret_keys[name:match("[^+]+$")] then
     history:clear()
-    return kNoop
+    return noop
   end
 
   local code = key.keycode
@@ -109,7 +109,7 @@ function processor.func(key, env)
   -- Shift or Caps Lock still held would leave the history ending in the text before it.
   if code == 0x20 and key.modifier ~= 0 then
     history:push("thru", " ")
-    return kNoop
+    return noop
   end
 
   -- Digits, and letters typed with Caps Lock on, reach the app without a candidate for the filter
@@ -117,7 +117,7 @@ function processor.func(key, env)
   if (key:caps() or (code >= 0x30 and code <= 0x39)) and needs_space(previous, code) then
     env.engine:commit_text(" ")
   end
-  return kNoop
+  return noop
 end
 
 local filter = {}
