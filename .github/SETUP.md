@@ -25,10 +25,10 @@ Wait for the installer to finish. Check that `xcode-select -p` prints a path and
 
 - Sign in to the App Store so [mas can install the apps in `Brewfile`](https://github.com/mas-cli/mas#app-store-apple-account-requirements).
 - Enable iCloud Keychain with the same Apple Account as your other Macs and let the Maskey entries sync.
-- Have the answers to the private-settings prompts ready. chezmoi keeps them only in `~/.config/chezmoi/chezmoi.toml`, so copy them from another Mac's file.
+- Copy `~/.config/chezmoi/chezmoi.toml` from another Mac to the same path, for example with AirDrop. chezmoi then skips the private-settings prompts, whose answers it keeps nowhere else.
 - Grant Terminal.app, and any terminal you use for later applies, Full Disk Access in System Settings > Privacy & Security. [Notification setup](../.chezmoiscripts/run_after_setup-macos-notifications.py) stops without it.
 
-Both commands below apply my full setup. For a fork, replace `liby` with [your `owner/repo`](https://www.chezmoi.io/reference/commands/init/). Stay at the terminal for private settings, `sudo`, YubiKey prompts, the `twg` installer's terms, and GitLab and npm registry sign-in in the browser.
+Both commands below apply my full setup. For a fork, replace `liby` with [your `owner/repo`](https://www.chezmoi.io/reference/commands/init/). Stay at the Mac for `sudo`, YubiKey prompts, the `twg` installer's terms, the first launch of Bob, Input Source Pro and Xnip, and GitLab and npm registry sign-in in the browser.
 
 If chezmoi is already installed, use it directly.
 
@@ -42,15 +42,34 @@ Otherwise, use [chezmoi's bootstrap command](https://www.chezmoi.io/user-guide/d
 sh -c "$(curl -fsLS https://get.chezmoi.io)" -- -b "$(mktemp -d)" init --apply liby
 ```
 
-If setup fails, fix the reported error and rerun the same command. [Script triggers](CONCEPTS.md#bootstrap) determine which steps run again.
+If setup stops before it writes your files, fix the reported error and rerun the same command. After that, open a new terminal and run the command below. It runs every remaining step and lists all failures, so you can fix them together. [Script triggers](CONCEPTS.md#bootstrap) determine which steps run again.
 
-### After installation
+```sh
+chezmoi apply --keep-going
+```
 
-Run `gh auth login -p https` to push to GitHub and fetch private repositories over HTTPS. The background job also needs this sign-in to update gh extensions.
+### Finish with an agent
 
-Homebrew installs [Rex Snapshot](../Brewfile). Open one local Rex app, or reopen it if it was running during setup. Leave the server running. Run [`setup-rex`](../dot_local/bin/executable_setup-rex) once in a regular Rex pane outside the agent sandbox. In Codex, use `/hooks` to review and trust the Rex and Rexume hooks.
+Open Rex, start `claude` in a pane, sign in, and give it this prompt. It also works on a Mac that is already set up.
 
-Start the [agent browser](CONCEPTS.md#agent-browser) with `chrome-agent` or open a Claude Code, Codex, or Pi session. Any local process can use its sessions, including access to other apps through your identity provider. Sign in to services in Chrome Beta only as needed. Sign out of the identity provider afterwards unless a tool such as `snow` needs its session.
+```text
+Read "Checklist" in ~/.local/share/chezmoi/.github/SETUP.md and complete it on this Mac. Check each item first and skip what already passes. Do everything you can yourself, then give me one ordered list of what only I can do. When I am done, check those items again and report what passed, what failed and what you could not check.
+```
+
+### Checklist
+
+1. `chezmoi apply --keep-going` ends without a failure. It needs a regular terminal for `sudo` and the YubiKey. Open any app that the notification step names, then apply again.
+2. `mk list --store icloud` shows the [Maskey entries](CONCEPTS.md#credential-backed-features), and `mk doctor` passes. Missing entries are still syncing from iCloud Keychain.
+3. Claude Code, Codex, Pi and `agy` are signed in.
+4. `gh auth status` passes. Otherwise run `gh auth login -p https`. Pushes, private repositories and the background job need it.
+5. `rexume status` responds and the Rex theme is Snazzy Soft. Otherwise keep one local Rex app open, reopened if it was running during setup, leave its server running and run [`setup-rex`](../dot_local/bin/executable_setup-rex) in a Rex pane outside the agent sandbox.
+6. The user has trusted the Rex and Rexume hooks in Codex with `/hooks`.
+7. `rex hosts check` reaches the other Mac. Otherwise run `rex server tailscale login` and have the user open the link.
+8. Chrome opens `.html` files, and VS Code opens `.md`, `.json` and `.yaml` files, which Xcode takes over when it is installed. The user changes these in Finder with Get Info and Change All.
+9. Xnip has a save folder, which the user picks in its settings.
+10. The user has logged out and back in. Afterwards `launchctl print gui/$UID/com.liby.unattended-upgrades` finds the background job, and the input sources and keyboard shortcuts match [the macOS defaults script](../.chezmoiscripts/run_onchange_after_setup-macos-defaults.sh). If they differ, [rerun it](#rerun-a-setup-script).
+
+Sign in to services in the [agent browser](CONCEPTS.md#agent-browser) only when a task needs them, because any local process can use its sessions, including access to other apps through your identity provider. Sign out of the identity provider afterwards unless a tool such as `snow` needs its session.
 
 ## Common operations
 
@@ -76,12 +95,6 @@ done
 ```
 
 Each match shows the directory size and any open files visible to `lsof`. Keep the directory if you see open files or errors, or if a build could still use it.
-
-### Check saved sessions for exposed credentials
-
-Close active sessions before running [`scan-session-secrets`](../dot_local/bin/executable_scan-session-secrets). It checks JSONL transcripts, compressed Codex rollouts, Claude Code tool results (`.txt`, `.json`), and Antigravity CLI databases and text files (`.txt`, `.log`, `.md`, `.json`). It saves no report. Keep the output private because paths can identify projects.
-
-To check only a copy, run `scan-session-secrets --root codex=/path/to/copy codex`. Without the final `codex`, the other agents' stores are scanned too. Run `scan-session-secrets --help` for exit codes and how to read the results.
 
 ### Rerun a setup script
 
@@ -123,7 +136,6 @@ If your new YubiKey carries a different key, insert it and [rerun each script](#
 
 Review the commits since the last version applied on this Mac, including any upstream changes merged into a fork.
 
-- Upgrade [agent-guard](CONCEPTS.md#agent-guard) to 0.8.33 or later before applying Claude Code settings. Earlier versions reject `--claude-sandbox-git` and block tool calls. The package installer skips upgrades.
 - Check retired files and fields for local changes before removing them. A clean `chezmoi status` [can miss obsolete settings](CONCEPTS.md#configuration-ownership).
-- Follow any new manual steps in [Set up a new Mac](#set-up-a-new-mac), including sign-ins. `chezmoi apply` skips these.
+- Apply, then [finish with an agent](#finish-with-an-agent). `chezmoi apply` skips the manual steps in the checklist.
 - If `.chezmoi.toml.tmpl` changed, run [`chezmoi init`](https://www.chezmoi.io/reference/commands/init/) before applying to regenerate this Mac's configuration.

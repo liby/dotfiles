@@ -216,8 +216,7 @@
     "preallow@entwining-claude-marketplace": true,
     "pyright-lsp@claude-plugins-official": true,
     "rexume@rexume": true,
-    "rust-analyzer-lsp@claude-plugins-official": true,
-    "typescript-lsp@claude-plugins-official": false
+    "rust-analyzer-lsp@claude-plugins-official": true
   },
   "extraKnownMarketplaces": {
     "entwining-claude-marketplace": {

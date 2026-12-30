@@ -7,9 +7,6 @@ export const inputs = {
   resolve: [".chezmoiscripts/run_onchange_after_reconcile-dev-tools.sh.tmpl", ".github/dev-tools"],
   hooks: [
     "dot_claude/scripts",
-    "dot_config/gitleaks/agent-output.toml",
-    "dot_local/bin/executable_scan-session-secrets",
-    "dot_local/bin/scan-session-secrets.test.py",
     "dot_local/share/claude-launcher",
     "dot_zprofile",
     "dot_zshenv",

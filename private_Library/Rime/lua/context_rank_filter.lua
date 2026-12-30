@@ -75,6 +75,7 @@ local function rerank(pool, env)
     end
   end
   if best > 1 then
+    env.engine.context:set_property("context_rank_from", first.text)
     table.insert(pool, 1, table.remove(pool, best))
   end
 end
@@ -86,6 +87,7 @@ end
 
 function filter.func(translation, env)
   -- Finish ranking before the first yield so that visible candidates never move.
+  env.engine.context:set_property("context_rank_from", "")
   local pool = {}
   for cand in translation:iter() do
     pool[#pool + 1] = cand

@@ -10,11 +10,11 @@ fi
 # Pi installs through the pi.dev installer into a managed install and needs
 # Node.js. reconcile-dev-tools installs it too but sorts after this script, and
 # without Node the Pi installer downloads a standalone copy that proto does not own.
-# The installer exits 0 when its prompt is declined; failing then keeps run_once from
-# recording Pi as installed.
+# Without a controlling terminal the installer skips its prompts, one of which starts Pi here.
 if [[ ! -x "$HOME/.local/bin/pi" ]]; then
   step /opt/homebrew/bin/proto install node --config-mode global
-  curl -fsSL https://pi.dev/install.sh | sh
+  curl -fsSL https://pi.dev/install.sh |
+    /usr/bin/python3 -c 'import os; os.setsid(); os.execvp("sh", ["sh"])'
   [[ -x "$HOME/.local/bin/pi" ]] || {
     print -u2 -r -- "$step_red✗$step_reset The Pi installer exited without installing Pi; rerun chezmoi apply to install it"
     exit 1
@@ -25,6 +25,3 @@ fi
 if [[ ! -x "$HOME/.local/bin/twg" ]]; then
   curl -fsSL https://teamwork-graph.atlassian.com/cli/install | bash -s -- --skip-skills --skip-login
 fi
-# A retry can find the binary while the installer's LaunchAgent is still active.
-# twg refreshes OAuth on demand and unattended-upgrades handles upgrades.
-step "$HOME/.local/bin/twg" upkeep disable
