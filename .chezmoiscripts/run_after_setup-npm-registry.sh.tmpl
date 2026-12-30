@@ -24,6 +24,6 @@ result=0
 
 case $result in
   0) ;;
-  10) print -u2 -r -- "$step_yellow!$step_reset The private npm registry rejects this Mac's token; run chezmoi apply in a terminal to sign in." ;;
-  *) print -u2 -r -- "$step_yellow!$step_reset Private npm registry setup failed (exit $result); see the output above." ;;
+  10) note "The private npm registry rejects this Mac's token; run chezmoi apply in a terminal to sign in." ;;
+  *) note "Private npm registry setup failed (exit $result); see the output above." ;;
 esac

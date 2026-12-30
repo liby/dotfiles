@@ -10,7 +10,7 @@ For a full install, fork the repository and review `.chezmoi.toml.tmpl`, `Brewfi
 
 - Only my YubiKeys can decrypt the `*.asc` files. Replace the [encrypted data](CONCEPTS.md#identity-and-encrypted-data) and the GPG recipients in `.chezmoi.toml.tmpl`, or remove both along with the parts that use them.
 - Repositories under `~/Code/GitLab/` or with an HTTPS remote on the private GitLab commit with the [GitLab identity](CONCEPTS.md#git-identity-and-signing). Change those rules in the [Git configuration](../dot_config/git/config.tmpl) if yours differ.
-- Setup mounts a case-sensitive APFS volume at `~/Code`. If you already keep files there, [review the volume setup](../.chezmoiscripts/run_once_before_setup-case-sensitive-volume.py) first. It refuses to mount over a non-empty directory.
+- Setup mounts a case-sensitive APFS volume at `~/Code`. If you already keep files there, [review the volume setup](../.chezmoiscripts/run_once_before_setup-case-sensitive-volume.sh) first. It refuses to mount over a non-empty directory.
 - Create the [Maskey entries](CONCEPTS.md#credential-backed-features) you need in your `icloud` store or adapt their consumers to your credential manager.
 
 ## Set up a new Mac

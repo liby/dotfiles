@@ -22,12 +22,12 @@ attempt=1
 # A mas upgrade here would need sudo and make the App Store ask to quit running apps.
 until brew bundle --no-upgrade --file="$brewfile"; do
   (( attempt++ < 3 )) || exit 1
-  print -u2 -r -- "$step_yellow!$step_reset brew bundle failed; retrying in 10 seconds (attempt $attempt of 3)"
+  note "brew bundle failed; retrying in 10 seconds (attempt $attempt of 3)"
   sleep 10
 done
 
 # Approval of the CLI does not cover its helper executables or carry over on upgrade.
-if [ -d /opt/homebrew/Caskroom/codex ]; then
+if [[ -d /opt/homebrew/Caskroom/codex ]]; then
   xattr -dr com.apple.quarantine /opt/homebrew/Caskroom/codex
 fi
 

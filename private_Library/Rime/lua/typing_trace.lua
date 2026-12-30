@@ -3,7 +3,7 @@
 -- Keep events in order: a plain or Shift-only unhandled key ends the undo window,
 -- and closing a session can settle pending learning in other sessions.
 
-local kNoop = 2
+local noop = 2
 
 local function quote(text)
   return '"' .. text:gsub('[%c"\\]', function(c)
@@ -123,7 +123,7 @@ function processor.func(key, env)
       record(env, "key", ',"key":"Lock+char","taken":true')
     end
   end
-  return kNoop
+  return noop
 end
 
 return { processor = processor }

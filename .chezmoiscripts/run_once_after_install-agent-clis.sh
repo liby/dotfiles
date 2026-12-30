@@ -15,10 +15,7 @@ if [[ ! -x "$HOME/.local/bin/pi" ]]; then
   step /opt/homebrew/bin/proto install node --config-mode global
   curl -fsSL https://pi.dev/install.sh |
     /usr/bin/python3 -c 'import os; os.setsid(); os.execvp("sh", ["sh"])'
-  [[ -x "$HOME/.local/bin/pi" ]] || {
-    print -u2 -r -- "$step_red✗$step_reset The Pi installer exited without installing Pi; rerun chezmoi apply to install it"
-    exit 1
-  }
+  [[ -x "$HOME/.local/bin/pi" ]] || fail "The Pi installer exited without installing Pi; rerun chezmoi apply to install it"
 fi
 
 # Run the installer outside step so it can ask for acceptance of Atlassian's terms.

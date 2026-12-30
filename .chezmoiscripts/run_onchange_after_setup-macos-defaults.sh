@@ -3,8 +3,6 @@ set -euo pipefail
 
 source "$CHEZMOI_SOURCE_DIR/.chezmoiscripts/.lib/step.zsh"
 
-# List sort order is Universal exactly when no collation override is stored.
-defaults delete NSGlobalDomain AppleCollationOrder 2>/dev/null || true
 # -dict-add keeps the medium, long, and full slots; -dict would replace the whole dictionary.
 defaults write NSGlobalDomain AppleICUDateFormatStrings -dict-add 1 "y-MM-dd"
 defaults write NSGlobalDomain AppleICUForce24HourTime -bool true
@@ -69,7 +67,6 @@ defaults write com.apple.finder FXEnableExtensionChangeWarning -bool false
 defaults write com.apple.finder FXPreferredViewStyle -string Nlsv
 defaults write com.apple.finder NewWindowTarget -string PfLo
 defaults write com.apple.finder NewWindowTargetPath -string "file://$HOME/Downloads/"
-defaults write com.apple.finder ShowHardDrivesOnDesktop -bool false
 
 # The menu bar clock shows only the time. ShowDate is the 0/1/2 enum when space allows / always /
 # never, not a boolean: a boolean false left the date showing, so never is 2.
@@ -99,7 +96,7 @@ defaults write com.apple.inputsources AppleEnabledThirdPartyInputSources -array 
 # types these entries carry.
 set_hotkey() {
   local id=$1 enabled=$2
-  if (( $# == 2 )); then
+  if (($# == 2)); then
     defaults write com.apple.symbolichotkeys AppleSymbolicHotKeys -dict-add "$id" \
       "<dict><key>enabled</key><$enabled/></dict>"
   else
@@ -134,4 +131,4 @@ fi
 # values to the running session; the writes alone leave the old rate in place.
 killall ControlCenter Dock Finder
 /System/Library/PrivateFrameworks/SystemAdministration.framework/Resources/activateSettings -u
-print -u2 -r -- "$step_yellow!$step_reset Log out and back in to apply the appearance, input source, and language changes"
+note "Log out and back in to apply the appearance, input source, and language changes"

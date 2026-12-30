@@ -24,9 +24,8 @@ for id in $bob $itsycal $xnip; do
 done
 waited=0
 until [[ -f "$bob_prefs" && "$(defaults read "$xnip_prefs" kXnipDidUserDefaultsMigrateToAppGroups 2>/dev/null)" == 1 ]]; do
-  if (( ++waited > 60 )); then
-    print -u2 -r -- "$step_red✗$step_reset Bob or Xnip did not create its settings, so nothing was written; rerun chezmoi apply"
-    exit 1
+  if ((++waited > 60)); then
+    fail "Bob or Xnip did not create its settings, so nothing was written; rerun chezmoi apply"
   fi
   sleep 1
 done
@@ -70,5 +69,5 @@ done
 # The save location is not managed: Xnip can only write to a folder picked in its own dialog,
 # which stores a per-machine security-scoped bookmark next to the path.
 if ! defaults read "$xnip_prefs" kXnipScreenshotSavePathBookmark >/dev/null 2>&1; then
-  print -u2 -r -- "$step_yellow!$step_reset Pick a screenshot save location in Xnip's preferences; chezmoi apply cannot set it"
+  note "Pick a screenshot save location in Xnip's preferences; chezmoi apply cannot set it"
 fi

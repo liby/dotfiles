@@ -44,7 +44,7 @@ expect() {
   local want_code=$1 want_out=$2 i
   shift 2
   [[ $code == $want_code && $out == $want_out && ${#lines} == $# ]] || return 1
-  for (( i = 1; i <= $#; i++ )); do
+  for ((i = 1; i <= $#; i++)); do
     [[ $lines[i] == ${~argv[i]} ]] || return 1
   done
   [[ $(<$FIXTURE_ARGS) == "${(pj:|:)cmd[2,-1]}|" ]]
@@ -64,9 +64,9 @@ failed=${lines[1]%% *}
 run 0 CHEZMOI_VERBOSE=1
 running=${lines[1]%% *}
 markers=($succeeded $failed $running)
-(( ${#${(@u)markers}} == 3 )) && [[ $markers != *$'\e'* ]] ||
+((${#${(@u)markers}} == 3)) && [[ $markers != *$'\e'* ]] ||
   fail "success, failure, and running lines carry distinct markers without escape codes"
-{ eval "rerun=($label)" && [[ ${(pj:\0:)rerun} == "${(pj:\0:)cmd}" ]] } ||
+{ eval "rerun=($label)" && [[ ${(pj:\0:)rerun} == "${(pj:\0:)cmd}" ]]; } ||
   fail "the status line reruns as the exact command"
 label_pattern=${(b)label}
 succeeded_line="${(b)succeeded} $label_pattern" failed_line="${(b)failed} $label_pattern"
