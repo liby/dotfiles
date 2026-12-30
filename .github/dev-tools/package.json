@@ -2,6 +2,7 @@
   "name": "chezmoi-global-tools",
   "private": true,
   "devDependencies": {
+    "pyright": "1.1.414",
     "typescript": "6.0.3",
     "typescript-language-server": "6.1.0"
   }
