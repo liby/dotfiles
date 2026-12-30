@@ -1,0 +1,6 @@
+{{- /* chezmoi:modify-template */ -}}
+{{- /* Only the agents' own browser: agy does delegated work, and each server takes about 200 MB per session. */ -}}
+{{- $current := .chezmoi.stdin | default "{}" | fromJson -}}
+{{- $server := index (includeTemplate "mcp/servers.json" . | fromJson) "chrome-agent" -}}
+{{- $out := setValueAtPath (list "mcpServers" "chrome-agent") (omit $server "description") (deepCopy $current) -}}
+{{- deepEqual $current $out | ternary .chezmoi.stdin ($out | toPrettyJson) -}}

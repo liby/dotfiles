@@ -12,7 +12,7 @@ You can borrow a single [skill](../dot_agents/skills/) without the rest of this 
 
 ### Shared instructions
 
-The [global instructions](CONCEPTS.md#shared-agent-instructions) are short Markdown sections in [`.chezmoitemplates/agents/`](../.chezmoitemplates/agents/). chezmoi builds each agent's global instruction file, such as `~/.claude/CLAUDE.md`, from them. Claude Code and Codex each add a few rules for their own tools, such as Claude Code's command sandbox.
+The [global instructions](CONCEPTS.md#shared-agent-instructions) are short Markdown sections in [`.chezmoitemplates/agents/`](../.chezmoitemplates/agents/). chezmoi builds each agent's global instruction file, such as `~/.claude/CLAUDE.md`, from them. Claude Code, Codex and Antigravity CLI each add a few rules for their own tools, such as Claude Code's command sandbox.
 
 ### Shared skills
 

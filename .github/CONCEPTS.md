@@ -28,7 +28,7 @@ Test [the Rime patches](../private_Library/Rime) in a temporary user data direct
 
 Add a check only for a realistic mistake that would otherwise surface after merge and apply or go unnoticed. Derive the expected result from the source that owns it, because a test that copies current values or wording fails on harmless edits.
 
-Keep a behavior test beside the source it tests. [`.github/tests`](tests/) holds only tests with no managed source to sit beside. List every input that can change a slow or macOS-only check in [`ci.ts`](ci.ts). Repository validation runs only on pull requests because `main` requires an up-to-date, passing PR and allows only squash merges with no bypass. Revisit the triggers and diff selection before relaxing those rules or enabling a merge queue.
+Keep a behavior test beside the source it tests. [`.github/tests`](tests/) holds only tests with no managed source to sit beside. List every input that can change a slow or macOS-only check in [`ci.ts`](ci.ts). Repository validation runs only on pull requests because `main` requires an up-to-date, passing PR and allows only squash and rebase merges with no bypass. Revisit the triggers and diff selection before relaxing those rules or enabling a merge queue.
 
 These stay outside CI on purpose: prose, full template rendering, whether a runtime enforces its permission settings, and anything that needs the Keychain, the YubiKey, a sign-in, or a fresh Mac. When you edit a skill, check its commands against the installed CLI.
 
@@ -108,7 +108,9 @@ Any local process, sandboxed commands included, can drive Chrome Beta and read i
 
 Open tabs with `Target.createTarget` and `background: true`. `/json/new` or a foreground target restores the minimized window over the user's work.
 
-Codex reaches the personal Chrome through its bundled plugin, so do not add `chrome-user` there. Keep the rule for choosing a browser in the [shared tool instructions](../.chezmoitemplates/agents/tools.md), because agents do not infer it from the server names.
+Codex reaches the personal Chrome through its bundled plugin, which needs no Allow click. In the CLI the plugin's own `cua_repl` server fails with [`The browser access host is unavailable`](https://github.com/openai/codex/issues/56928), so [Codex's instructions](../dot_codex/AGENTS.md.tmpl) send it through `node_repl`. Remove that paragraph once `cua_repl` works in the CLI. Do not register the `chrome-user` MCP server in Codex, because Chrome asks for Allow again for every new server process.
+
+Keep the rule for choosing a browser in the [shared tool instructions](../.chezmoitemplates/agents/tools.md), because agents do not infer it from the server names.
 
 ## Shared agent instructions
 

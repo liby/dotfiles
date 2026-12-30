@@ -19,9 +19,8 @@ Declare no effort setting: `/effort` saves per-model levels under `modelSettings
 ## Session behavior
 
 - Leave `fallbackModel` unset with `CLAUDE_CODE_RETRY_WATCHDOG=1` so unattended sessions retry capacity errors on the requested model.
-- Keep `tui` fullscreen: resizing a shared session in classic mode leaves hard-wrapped copies in scrollback. Leave `CLAUDE_CODE_DISABLE_MOUSE` unset for wheel and touch scrolling.
+- Keep fullscreen rendering: resizing a shared session in classic mode leaves hard-wrapped copies in scrollback. Set it with `CLAUDE_CODE_NO_FLICKER=1`, because Claude Code silently ignores `tui` after two sessions are killed during startup. Leave `CLAUDE_CODE_DISABLE_MOUSE` unset for wheel and touch scrolling.
 - `CLAUDE_CODE_SHELL` names Homebrew bash, not `/bin/bash`, because Claude Code refuses commands it judges too complex for bash 3. If the path stops being a working bash, it silently falls back to zsh. Without a shell snapshot it runs a login bash whose `path_helper` puts the system directories first; add a bash startup file only if that happens in practice.
-- `CLAUDE_CODE_FORK_SUBAGENT=1` gives background subagents of `claude -p` and the Agent SDK the fork prompt that interactive sessions already use, so headless replays match the terminal.
 - `CLAUDE_CODE_IMAGE_THUMBNAILS=1` is needed because sessions with telemetry off never fetch the server flag that enables thumbnails. [`CLAUDE.md`](../../dot_claude/CLAUDE.md.tmpl) tells the agent that its images are drawn; change the two together.
 - Keep `CLAUDE_BASH_MAINTAIN_PROJECT_WORKING_DIR=1`: each Bash call then starts in the project directory, so a plain excluded `git` always acts on the session's checkout.
 - Keep `worktree.baseRef` unset, so new worktrees branch from `origin/<default-branch>` rather than carrying local HEAD state.
@@ -32,7 +31,7 @@ Declare no effort setting: `/effort` saves per-model levels under `modelSettings
 
 Only subscription sessions read the pinned flags, so gateway sessions never auto-dream. A dream can rewrite or delete files under `~/.claude/projects/*/memory/`. Leave `autoDreamEnabled` undeclared: `/memory` writes it to user settings, and an apply must not undo that choice.
 
-Keep `syncClaudeAiSkills` and `syncClaudeAiPlugins` `false`, because a session with telemetry on refills the flag cache, sync flags included, until the next apply.
+Keep `syncClaudeAiSkills` and `syncClaudeAiPlugins` `false`: signed-in sessions sync the account's skills and plugins even with telemetry off.
 
 `skipWebFetchPreflight=true` is a user decision. The preflight sends each WebFetch hostname to Anthropic's blocklist lookup, and [lookup failures can block fetches on otherwise working networks](https://github.com/anthropics/claude-code/issues/6388).
 
@@ -60,7 +59,7 @@ The classifier reads `autoMode` only from user, managed, and `--settings` settin
 
 - An `excludedCommands` entry exempts a call only when every segment is an excluded command with only its own arguments. A substitution, a heredoc, an inline assignment other than `TERM`, `LANG`, or `NODE_ENV`, a redirect other than `2>&1` in a call without a pipe, or one non-exempt segment keeps the whole call sandboxed. No entry can exempt Git's `-C`, `-c`, `--git-dir`, and `--work-tree`, options that name a file, such as `git config --file` and `git archive -o`, or `git clone`/`init`/`worktree add`/`worktree move`/`bundle create` with an absolute, `~`, or `..` path. Broaden a matcher only after an observed failure.
 - `ps` and `pgrep` are excluded because a sandboxed process sees only processes in its own sandbox. Remove both once a sandboxed `ps -ax` lists outside processes.
-- `surge-cli` is excluded because in the sandbox it answers `Surge isn't running on the local machine` even with its socket allowed.
+- `surge-cli` is excluded because in the sandbox it answers `surge-cli couldn't connect to Surge on the local machine` even with its socket allowed.
 - `allowWrite` adds `~/.claude` and `~/.codex` by user decision, for session stores and tools such as `gh skill update --agent codex`. Some files written there later run outside the sandbox. Sandboxed writes to the managed `~/.codex/config.toml` become possible too, so treat unexplained drift there as suspect.
 - `allowRead` adds `~/.gnupg` because Claude Code's built-in credential list hides all of it, so sandboxed signature checks report `E` and signing fails. The more specific shared `denyRead` for `private-keys-v1.d` still wins. Keep `sandbox.credentials.preset` at its default: `none` would reopen every other store on the list, including later additions.
 - `allowUnixSockets` adds `/private/tmp/claude-<uid>`, the sandbox's own `TMPDIR`, for mbx's cache socket; without it each Cargo build warns and falls back to FIFOs.

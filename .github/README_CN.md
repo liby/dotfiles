@@ -12,7 +12,7 @@
 
 ### 共享的 instructions
 
-所有 agent [共用一套全局 instructions（英文设计说明）](CONCEPTS.md#shared-agent-instructions)，Markdown 片段按主题放在 [`.chezmoitemplates/agents/`](../.chezmoitemplates/agents/)。chezmoi 用它们生成每个 agent 的全局 instructions 文件，比如 `~/.claude/CLAUDE.md`。Claude Code 和 Codex 还各自加了几条有关自身工具的规则，比如 Claude Code 的命令 sandbox。
+所有 agent [共用一套全局 instructions（英文设计说明）](CONCEPTS.md#shared-agent-instructions)，Markdown 片段按主题放在 [`.chezmoitemplates/agents/`](../.chezmoitemplates/agents/)。chezmoi 用它们生成每个 agent 的全局 instructions 文件，比如 `~/.claude/CLAUDE.md`。Claude Code、Codex 和 Antigravity CLI 还各自加了几条有关自身工具的规则，比如 Claude Code 的命令 sandbox。
 
 ### 共享的 skills
 

@@ -7,6 +7,7 @@ This repository is public. Unless the user says otherwise, its tracked paths, fi
 ## Workflow
 
 - Push only on request, even to task branches. For local work, omit push status and offers to push.
+- Before each push, regroup the pull request's commits so that the list tells the user what they asked for and got. What one request set in motion stays in one commit through its reviews, follow-ups and incidental fixes. When a broad review changes unrelated things, sort them into a few areas, such as the Mac and the agents, and put leftover small changes, such as a CI or link fix, with the closest one. Only a decision the user made in its own right, such as replacing the shell, gets its own commit. Agents later search the history for why something is the way it is, so explain each change and its reason in the body. Changes are undone by a new edit, not `git revert`, so being revertible alone is no reason to split.
 - Before adding init questions, scripts or overrides, weigh their upkeep against what the app and existing configuration leave unsolved on the intended Macs.
 - Before dropping a [redundant setting](.github/CONCEPTS.md#configuration-ownership), check what survives apply and what the app reads and writes back without the key.
 - Edit `.chezmoi.toml.tmpl` and run `chezmoi init` to regenerate `~/.config/chezmoi/chezmoi.toml`.

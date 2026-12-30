@@ -360,6 +360,7 @@ expect 'a smaller model window caps it' "$(line1 300000)" '^Context 57% '
 expect 'a window jq cannot parse leaves Context unknown' "$(CLAUDE_CODE_AUTO_COMPACT_WINDOW=350k line1 1000000)" '^Context ◌ '
 expect 'no effort segment without effort.level' "$(line1 1000000)" '∙ M$'
 expect 'usage CC has not reported yet is unknown, not 0%' "$(usage=null line1 1000000)" '^Context ◌ '
+expect 'zeros CC sends right after a compaction are unknown too' "$(usage='{"input_tokens":0,"output_tokens":0,"cache_creation_input_tokens":0,"cache_read_input_tokens":0}' line1 1000000)" '^Context ◌ '
 
 # The dirty marker follows content, and computing it never writes the index
 git init -q "$fixture"

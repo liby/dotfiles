@@ -108,7 +108,6 @@ queue_extra_rate_row() {
 
 {
   read -r compact_at
-  read -r usage_known
   read -r input_tokens
   read -r output_tokens
   read -r cache_create
@@ -132,10 +131,9 @@ queue_extra_rate_row() {
   # Vertex flag and send a gateway session to the subscription endpoints.
   (($ENV.CLAUDE_CODE_AUTO_COMPACT_WINDOW // "") | tonumber? // null) as $window
   | (if $window then ([.context_window.context_window_size, $window] | min) - 33000 else 0 end),
-  # CC sends null until the first response after a start or a compaction. The
-  # postTokens of the compaction record leaves out the system prompt, tools, and
-  # re-attached files, so it cannot stand in for the real size.
-  (.context_window.current_usage != null and $window != null),
+  # CC sends null or zeros until the first response after a start or a compaction.
+  # The postTokens of the compaction record leaves out the system prompt, tools,
+  # and re-attached files, so it cannot stand in for the real size.
   (.context_window.current_usage.input_tokens // 0),
   (.context_window.current_usage.output_tokens // 0),
   (.context_window.current_usage.cache_creation_input_tokens // 0),
@@ -161,8 +159,9 @@ git_branch=$(git -C "$cwd" symbolic-ref --short HEAD 2>/dev/null) && {
     git_dirty="*"
 }
 
-if [ "$usage_known" = true ]; then
-  pct_used=$(( (input_tokens + output_tokens + cache_create + cache_read) * 100 / compact_at ))
+used_tokens=$(( input_tokens + output_tokens + cache_create + cache_read ))
+if (( compact_at > 0 && used_tokens > 0 )); then
+  pct_used=$(( used_tokens * 100 / compact_at ))
   (( pct_used > 100 )) && pct_used=100
   color_for_pct "$pct_used"
   line1="${sky}Context${reset} ${_pct_color}${pct_used}%${reset}"
