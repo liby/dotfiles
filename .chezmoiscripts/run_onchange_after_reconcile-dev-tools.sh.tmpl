@@ -51,13 +51,6 @@ if (( ${#npm_pending[@]} )); then
     -- "${npm_pending[@]}"
 fi
 
-# uv skips a requirement already installed and replaces a different version. Renovate gates the
-# pin but not Pyright's transitive dependencies. Take the window from source so the command
-# carries it without depending on uv discovering `~/.config/uv/uv.toml`.
-step uv tool install \
-  --exclude-newer '{{ index (include "dot_config/uv/uv.toml" | fromToml) "exclude-newer" }}' \
-  '{{ include ".github/dev-tools/requirements.txt" | trim }}'
-
 # Builds the module's `tool` declarations, verified against its go.sum, into ~/go/bin.
 step go -C "{{ .chezmoi.sourceDir }}/.github/dev-tools" install tool
 

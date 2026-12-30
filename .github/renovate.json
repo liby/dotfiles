@@ -47,11 +47,6 @@
       "minimumReleaseAge": "3 days"
     },
     {
-      "description": "Keep this at least as long as the exclude-newer window in dot_config/uv/uv.toml, which rejects anything younger outright.",
-      "matchDatasources": ["pypi"],
-      "minimumReleaseAge": "3 days"
-    },
-    {
       "description": "The Go module proxy has no release-age window, so this rule is the only one for the Go tools in .github/dev-tools.",
       "matchDatasources": ["go"],
       "minimumReleaseAge": "3 days"

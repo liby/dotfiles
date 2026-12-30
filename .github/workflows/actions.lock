@@ -8,7 +8,6 @@ workflows:
         - 'actions/checkout@v7.0.1'
         - 'actions/setup-go@v7.1.0'
         - 'actions/setup-node@v7.2.0'
-        - 'astral-sh/setup-uv@v10.4.2'
         - 'lycheeverse/lychee-action@v2.9.0'
         - 'oven-sh/setup-bun@v2.2.0'
 dependencies:
@@ -27,11 +26,6 @@ dependencies:
         commit: 'sha1-8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce'
         owner_id: 44036562
         repo_id: 189476904
-    'astral-sh/setup-uv@v10.4.2':
-        ref: 'v10.4.2'
-        commit: 'sha1-36300bab3f61b84e19f32b6bd26b7897f3c7e951'
-        owner_id: 115962839
-        repo_id: 846733598
     'lycheeverse/lychee-action@v2.9.0':
         ref: 'v2.9.0'
         commit: 'sha1-e7477775783ea5526144ba13e8db5eec57747ce8'
