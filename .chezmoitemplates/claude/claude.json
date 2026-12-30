@@ -4,6 +4,5 @@
   },
   "copyOnSelect": false,
   "externalEditorContext": true,
-  "leftArrowOpensAgents": false,
   "mcpServers": {{ includeTemplate "mcp/servers.json" . }}
 }

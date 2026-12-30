@@ -14,13 +14,13 @@ zparseopts -D -E -F -- -timeout:=opts || usage
 host=$match[1] project=$match[2] iid=$match[3]
 timeout=${opts[2]-45m}
 case $timeout in
-  <->m) seconds=$(( ${timeout%m} * 60 )) ;;
-  <->|<->s) seconds=${timeout%s} ;;
+  <->m) seconds=$((${timeout%m} * 60)) ;;
+  <-> | <->s) seconds=${timeout%s} ;;
   *) usage ;;
 esac
-deadline=$(( EPOCHSECONDS + seconds ))
+deadline=$((EPOCHSECONDS + seconds))
 
-api() { glab api --hostname "$host" "$@" --paginate --output ndjson }
+api() { glab api --hostname "$host" "$@" --paginate --output ndjson; }
 
 poll() {
   api "projects/:project/merge_requests/$iid" --placeholder project=$project |
@@ -38,7 +38,7 @@ poll() {
   # Jobs held behind a manual gate stay `created`.
   local base=projects/$project_id/pipelines/$pipeline
   jobs=$(api "$base/jobs?per_page=100" && api "$base/bridges?per_page=100") || return
-  jq -es 'all(.status | IN("pending", "running", "preparing", "waiting_for_resource") | not)' <<<"$jobs" >/dev/null || return
+  print -r -- "$jobs" | jq -es 'all(.status | IN("pending", "running", "preparing", "waiting_for_resource") | not)' >/dev/null || return
 
   # Allow about two minutes after the last job for pending checks to publish their results.
   [[ $pipeline == $idle_pipeline ]] || polls=0
@@ -65,12 +65,14 @@ poll() {
     exit ${result%% *}
   fi
   idle_pipeline=$pipeline
-  (( ++polls ))
+  ((++polls))
 }
 
 idle_pipeline=
 while :; do
   poll || idle_pipeline=
-  (( EPOCHSECONDS < deadline )) || { print -r -- "ci-wait: timed out after $timeout: $1"; exit 124 }
+  ((EPOCHSECONDS < deadline)) || {
+    print -r -- "ci-wait: timed out after $timeout: $1"; exit 124
+  }
   sleep ${CI_WAIT_INTERVAL:-30}
 done

@@ -17,10 +17,7 @@ enabled = false
 [desktop]
 ambient-suggestions-enabled = false
 appshotSoundEnabled = false
-code-review-github-link-target = "github"
 composerPlainTextMode = true
-# Keep the selected UI behavior when the desktop default writes queue.
-followUpQueueMode = "steer"
 git-always-force-push = true
 git-branch-prefix = ""
 git-pull-request-merge-method = "squash"
@@ -131,23 +128,30 @@ allow_local_binding = true
 {{ end }}
 "{{ .chezmoi.homeDir }}/.cache/codex-tmp" = "allow"
 [shell_environment_policy]
-# `core` drops REX_*, which Rex needs to identify this agent's pane.
-inherit = "all"
 # Retain case-insensitive *KEY*, *SECRET*, and *TOKEN* filters on inherited names; other names can still carry secrets, so credentials belong in Maskey.
 ignore_default_excludes = false
 # The *KEY* filter drops GIT_CONFIG_KEY_<n> but keeps the count and values, so Git fails every command with `missing config key`; drop them too until Codex filters the group as one (openai/codex#56955).
-exclude = ["GIT_CONFIG_COUNT", "GIT_CONFIG_VALUE_*"]
+filters = { "GIT_CONFIG_COUNT" = "exclude", "GIT_CONFIG_VALUE_*" = "exclude" }
 
 [shell_environment_policy.set]
-# Keep Snowflake's localhost SAML listener alive so the ops skill can open an
-# emitted login URL while the original query waits. Undocumented connector flag
-# (connector auth/webbrowser.py); re-check after CLI upgrades.
-SNOWFLAKE_AUTH_FORCE_SERVER = "true"
 # Tools such as tsx and mbx bind randomly named sockets under TMPDIR. The system
 # temp directory also holds other apps' sockets (VS Code's Git askpass, Chrome),
 # so it cannot be opened to sandboxed commands; this directory and its socket
 # entry give commands their own. mcp/allowed-directories.json lists it too.
 TMPDIR = "{{ .chezmoi.homeDir }}/.cache/codex-tmp"
+
+# Unused bundled skills, whose descriptions would still fill every request. write-skill replaces skill-creator.
+[[skills.config]]
+name = "skill-creator"
+enabled = false
+
+[[skills.config]]
+name = "skill-installer"
+enabled = false
+
+[[skills.config]]
+name = "spreadsheets:excel-live-control"
+enabled = false
 
 [tui]
 copy_on_select = "never"
@@ -195,9 +199,9 @@ enabled = true
 [plugins."unified-computer-use@openai-bundled"]
 enabled = true
 
-# Desktop writes this entry back whenever it installs its bundled Visualize.
+# The same skill as the curated copy below. Desktop adds this entry back when it is missing.
 [plugins."visualize@openai-bundled"]
-enabled = true
+enabled = false
 
 [plugins."documents@openai-primary-runtime"]
 enabled = true

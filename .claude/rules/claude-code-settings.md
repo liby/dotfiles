@@ -8,7 +8,7 @@ paths:
 
 # Claude Code settings
 
-Reasons for `settings.json` live here because `settings-registration.test.sh` strips its template directives one line at a time and fails on a multi-line comment.
+Reasons for `settings.json` live here because `settings.test.ts` strips its template directives one line at a time and fails on a multi-line comment.
 
 ## Ownership
 
@@ -21,9 +21,9 @@ Declare no effort setting: `/effort` saves per-model levels under `modelSettings
 - Leave `fallbackModel` unset with `CLAUDE_CODE_RETRY_WATCHDOG=1` so unattended sessions retry capacity errors on the requested model.
 - Keep fullscreen rendering: resizing a shared session in classic mode leaves hard-wrapped copies in scrollback. Set it with `CLAUDE_CODE_NO_FLICKER=1`, because Claude Code silently ignores `tui` after two sessions are killed during startup. Leave `CLAUDE_CODE_DISABLE_MOUSE` unset for wheel and touch scrolling.
 - `CLAUDE_CODE_SHELL` names Homebrew bash, not `/bin/bash`, because Claude Code refuses commands it judges too complex for bash 3. If the path stops being a working bash, it silently falls back to zsh. Without a shell snapshot it runs a login bash whose `path_helper` puts the system directories first; add a bash startup file only if that happens in practice.
-- `CLAUDE_CODE_IMAGE_THUMBNAILS=1` is needed because sessions with telemetry off never fetch the server flag that enables thumbnails. [`CLAUDE.md`](../../dot_claude/CLAUDE.md.tmpl) tells the agent that its images are drawn; change the two together.
+- `CLAUDE_CODE_IMAGE_THUMBNAILS=1` is needed because Claude Code turns thumbnails on only in terminals it recognizes, and Rex is not one. [`CLAUDE.md`](../../dot_claude/CLAUDE.md.tmpl) tells the agent that its images are drawn; change the two together.
 - Keep `CLAUDE_BASH_MAINTAIN_PROJECT_WORKING_DIR=1`: each Bash call then starts in the project directory, so a plain excluded `git` always acts on the session's checkout.
-- Keep `worktree.baseRef` unset, so new worktrees branch from `origin/<default-branch>` rather than carrying local HEAD state.
+- The `WorktreeCreate` hook puts worktrees in `~/Code/worktrees` instead of inside the checkout. Work in a worktree entered with `EnterWorktree` can commit in the sandbox, while one made with `git worktree add` needs it off for every Git write. The hook also returns an existing worktree of the branch, because Claude Code asks a person, whatever the permission rules say, before `EnterWorktree` takes a `path` outside `.claude/worktrees`. It needs no `WorktreeRemove` hook: Claude Code keeps such a worktree unless the user or an explicit `discard_changes` says otherwise.
 
 ## Privacy and feature flags
 
@@ -53,7 +53,7 @@ The classifier reads `autoMode` only from user, managed, and `--settings` settin
 - `autoMode.environment` carries machine-wide trust facts only. Its scope entry restates the rule in [`authority.md`](../../.chezmoitemplates/agents/authority.md); change the two together. Keep `$defaults` first and the `**Slot**: value` form.
 - `autoMode` declares no `allow` entries, because `preallow@entwining-claude-marketplace` reads the user's words and allow entries cannot. Add one only for a denial preallow leaves to the classifier, after a replay with the global instructions shows the classifier denying without the entry and allowing with it.
 - The `autoMode.soft_deny` entry is a user decision. The built-in `Merge Without Review` asks only whether a person approved the pull request, and preallow never sees what the classifier allows. The built-in `Git Push Destination` allow still covers the default branch, so the push hook keeps blocking direct pushes. Remove the entry if it adds asks for authorized landings without catching unauthorized ones.
-- `skillOverrides` `auto-mode-setup: off` disables the setup command and its prompt only in sessions that load user settings; `autoModeEnvSetup.dismissed` in [`claude.json`](../../.chezmoitemplates/claude/claude.json) suppresses the prompt in every session, including evaluation runs started with `--setting-sources project,local`. Keep both.
+- `autoModeEnvSetup.dismissed` in [`claude.json`](../../.chezmoitemplates/claude/claude.json) stops the setup prompt in sessions that do not load user settings, such as evaluation runs started with `--setting-sources project,local`. The declared `autoMode.environment` stops it everywhere else.
 
 ## Sandbox
 
@@ -65,12 +65,12 @@ The classifier reads `autoMode` only from user, managed, and `--settings` settin
 - `allowUnixSockets` adds `/private/tmp/claude-<uid>`, the sandbox's own `TMPDIR`, for mbx's cache socket; without it each Cargo build warns and falls back to FIFOs.
 - Keep `network.strictAllowlist` unset: strict mode would also refuse the per-command domains that the classifier reviews.
 - `allowLocalBinding=true` also lets sandboxed clients connect to `localhost`, so do not remove it as a server-only setting.
-- `NODE_USE_ENV_PROXY=1` makes Node's `fetch` honor the sandbox proxy. Remove it only after a sandboxed Node CLI using `fetch` succeeds without it in a cleanly restarted session.
+- `NODE_USE_ENV_PROXY=1` makes Node's `fetch` honor the sandbox proxy. Claude Code's own text says that the sandbox sets it, but on macOS it does not (2.1.358). Remove it only after a sandboxed Node CLI using `fetch` succeeds without it in a cleanly restarted session.
 
 ## Models and context
 
 - The alias variables pin exact model IDs because the gateway serves only the IDs it has cleared, while Claude Code's built-in targets move with its upgrades. Both launcher modes read them, so move one when the gateway serves the new model, not when Claude Code does. Delegation call sites accept only bare aliases.
-- `CLAUDE_CODE_AUTO_COMPACT_WINDOW` trades the weekly limit against compactions; raise it if compaction visibly hurts long tasks or the weekly limit stops binding. It is the variable rather than `autoCompactWindow` by user decision: `/autocompact` and `/config` cannot override it, and it hides Claude Code's offer of its own auto window. Bash tool processes inherit it, so a nested `claude` run uses the same window unless it unsets the variable.
+- Leave the auto-compact window unset: Claude Code picks about 400K for current 1M models, in gateway sessions too. Raise it with `/autocompact` if compaction visibly hurts long tasks.
 - `promptCacheTtl: "1h"` is for gateway mode, which otherwise caches for 5 minutes; subscriptions already default to 1h. Keep `ENABLE_PROMPT_CACHING_1H` unset: it would also move subagents, workflows, and helper requests to 1h, whose short idle gaps rarely repay the write premium.
 
 ## Integrations
@@ -81,5 +81,6 @@ The classifier reads `autoMode` only from user, managed, and `--settings` settin
 - `CLAUDE_CODE_PLUGIN_PREFER_HTTPS=1` makes `owner/repo` plugin and marketplace sources clone over HTTPS without first trying SSH, which would open a YubiKey PIN prompt during background updates.
 - `enabledPlugins` and `extraKnownMarketplaces` replace the live keys, so the Rexume plugin that `rexume install` registers must stay declared in both.
 - Leave `pluginConfigs` undeclared so the user's `preallow@entwining-claude-marketplace` plugin keeps its per-machine model and effort.
-- Keep `leftArrowOpensAgents: false`: backgrounding a registered Rexume worker with `←` continues it under a new session ID, so the task stops collecting its turns while `task send` still targets the old one. Re-enable it once backgrounding preserves turn collection and request delivery.
+- `disableAgentView: true` turns off background agents, which nobody uses here. Backgrounding a registered Rexume worker would continue it under a new session ID, so its task would stop collecting turns.
+- Deny a built-in tool or agent only when it costs tokens in every request or conflicts with a mechanism here and the repository or another tool already does its job, as with Plan mode and the status line agent. That nobody used it is not enough. Shift+Tab still reaches Plan mode, because taking the key away would save no tokens.
 - `crossSessionInbound: "accept"` is a user decision. Unset, Claude Code holds a message whose sender states a different permission-mode class, and one that states none, as Rexume's do, when the receiver bypasses permissions. A bypass worker would then wait for the user. The hold guards little here, because any session that can run Bash already reaches unsandboxed execution through the Rex socket; revisit it if that socket leaves `allowUnixSockets`.

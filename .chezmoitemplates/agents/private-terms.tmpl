@@ -1,0 +1,6 @@
+{{- $path := joinPath .chezmoi.homeDir ".claude/rules/names-in-prose.md" -}}
+{{- if stat $path -}}
+The next section is a copy of `~/.claude/rules/names-in-prose.md`. Change it there.
+
+{{ include $path }}
+{{- end -}}

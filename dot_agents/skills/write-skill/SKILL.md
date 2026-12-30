@@ -11,81 +11,59 @@ allowed-tools:
   - WebSearch
 ---
 
-Write skills and reusable instructions that change agent behavior. A line earns its place when it carries what the agent would otherwise get wrong or have to rediscover: context or an environment fact it does not know, an unwritten project convention, a high-risk path, runtime behavior that is not explicit, a capability boundary, a lesson from a real failure, or a convention the user settled. Test each line by naming the realistic case where omitting it causes a wrong action or makes activations repeat substantial discovery work; a fact that one file or one command shows at a glance costs no such work. Cut competent-agent defaults, restated best practice, intermediate history, and standards or principle lists every reader already accepts; write the concrete check they imply instead.
+An instruction is worth its place when a capable agent would act wrongly without it: a fact about this environment, a convention the user settled, a trap the tool's help does not show, or a limit on a risky step. Everything else costs attention in every session that loads it.
 
-## Before editing or evaluating
+## Decide what stays
 
-1. Produce the smallest artifact the request needs. A one-off standard, phrasing, or lesson belongs in your reply as prose, not in a new `SKILL.md`; a reusable instruction goes to its narrowest runtime-visible owner, which need not be a skill; Placement below lists the layers.
-2. Resolve the owning source from current environment or repository instructions and edit it, not a deployed copy. When no owner is declared, change only an explicitly named path and do not adopt it into another registry as a side effect. Prefer targeted edits over rewriting the whole file, and re-read right before any full-file rewrite, because a rewrite silently drops any edit made since your last read, including the user's own manual trim.
-3. For observed failures (corrections, failed runs, reviews, evaluations or transcripts), follow the [improvement loop](references/improvement-loop.md) before judging or proposing a change. A new fact or requested edit alone is not failure evidence. Before judging, testing or accepting changes to model-invocable routing, conditional reference loading, claimed output quality or material behavior of always-loaded global `AGENTS.md`/`CLAUDE.md`, follow the [evaluation protocol](references/evaluation.md). Stage requested edits as candidates against the frozen baseline. Before dispatching more trials, distinguish the user's requested outcomes from your sample plan. If existing results rule out adoption, stop dependent trials but finish independently requested measurements. For a repair, use those records to investigate the next plausible cause within budget. Early rejection proves neither causation nor improvement.
-4. Before adding a rule, search the runtime-visible global instructions and relevant sibling skills for the same trigger. When an owner already covers the trigger, action, or boundary, strengthen or correct its sentence in place instead of appending a new one elsewhere; add a rule only for a failure mode no owner covers.
+Judge each sentence on its own, old text by the same test as new text. Name the realistic task where leaving it out leads to a wrong action or a long search. If you cannot name one, delete it.
 
-## Placement
+Delete or replace without a trial:
 
-Place each instruction at the cheapest layer that reliably reaches the first action it must constrain; a rule that only a later step loads, such as a review-time skill, cannot prevent the initial mistake:
+- a statement the installed tool, the code or the user's later decision contradicts
+- a workaround whose cause is gone
+- a second copy of a rule another loaded file owns
+- general good practice, and steps the agent takes anyway
+- history, evidence and reasons that would not change what the reader does
 
-- Always-loaded `AGENTS.md` or `CLAUDE.md`: behavior every relevant task needs before routing or file inspection.
-- A runtime-supported path rule: behavior required only when a matching path is touched.
-- `SKILL.md`: the common path and gates every activation of that capability needs.
-- One-level `references/`: a rare or bulky branch with an observable load condition stated in the parent before the branch's first action.
-- A validated script, hook, permission, or test: fragile, repeated, or deterministic enforcement that cannot depend on model recall.
+That nobody has proven a sentence useless, or a rewrite better, is no reason to keep the old text. Git keeps it, and real use shows whether it is missed. Two kinds need more before they go: a limit on an irreversible or outward-facing action, whose failure is rare and expensive, so ask the user before weakening one; and a rule that was deleted once and restored, so read why it came back.
 
-Splitting helps only when common runs avoid the moved material and target runs reliably follow the pointer. A file imported into the startup context is organization, not progressive disclosure. If every activation must read a reference, keep it inline; if the pointer cannot state when to load it, narrowing or deleting the material is safer than hiding it.
+Add a rule only for something that went wrong or a fact the agent cannot know. First search the global instructions and sibling skills for an owner of the same trigger and correct its sentence there. One correction in one repository belongs to that repository.
 
-Put the gate for a sensitive or irreversible step beside the instruction that performs it, including in references and scripts; a warning in another section does not constrain an agent walking the sequence. Runtimes keep metadata visible but may truncate, reattach, or omit body content under context limits, so keep routing in the description and critical safety or recovery rules near the top of the body.
+A rule that was loaded and still ignored is a defect in the rule. Look for a conflicting instruction, then for distance: the rule may sit far from the step it governs, or state a principle where the step needs an action. If stating the right action in a message just before that step does not help either, wording cannot fix it. Change what the step reads, or check its result with a script or hook.
 
-Split or merge skills only when that improves routing or loaded context. When a step sequence keeps finishing early, sharpen that step's done-condition first; split only when it cannot be sharpened and the rush is observed in real runs, because splitting pays off only across a real context boundary (a `context: fork` skill, a subagent dispatch, or a user `/name` hand-off) and an inline model-invoked skill call leaves the later steps in the same window. When a rename, split, merge, or replacement removes a skill, `rg` sibling skills' `description`, `when_to_use`, and body routing lines and update every pointer; a direct deletion with no replacement follows the repository's normal file-removal workflow.
+## Decide where it goes
 
-## Routing
+Use the narrowest place that is loaded before the action it governs:
 
-The `description` is the routing surface for model-invocable skills. Write it before the body: name the capability or outcome the skill owns, then the stable user intent, artifact, product, or context that should select it. `Use when` is a useful sentence form, not a required template. For manual-only skills, write a short human-facing menu line instead; see Frontmatter.
+- global `AGENTS.md` or `CLAUDE.md`: needed in most tasks, before any file or skill is opened
+- a project file or path rule: needed only in that repository or for those paths
+- `SKILL.md`: needed on every use of that capability
+- one level of `references/`: a branch most uses skip, with the condition for opening it stated in `SKILL.md` before the branch starts
+- a script, hook, permission or test: anything a program can check or do the same way each time
 
-- Start from observed prompts, tool history, repository vocabulary, and realistic adjacent tasks. Do not invent quoted user phrases.
-- Treat literal phrases, aliases, and cross-language or register variants as candidates, not a checklist. Keep one only when history or a fixed routing evaluation shows that it recovers a real miss or preserves a meaningful boundary.
-- Do not patch a failed query by copying its exact wording into the description. Generalize the intent or artifact category, then validate it on held-out prompts.
-- Explicit `/name` or `$name` invocation does not need to be repeated in the description to work. Explicit-use history describes user behavior; it does not prove that implicit routing can be disabled.
-- Add `Not for...` only when a realistic nearby task would otherwise select the wrong skill. Name the competing task or alternate route.
-- For paired or tiered surfaces, name the boundary in the description: lightweight search/read connector vs advanced API connector, read-only browse vs write/manage, local CLI vs remote host, public source vs private workspace.
-- Do not exclude a broader user request that can legitimately include this skill as a step, such as using a commit step inside a requested push. Put write, push, delete, or credential safety limits in the body workflow instead.
-- Keep it to at most 1024 characters.
+Edit the owning source, not an installed copy, and reread it just before a full rewrite so that the user's own edits survive. Keep the limit on a risky step beside that step. After a rename, merge or removal, search the sibling skills for pointers to the old name.
 
-## Frontmatter
+## Write the description
 
-Use one `SKILL.md` across the runtimes that consume it. Add `when_to_use` only when extra routing context is worth a field some clients may ignore. Check execution metadata against each target runtime; accepting a field does not prove that runtime enforces it. Shared behavioral requirements belong in the body. Use the [Agent Skills frontmatter spec](https://agentskills.io/specification#frontmatter) for the portable `SKILL.md` baseline and the [Claude Code frontmatter reference](https://code.claude.com/docs/en/skills#frontmatter-reference) for Claude-specific fields, types, and defaults.
+The description decides whether the agent opens the skill, so it holds the triggers: what the skill does, then the tasks, artifacts or products that call for it, including when the task is one step of other work. Take the wording from real requests. When a request was missed, name the kind of task, not that request's words. Add `Not for…` only where a neighbouring task would otherwise pick this skill. Keep it within 1,024 characters, because Codex cuts it there.
 
-- Prefer a short, easy-to-type `name`/directory slug; drop category nouns the description already carries (a platform word in the name duplicates the description and invites renames).
-- Use `disable-model-invocation: true` only when Claude Code should never auto-load the workflow. Side effects, cost, or timing make a skill a candidate for manual invocation, not proof: first verify its actual human and model invocation paths, including sibling loads and where the user names it, because Claude treats a skill-from-skill load as model invocation and accepts a user's `/name` only in a submitted prompt, refusing it from a message queued while the agent works, an `AskUserQuestion` answer, or a file the agent was told to read. Write its `description` as a one-line human-facing `/` menu summary because Claude removes it from model context.
-- For Codex manual-only routing, set `policy.allow_implicit_invocation: false` in the skill's `agents/openai.yaml`. Pi uses `disable-model-invocation: true` to hide the skill from its system prompt while retaining `/skill:name`. Verify implicit and explicit invocation in each target runtime rather than assuming their policies are interchangeable.
-- Use `user-invocable: false` only when Claude Code users should not invoke the skill: it hides the skill from the `/` menu and stops `/name` from running it, but does not block model invocation.
-- Use `context: fork` for explicit long-running tasks, independent review, or research. Do not put passive reference knowledge in a fork-only skill.
-- Only add `argument-hint`, `arguments`, `agent`, `paths`, `shell`, `model`, `effort`, or `hooks` when they change invocation or execution. Keep shared skill behavior independent of host-specific argument interpolation; use invocation arguments or the user's accompanying request instead of embedding a runtime placeholder in body text.
-- Treat `allowed-tools` as Claude Code same-turn preapproval for the tools and concrete CLI prefixes a skill's workflow runs (skipping the `auto`-mode classifier and granting tool access in isolated runs), not a deny-list, authorization rule, or cross-runtime capability contract. Scope `Bash(...)` entries to concrete non-interpreter CLIs (`Bash(<program>:*)` or exact subcommands); do not list bare `Bash`, `PowerShell`, `Agent`, `Monitor`, or wildcarded interpreters, shells, or package-manager `run` commands, which `auto` mode strips. Keep authorization requirements in the user request and skill body. Use `disallowed-tools` to remove tools from the model while the skill is active; reserve permission deny rules for blocking a tool globally.
+Metadata that agents get wrong:
 
-## Writing the body
+- `disable-model-invocation: true` also stops other skills from loading this one, and Claude Code accepts the user's `/name` only in a submitted prompt, not in a queued message or a file. Pi hides such a skill from the model and keeps `/skill:name`. Codex ignores the field: set `policy.allow_implicit_invocation: false` in the skill's `agents/openai.yaml`.
+- `allowed-tools` pre-approves tools for the turn. It restricts nothing and authorizes nothing. Name concrete commands such as `Bash(git:*)`; auto mode drops bare `Bash`, `PowerShell`, `Agent` and `Monitor`, and wildcarded interpreters, shells and package-manager `run`.
+- `user-invocable: false` hides the skill from the user, not from the model.
+- `context: fork` suits a long task with its own result, not reference knowledge.
 
-Organize the instruction around the decisions the agent must make: prerequisites before their dependent actions, the completion condition beside the step it closes, and each section establishing what the next may assume. Review order, transitions and sentence construction across the whole instruction, not sentence by sentence. State the trigger, action, and boundary in established domain terms when those terms preserve the intended trigger and boundary. Use a condition-to-action list when branches differ; keep a dense single-condition sentence when every clause affects behavior. Leave out bold, italics, capitals, and intensifiers unless a test shows the instruction needs them, because a rule's priority belongs in its trigger and consequence. Do not turn a feedback example into a new universal prohibition or add a list of synonyms to make a rule appear comprehensive.
+Check other fields in the [Claude Code reference](https://code.claude.com/docs/en/skills#frontmatter-reference); other runtimes may ignore them.
 
-Keep exact identifiers needed for execution, but derive changing counts, paths, and amounts from their owning source rather than copying a current census into prose. Mask private project, personal, host, client, customer, and credential identifiers in reusable skills; keep them only in skills explicitly scoped to that environment. This applies to every line you add, including an identifier copied from existing text or from the real case you are generalizing.
+## Write the body
 
-An example must demonstrate an output shape, trigger boundary, failure mode, or quality distinction that the rule alone leaves unclear. It must obey the instruction around it, except for the specific violation a labelled negative example demonstrates. A counterexample should expose a wrong decision rather than merely omit a required phrase.
+Write to a capable colleague who does not know this environment. State the condition, the action and its limit in plain sentences, in the order the work happens, and say when a step is done. Give the reason where it helps the reader handle a case the rule did not foresee. Emphasis, capitals and lists of synonyms do not make a rule stronger.
 
-A conditional output slot needs a legitimate empty form when nothing belongs there; do not force the agent to invent content to fill a template. A missing prerequisite that must stop the workflow, such as authorization for a destructive target, still stops it.
+Use an example only to show a shape or a boundary the sentence leaves unclear, and make it obey the rest of the text. Give an optional part of an output a way to be absent, or agents invent content for it.
 
-For evaluator, verifier, rubric, PASS/FAIL, or completion-gate rules, state the trigger, evidence, acceptance or manual-observation condition, failure action or stop, and owner: project skill, target repo, user confirmation, or CLI/runtime.
+Copy exact identifiers the agent must type. Point to the source of counts, versions and lists that change. Keep names of private people, hosts, clients and projects out of shared skills. Link bundled files relative to `SKILL.md`, and take temporary paths from the runtime.
 
-## Independence and portability
+## Check the change
 
-Keep reusable skills independently usable, and check commands, defaults, and side effects for policy leakage, not just wording:
-
-- Keep a tool or runtime fact when it changes the command, input, output, or recovery path this skill owns. Put caller policy, source ownership, registry maintenance, adoption, deployment lifecycle, and repository policy in the environment or repository that owns them.
-- Describe a prerequisite from another capability as an outcome. A sibling skill may provide it when available, but successful completion must not depend on that sibling being installed unless the dependency is an explicit part of this skill's contract.
-- Link bundled files relative to `SKILL.md`, not through a host-specific skill-directory variable or install path, and derive temporary output paths from the runtime, because fixed temp paths fail across sandboxed hosts.
-- Keep trace stores, durable session logs, sandbox state, and automatic progress ledgers out of shared skill text unless every target runtime supports the mechanism or the skill branches by runtime.
-- Use a one-hop format contract only when its schema must survive across sessions or writers; give it a write trigger and lifecycle, and require loading it before writing the artifact.
-
-## Finish
-
-1. Run a subtraction pass before freezing a candidate for behavioral validation, or before finishing when there is none: merge what you duplicated, delete what went stale, relocate what drifted from its section, and disclose rare detail into a reference. Rewrite existing wording only when the change is a clear win without losing a trigger, boundary, example, or failure mode; leave a dense sentence alone when every clause carries weight. Shorter text and a lower line count are not acceptance criteria.
-2. A validation result applies to the exact instruction bytes, relevant context, and delivery conditions tested, within its stated claim scope. Wording compression, examples, ordering, metadata, routing, relocation, and cleanup are behavior-relevant unless evidence establishes equivalence; after any such edit, rerun the affected checks before accepting or citing the result.
-3. Run the owning repository's validator, package script, test, lint, or marketplace command; do not hand-roll checks it already owns.
-4. Read every added line of the diff, not a `--stat` summary, check each private identifier and hardcoded value against the identifier rule in Writing the body, and fix every violation before finishing.
+Read [Evaluate a change](references/evaluation.md) before running trials, or before accepting a change to a description, to global instructions, or to a rule meant to alter behavior. For anything else, check the commands you mention against the installed tool, run the repository's own checks, and reread the whole file once as its reader: merge what now repeats, and remove what the edit made stale.

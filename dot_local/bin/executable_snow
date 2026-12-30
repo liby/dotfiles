@@ -5,7 +5,6 @@
 # Python upgrade, because its approvals bind to that ad hoc-signed Python's code signature.
 import atexit
 import json
-import os
 import signal
 import subprocess
 import sys
@@ -108,18 +107,19 @@ def start_agent_browser():
     return started.returncode == 0
 
 
-# Without an opened page and without SNOWFLAKE_AUTH_FORCE_SERVER, the connector asks for a pasted
-# redirect URL and aborts on a non-interactive stdin. Agents read that prompt as a dead end, so
-# name the way out beside it. The connector looks open_new up on the module. Print to stdout as
-# the connector does: while connecting, the CLI shows stdout and discards stderr.
+# Without an opened page the connector asks for a pasted redirect URL and aborts on a non-interactive
+# stdin. Agents read that prompt as a dead end, so name the way out beside it. The connector looks
+# open_new up on the module. Print to stdout as the connector does: while connecting, the CLI shows
+# stdout and discards stderr.
 def open_sign_in_page(url):
     # Open at most once: a tab whose creation reply timed out may still have opened.
     opened = (agent_browser_answers() or start_agent_browser()) and open_in_agent_browser(url)
-    if not opened and os.environ.get("SNOWFLAKE_AUTH_FORCE_SERVER", "").lower() != "true":
+    if not opened:
         print(
             "snow: the sign-in page could not be opened in the agents' browser from this shell call. "
             "If a command sandbox blocked starting that browser, rerun the query as a single bare "
-            "`snow` command, with no pipe, redirection, or other command beside it."
+            "`snow` command, with no pipe, redirection, or other command beside it. If that is blocked too, "
+            "run `chrome-agent` outside the sandbox first."
         )
     return opened
 

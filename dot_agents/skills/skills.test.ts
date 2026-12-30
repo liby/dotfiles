@@ -28,7 +28,9 @@ const FIELDS = new Set([
   "compatibility",
 ]);
 
-const skills = readdirSync(import.meta.dir, { withFileTypes: true }).filter((entry) => entry.isDirectory()).map((entry) => entry.name);
+const skills = readdirSync(import.meta.dir, { withFileTypes: true })
+  .filter((entry) => entry.isDirectory())
+  .map((entry) => entry.name);
 
 // Rejects a skill that a runtime drops or cripples: unparseable frontmatter
 // loads in Claude Code with no description to route on, Codex rejects a missing
@@ -39,12 +41,17 @@ test.each(skills)("%s frontmatter meets the runtimes' load rules", (dir) => {
   expect(block).toBeString();
   const frontmatter = Bun.YAML.parse(block!) as Record<string, unknown>;
   const description = typeof frontmatter.description === "string" ? frontmatter.description.trim() : "";
-  expect({ name: frontmatter.name, described: description.length > 0, unknown: Object.keys(frontmatter).filter((key) => !FIELDS.has(key)) })
-    .toEqual({ name: dir, described: true, unknown: [] });
+  expect({
+    name: frontmatter.name,
+    described: description.length > 0,
+    unknown: Object.keys(frontmatter).filter((key) => !FIELDS.has(key)),
+  }).toEqual({ name: dir, described: true, unknown: [] });
   expect(description.length).toBeLessThanOrEqual(1024);
   // Codex ignores `disable-model-invocation`; a manual-only skill stays manual there only through its own policy file.
   if (frontmatter["disable-model-invocation"] === true) {
-    const codex = Bun.YAML.parse(readFileSync(join(import.meta.dir, dir, "agents", "openai.yaml"), "utf8")) as { policy?: { allow_implicit_invocation?: unknown } };
+    const codex = Bun.YAML.parse(readFileSync(join(import.meta.dir, dir, "agents", "openai.yaml"), "utf8")) as {
+      policy?: { allow_implicit_invocation?: unknown };
+    };
     expect(codex.policy?.allow_implicit_invocation).toBe(false);
   }
 });

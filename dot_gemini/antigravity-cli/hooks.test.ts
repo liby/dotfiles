@@ -1,24 +1,22 @@
 import { afterAll, expect, test } from "bun:test";
 import { mkdirSync, mkdtempSync, rmSync, symlinkSync, unlinkSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
+import { join } from "node:path";
+import { compaction, evidence, handoff, render } from "../../.github/tests/reminders";
 
-const home = mkdtempSync(tmpdir() + "/agy-");
+const home = mkdtempSync(join(tmpdir(), "agy-"));
 afterAll(() => rmSync(home, { recursive: true, force: true }));
 const cli = home + "/.gemini/antigravity-cli";
 const hooks = home + "/.claude/hooks";
 const transcriptPath = cli + "/brain/test/transcript_full.jsonl";
 const templates = import.meta.dir + "/../../.chezmoitemplates";
 const registry = await Bun.file(templates + "/antigravity/hooks.json").json();
-const fragment = async (name: string) => (await Bun.file(templates + "/agents/reminders/" + name + ".md").text()).trim();
-const evidence = await fragment("evidence");
-const compaction = await fragment("compaction");
 const source = await Bun.file(import.meta.dir + "/private_hooks.ts").text();
 mkdirSync(home + "/.proto/bin", { recursive: true });
 symlinkSync(process.execPath, home + "/.proto/bin/bun");
 mkdirSync(hooks, { recursive: true });
 mkdirSync(cli + "/brain/test", { recursive: true });
-writeFileSync(cli + "/hooks.ts", source
-  .replace("/opt/homebrew/opt/agent-guard/bin/agent-guard", home + "/guard"));
+writeFileSync(cli + "/hooks.ts", source.replace("/opt/homebrew/opt/agent-guard/bin/agent-guard", home + "/guard"));
 
 function invoke(hookEventName: string, fields: object, name?: string) {
   const [entry] = registry[hookEventName];
@@ -26,7 +24,8 @@ function invoke(hookEventName: string, fields: object, name?: string) {
   const payload = hookEventName === "PreToolUse" ? { toolCall: { name, args: fields } } : fields;
   const event = { hookEventName, cwd: home, transcriptPath, ...payload };
   const result = Bun.spawnSync(["/bin/sh", "-c", name ? entry.hooks[0].command : entry.command], {
-    stdin: Buffer.from(JSON.stringify(event)), env: { HOME: home, PATH: "/usr/bin:/bin" },
+    stdin: Buffer.from(JSON.stringify(event)),
+    env: { HOME: home, PATH: "/usr/bin:/bin" },
   });
   return JSON.parse(result.stdout.toString());
 }
@@ -46,23 +45,24 @@ test("checks the command or path before consulting chezmoi and blocks a missing 
   expect(JSON.parse(reply.reason)).toEqual({ cwd: home, toolCall: { name: "write_file", args: { Path: "a b" } } });
   executable(guard, "exit 0");
   expect(invoke("PreToolUse", { Path: "notes" }, "read_file")).toEqual({});
-  executable(hooks + "/pre-edit-warn-chezmoi.sh", `case "$(cat)" in
+  executable(
+    hooks + "/pre-edit-warn-chezmoi.sh",
+    `case "$(cat)" in
     *'"${home}/a b"'*) echo '{"hookSpecificOutput":{"permissionDecision":"deny","permissionDecisionReason":"managed"}}';;
-  esac`);
+  esac`,
+  );
   expect(invoke("PreToolUse", { Path: "a b" }, "edit_file")).toEqual({ decision: "deny", reason: "managed" });
   unlinkSync(guard);
   expect(invoke("PreToolUse", { CommandLine: "pwd" }, "run_command").decision).toBe("deny");
 });
 
-test("reminds once per checkpoint and suggests handoff only at the start of a turn after four", async () => {
-  const handoff = await fragment("handoff");
-  const template = await Bun.file(import.meta.dir + "/private_reminders.ts.tmpl").text();
-  writeFileSync(cli + "/reminders.ts", template
-    .replace('{{ includeTemplate "agents/reminders/handoff.md" . | trim | toJson }}', JSON.stringify(handoff))
-    .replace('{{ includeTemplate "agents/reminders/compaction.md" . | trim | toJson }}', JSON.stringify(compaction))
-    .replace('{{ includeTemplate "agents/reminders/evidence.md" . | trim | toJson }}', JSON.stringify(evidence)));
+test("reminds once per checkpoint and suggests handoff only at the start of a turn after four", () => {
+  writeFileSync(cli + "/reminders.ts", render(import.meta.dir + "/private_reminders.ts.tmpl"));
   function message(invocationNum: number, ...steps: (string | object)[]) {
-    writeFileSync(transcriptPath, steps.map(step => JSON.stringify(typeof step === "string" ? { type: step } : step)).join("\n") + "\n");
+    writeFileSync(
+      transcriptPath,
+      steps.map((step) => JSON.stringify(typeof step === "string" ? { type: step } : step)).join("\n") + "\n",
+    );
     return invoke("PreInvocation", { invocationNum }).injectSteps?.[0].systemMessage.systemMessage;
   }
   const both = compaction + "\n\n" + evidence;
@@ -72,8 +72,8 @@ test("reminds once per checkpoint and suggests handoff only at the start of a tu
   expect(message(1, "USER_INPUT", "PLANNER_RESPONSE")).toBeUndefined();
   const three = ["CHECKPOINT", "CHECKPOINT", "CHECKPOINT"];
   expect(message(0, ...three, "PLANNER_RESPONSE", "USER_INPUT")).toBe(both);
-  expect(message(0, ...three, sent, "CHECKPOINT", "USER_INPUT")).toBe(both + "\n\n" + handoff.replace("{n}", "4"));
-  expect(message(0, ...three, ...automatic, "CHECKPOINT", sent, "USER_INPUT")).toBe(evidence + "\n\n" + handoff.replace("{n}", "5"));
+  expect(message(0, ...three, sent, "CHECKPOINT", "USER_INPUT")).toBe(both + "\n\n" + handoff(4));
+  expect(message(0, ...three, ...automatic, "CHECKPOINT", sent, "USER_INPUT")).toBe(evidence + "\n\n" + handoff(5));
   expect(message(3, ...automatic, sent, "PLANNER_RESPONSE")).toBeUndefined();
   expect(message(4, ...three, sent, ...automatic, { type: "SYSTEM_MESSAGE", content: "other hook" })).toBe(both);
   writeFileSync(transcriptPath, '{"type":"CHECKPOINT"\n' + '{"type":"CHECKPOINT"}\n'.repeat(4));

@@ -9,60 +9,40 @@ allowed-tools:
   - Write
 ---
 
-## Choose the target
+## What to commit
 
-Commit when requested or needed to deliver the requested result, such as opening a PR or MR. For an implementation request alone, report the prepared changes. Resolve the delivery repository, checkout and branch or detached HEAD from the request and source ownership. Linked worktrees have separate delivery states. Run plain `git` in the target checkout or use `git -C <checkout>` from elsewhere.
+Commit when the user asks, or when the requested result needs it, such as opening a PR or MR. After an implementation request alone, report the changes and leave them uncommitted.
 
-Pass each path as its own quoted `':(top,literal)<path>'` argument. Put options before `--`. Keep literal pathspecs local to the command so hooks retain their normal matching.
+Keep one task on one branch and in one PR or MR per repository, unless the user or the repository splits it or parts must land separately.
 
-Record HEAD (or the unborn branch) and the index before any mutation. Check for a merge, cherry-pick, revert or rebase in progress. Finishing one requires authorization. Inspect staged, unstaged and untracked changes separately. Keep ciphertext out of diffs. Keep secret plaintext and unresolved potentially secret content out of staging and commits. If a staged-only request would include either, stop with the index intact.
+A commit is one thing that the user would look for in the PR's list, and an agent later in the history. What changed for the same reason belongs together, whatever kinds of files it touches: code, scripts, prompts, tests, migrations, CI, documentation, review fixes and follow-ups. An audit or cleanup is not such a reason. Group the unrelated things it turned up by the part of the product they affect, choosing parts broad enough that a large audit still gives a short list, and let the body tell the changes apart. Small leftovers go with the closest group. Only something the user asked for or decided in its own right gets its own commit. During a specific task, a later unrelated request or a defect you came across is a separate commit, even in the same file. That a part could be reverted alone is no reason to split.
 
-Keep a task's commits together on one branch in one PR or MR per repository, even with squash merges. Split only when the user or repository requires it or parts must land separately.
+Before pushing a branch or opening its PR or MR, regroup all its unmerged commits you may rewrite in this way, however they will be merged. Commits do not stay separate because they came from different findings, review rounds or pushes.
 
-If the task needs a new branch, read [Create a branch](references/new-branch.md) before choosing its name or base. Create it before selecting changes. A branch-only request ends with the branch report. If creation stops, leave dependent changes uncommitted.
+If the work continues a commit by the same author already on this branch, amend it, or use `--fixup=<commit>` when it is not the last one. Once that commit is pushed, add a new one, unless force-pushing the branch is authorized and nobody else builds on it. A fixup does not authorize a rebase, and a merge, rebase, cherry-pick or revert already in progress is finished only when the user asks.
 
-## Choose the commit
+Stage by hunk where a file also holds other work. Whatever was staged or edited outside the task stays exactly as it was. A plain commit takes the whole index, so when it holds other work, name the files with `git commit --only -- <paths>`, or build the commit in a separate index when one file mixes both. Set `GIT_INDEX_FILE` on every command that uses that index, the commit included, because it does not carry over to the next call. Then bring the real index up to date for those paths. When a staged-only request includes a secret or what may be one, stop and leave the index alone. Ask only when you cannot tell whose change it is.
 
-Honor the user's grouping, staged-only selection, hand-picked hunks and named amend or fixup target. Check an exclusion inherited from a summary or handoff against the original instruction and current request.
+For a new branch, read [Create a branch](references/new-branch.md) before choosing its name or base.
 
-Keep one request's work together through follow-up reviews, corrections and extensions, including the tests, migration and documentation it needs. Fixes inside the requested review scope belong to it even when they predate the request. Multiple independently revertible fixes can serve the same request. Split a later unrelated request or incidental defect, even in the same file, unless the user bundled them. Follow an explicit request for separate commits.
+## Message
 
-Before pushing a branch or opening its PR or MR, apply the same grouping to all its unmerged commits you may rewrite, however they will be merged. Commits do not stay separate because they came from different findings, review rounds or pushes.
+The user's wording and the repository's instructions come first, then the pattern of recent commits written by people, for the changed area when areas differ.
 
-When an existing commit on this branch already holds that work and belongs to the same author, amend it at HEAD or use `--fixup=<target>` for an earlier commit. Match the work the user is pursuing, even if a different commit introduced the lines. A remote-tracking branch containing the target calls for a new commit unless force-pushing that branch is authorized and nobody else builds on it. A fixup gives no authority to rebase or autosquash.
+The subject alone must tell a reader of the repository what changed. Start with the verb that names it: allow, deny, add, remove, require, stop, rename. `Let`, `make X do Y` and `improve` hide the kind of change, and so does an area name without its direction. Choose a type prefix by the change, not the verb: allowing something that should have worked is a `fix`.
 
-## Protect the index
+Add a body when there is something the diff does not show: the reason, a constraint, a trade-off, a consequence. If the request does not give the reason, look in the history or the earlier session where it was decided, and ask one question when neither has it. Leave out file lists, restatements of the subject, rejected attempts, how you investigated and checks you skipped. Tell the user those. When the diff contradicts the stated reason, describe the diff and tell the user.
 
-Preserve every index entry and staged hunk outside the unit throughout the operation. For staged-only work, commit the index as given, including partially staged files. Otherwise include unstaged changes known to complete this delivery. Ask only when missing attribution prevents an exact selection.
+`chore: keep package binaries and store on one volume`, with a body naming the store that was recreated across volumes, gives the outcome and its reason. `chore: update package manager path` with a body describing the move loses both.
 
-- When the selected files' working copies contain exactly the unit and their index entries hold no excluded hunks, `git commit --only -- <paths>` preserves other staged files. Add a new path to the index before naming it. A message-only amend uses `git commit --amend --only` with no paths.
-- When the index holds nothing outside the unit, stage its remaining changes, using `git apply --cached` for selected hunks, and commit the index.
-- If neither method preserves the selection, build the unit in a separate index. Set `GIT_INDEX_FILE` on every command that uses it. After committing, reconcile the shared index for the unit paths with the new commit, preserving excluded staged hunks. Stop before writing if these boundaries cannot be preserved.
+If anyone outside the user's employer can read a remote of the repository, do not name the employer or tie a host, product, project or person to it, even when older commits do. Identifiers in the diff itself may be named.
 
-## Write the message
+Refer to another commit by hash only once it is on a remote branch, because amending and rebasing change the others. Name those by subject.
 
-Read any message configuration and several recent non-merge messages written by people (not bots) in this repository, narrowed with `-- <changed paths>` when the convention varies by area, and follow their language, tense, subject case, and scope or type prefix; the user's exact wording and repository instructions come first. Only when nothing establishes a convention, use an imperative subject near 50 characters without a trailing period and a body wrapped near 72; accuracy beats length.
+## Commit
 
-The subject alone, without the request or the body, must tell a repository reader the primary changed behavior or boundary. Lead with the verb that names the change, such as allow or deny for a permission, add or remove for a capability, require, stop, or rename for a behavior; `let`, `make`, or `have X do Y` narrates what something can now do and hides the kind of change. Do not hide a replacement, removal, or direction of change behind an area name or a generic improvement claim. When the repository uses type prefixes, derive the type from the verified primary change, not the verb: allowing or adding something that should already have worked is still a fix.
+Write the message to a new temporary file and run `git commit -F <path>` as its own call, with nothing before it but a `GIT_INDEX_FILE` you need. Wrapping it in other shell commands can change its sandbox access, which hooks and signing need. Keep hooks on. After a hook or signing failure, check HEAD, the index and the files before retrying, because the hook may have changed them.
 
-When a body would add no material context, use the subject alone unless the repository requires a body. Before writing the body, name why each change is in this commit. A diff shows what changed, not why; when the request and conversation do not state a reason, a body that restates the change does not supply one. Recover it from the repository when the branch's own work does not explain the change, and from the earlier session where it was settled when that happened with another agent, in another directory, or in an earlier conversation; take only the reason from there, because the current diff decides what changed. If specific searches find nothing, ask one specific motivation question.
+Commits are unsigned unless the user or the repository wants a signature. Stop on `Bad PIN`. When a card error such as `selecting card failed`, or `Operation cancelled` at the PIN prompt, stops a new commit that nobody needs signed, retry with `--no-gpg-sign`, finish any authorized push and say the commit is unsigned. For an amend or a wanted signature, leave HEAD as it is and report the blocker.
 
-The body carries supporting changes and the material reasons, constraints, trade-offs, and non-obvious consequences, and keeps that rationale through amends and consolidation. Check each claim against the baseline and the delta. Leave out unsupported causes, file inventories, restatements of the subject, and narration of the investigation, local environment, rejected attempts, or skipped checks; those go in the final report. When the diff contradicts the stated motivation, describe the diff in the message and put the contradiction in the final report instead of stopping to ask.
-
-`chore: keep package binaries and store on one volume`, with a body naming the cross-volume store recreation that motivated it, states the outcome and its reason; `chore: update package manager path` with a body restating the move loses the reason.
-
-When people outside the user's employer can read any remote of the repository, the message must not name the employer or tie a host, internal product, project, or person to it unless the user says it may; describe such things generically, but name an identifier the diff itself contains. A mention already in the repository's history is not permission.
-
-- Use backticks for code references and keep each pair on one line; a literal longer than the wrap width may exceed it.
-- Name another commit by short hash only when the result depends on it and a remote-tracking branch already contains it; amend, fixup, and rebase change unpushed hashes, so name those by subject. Omit "this commit".
-- A fixup keeps Git's generated `fixup!` subject, or `fixup! <target-hash>` when two commits share the target's title. An unsquashed fixup does not complete a requested consolidation.
-
-## Commit and report
-
-Resolve hooks from Git configuration and inspect any whose behavior has not been established for the task. Immediately before committing, compare HEAD and the staged set with the recorded target and intended changes, including anything missing or added since selection. For an amend, review the whole replacement against its parent (the empty tree for a root commit). Reread the message for a self-contained subject, material rationale if there is a body, and the owner's spelling. Preserve exact quotations, trailers and dictated text.
-
-When supplying a message, write it to a new runtime temporary file. Pass the absolute path returned by the write to `git commit -F <path>` in a separate call. Keep this a plain Git invocation whenever the staging method allows. Shell wrappers can change sandbox access for hooks and signing, and `$TMPDIR` may resolve differently between calls.
-
-Keep hooks enabled. If a hook or signing fails, inspect HEAD, index and working tree before retrying because a hook may already have changed them. Report `Bad PIN` and stop. When a card error such as `selecting card failed`, or `Operation cancelled` after the PIN prompt opened, stops a new commit whose signature nobody asked for or requires, retry the same invocation with `--no-gpg-sign`, complete any authorized push and report the unsigned commit. For an amend or a signature that the user or repository wants, leave HEAD as it is and report the blocker. For other signing failures, recover the signer or report the blocker.
-
-Verify the original checkout and target branch or detached HEAD, then the new commit's parent, tree and message, then inspect its index and working tree. Reconcile an unexpected commit only within existing authority. Report the checkout, branch or detached HEAD, short hash and subject. Mention changes included beyond the original staging, preserved staged work, remaining edits or untracked files, and verification gaps when present. Use counts for protected or unresolved material. If a requested commit is missing, name it and the blocker.
+Afterwards check that the commit holds what you meant and nothing else. Report its branch, short hash and subject, what stays uncommitted, and anything included beyond the request.

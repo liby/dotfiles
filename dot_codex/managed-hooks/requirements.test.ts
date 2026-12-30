@@ -4,9 +4,8 @@ import { readdirSync } from "node:fs";
 type Hook = { type: string; command: string; timeout: number; onFailure?: string };
 // Drop lines whose directive sits outside a string (control flow or a rendered
 // value); a directive inside a quoted string stays as literal text.
-const parse = async <T>(path: string) => Bun.TOML.parse(
-  (await Bun.file(new URL(path, import.meta.url)).text()).replace(/^[^"\n]*\{\{.*$/gm, ""),
-) as T;
+const parse = async <T>(path: string) =>
+  Bun.TOML.parse((await Bun.file(new URL(path, import.meta.url)).text()).replace(/^[^"\n]*\{\{.*$/gm, "")) as T;
 
 test("managed requirements keep the sole mode and run every managed hook", async () => {
   const requirements = await parse<{
@@ -39,20 +38,34 @@ test("managed requirements keep the sole mode and run every managed hook", async
   // executable sources and each source must be registered.
   const { managed_dir: managedDir, ...events } = requirements.hooks;
   expect(managedDir).toBe("{{ .chezmoi.homeDir }}/.codex/managed-hooks");
-  const hooks = Object.values(events).flat().flatMap((entry) => entry.hooks);
+  const hooks = Object.values(events)
+    .flat()
+    .flatMap((entry) => entry.hooks);
   for (const { type, command, timeout } of hooks) {
-    expect({ command, type, underManagedDir: command.startsWith(`${managedDir}/`), timeout: timeout > 0 })
-      .toEqual({ command, type: "command", underManagedDir: true, timeout: true });
+    expect({ command, type, underManagedDir: command.startsWith(`${managedDir}/`), timeout: timeout > 0 }).toEqual({
+      command,
+      type: "command",
+      underManagedDir: true,
+      timeout: true,
+    });
   }
-  const sources = readdirSync(import.meta.dir).flatMap((name) => name.match(/^executable_(.+?)(?:\.tmpl)?$/)?.[1] ?? []);
+  const sources = readdirSync(import.meta.dir).flatMap(
+    (name) => name.match(/^executable_(.+?)(?:\.tmpl)?$/)?.[1] ?? [],
+  );
   expect([...new Set(hooks.map(({ command }) => command.slice(managedDir.length + 1)))].sort()).toEqual(sources.sort());
 
   // A guard that cannot start or times out blocks the call only with onFailure.
-  expect(events.PreToolUse.filter((entry) => entry.matcher === "^Bash$")
-    .flatMap((entry) => entry.hooks.map(({ command, onFailure }) => ({ command, onFailure }))))
-    .toEqual([{ command: `${managedDir}/guard-bash`, onFailure: "block" }]);
-  expect(events.SessionStart.filter((entry) => entry.matcher === "compact").flatMap((entry) => entry.hooks.map((h) => h.command)))
-    .toEqual([`${managedDir}/reminders`]);
-  expect(events.UserPromptSubmit.flatMap((entry) => entry.hooks.map((h) => h.command)))
-    .toEqual([`${managedDir}/reminders`]);
+  expect(
+    events.PreToolUse.filter((entry) => entry.matcher === "^Bash$").flatMap((entry) =>
+      entry.hooks.map(({ command, onFailure }) => ({ command, onFailure })),
+    ),
+  ).toEqual([{ command: `${managedDir}/guard-bash`, onFailure: "block" }]);
+  expect(
+    events.SessionStart.filter((entry) => entry.matcher === "compact").flatMap((entry) =>
+      entry.hooks.map((h) => h.command),
+    ),
+  ).toEqual([`${managedDir}/reminders`]);
+  expect(events.UserPromptSubmit.flatMap((entry) => entry.hooks.map((h) => h.command))).toEqual([
+    `${managedDir}/reminders`,
+  ]);
 });

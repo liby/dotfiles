@@ -11,13 +11,13 @@
 
 local pick=0
 local mode_override=
-while (( $# )); do
+while (($#)); do
   case $1 in
     --switch-provider)
       pick=1
       shift
       ;;
-    --gateway|--subscription)
+    --gateway | --subscription)
       mode_override=${1#--}
       shift
       ;;
@@ -32,11 +32,13 @@ local mode_file="$config_dir/mode"
 local native=$HOME/.local/bin/claude
 
 local mode=subscription
-[[ -f $mode_file ]] && mode=$(< $mode_file)
+[[ -f $mode_file ]] && mode=$(<$mode_file)
 [[ -n $mode_override ]] && mode=$mode_override
 
-if (( pick )); then
-  [[ -t 0 && -t 1 ]] || { print -u2 "claude: --switch-provider requires an interactive terminal"; exit 1 }
+if ((pick)); then
+  [[ -t 0 && -t 1 ]] || {
+    print -u2 "claude: --switch-provider requires an interactive terminal"; exit 1
+  }
 
   local selected=1
   [[ $mode == gateway ]] && selected=0
@@ -51,12 +53,12 @@ if (( pick )); then
   trap 'print -n $teardown; exit 130' INT
 
   while true; do
-    (( first )) || print -n '\e[2A'
+    ((first)) || print -n '\e[2A'
     first=0
     for i in 0 1; do
-      (( i == selected )) && marker='●' || marker='○'
+      ((i == selected)) && marker='●' || marker='○'
       line="  $marker ${labels[i+1]}"
-      if (( i == cursor )); then
+      if ((i == cursor)); then
         print -rn -- $'\e[48;5;237m'"$line"$'\e[K\e[0m'
       else
         print -rn -- "$line"$'\e[K'
@@ -67,15 +69,17 @@ if (( pick )); then
     read -rsk1 key
     case $key in
       $'\e')
-        seq=; read -rsk1 -t 0.05 seq 2>/dev/null
+        seq=
+        read -rsk1 -t 0.05 seq 2>/dev/null
         if [[ -z $seq ]]; then
           print -n $teardown
           exit 1
         fi
-        seq=; read -rsk1 -t 0.05 seq 2>/dev/null
-        [[ $seq == [AB] ]] && (( cursor ^= 1 ))
+        seq=
+        read -rsk1 -t 0.05 seq 2>/dev/null
+        [[ $seq == [AB] ]] && ((cursor ^= 1))
         ;;
-      ' '|$'\n')
+      ' ' | $'\n')
         selected=$cursor
         break
         ;;
@@ -86,10 +90,12 @@ if (( pick )); then
 
   mode=$modes[selected+1]
   mkdir -p "$config_dir" || exit 1
-  print -n "$mode" > "$mode_file" || exit 1
+  print -n "$mode" >"$mode_file" || exit 1
 fi
 
-[[ $mode == (gateway|subscription) ]] || { print -u2 "claude: unknown mode '$mode' in $mode_file"; exit 1 }
+[[ $mode == (gateway|subscription) ]] || {
+  print -u2 "claude: unknown mode '$mode' in $mode_file"; exit 1
+}
 
 # Rexume reopens this conversation with the declared command, so a restore keeps the mode
 # resolved here instead of rereading the persisted one. The PID is this process, which the

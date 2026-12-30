@@ -7,7 +7,7 @@ This repository is public. Unless the user says otherwise, its tracked paths, fi
 ## Workflow
 
 - Push only on request, even to task branches. For local work, omit push status and offers to push.
-- Before each push, regroup the pull request's commits so that the list tells the user what they asked for and got. What one request set in motion stays in one commit through its reviews, follow-ups and incidental fixes. When a broad review changes unrelated things, sort them into a few areas, such as the Mac and the agents, and put leftover small changes, such as a CI or link fix, with the closest one. Only a decision the user made in its own right, such as replacing the shell, gets its own commit. Agents later search the history for why something is the way it is, so explain each change and its reason in the body. Changes are undone by a new edit, not `git revert`, so being revertible alone is no reason to split.
+- For grouping commits, this repository has two parts, the Mac and the agents. CI, tests and docs go with the part they serve. Agents search the history to learn why something is as it is, so explain each change and its reason in the commit body, small ones included.
 - Before adding init questions, scripts or overrides, weigh their upkeep against what the app and existing configuration leave unsolved on the intended Macs.
 - Before dropping a [redundant setting](.github/CONCEPTS.md#configuration-ownership), check what survives apply and what the app reads and writes back without the key.
 - Edit `.chezmoi.toml.tmpl` and run `chezmoi init` to regenerate `~/.config/chezmoi/chezmoi.toml`.
@@ -18,6 +18,7 @@ This repository is public. Unless the user says otherwise, its tracked paths, fi
 - When replacing or retiring a mechanism, remove in-scope scripts, settings, tests and instructions that only it needed. For each removed or replaced managed path, verify the exact non-secret destination and remove obsolete source and live files together. Audit later residue explicitly. Keep compatibility readers and migration markers out of source. In the commit, name the non-secret paths or fields, the reason and any local content to preserve.
 - Verify configuration changes on normal launch or update. A clean `chezmoi diff` or an injected test value cannot establish that the app picked up the change. Report any unverified effect.
 - Preserve order wherever it affects behavior, including workflow steps and hooks. For unordered settings, follow upstream order where available, otherwise alphabetize small or unrelated sets and group related keys by function. Keep existing order when only another file’s style differs.
+- After editing shell or TypeScript, run `.github/format.sh`. CI fails on unformatted files.
 - In Markdown templates, keep each prose paragraph on one physical line except at explicit hard breaks.
 
 ## Encrypted Files
@@ -38,6 +39,7 @@ Read the narrowest relevant section first. For packages, setup scripts, and unat
 
 - For shared instruction fragments and root templates, read [Shared agent instructions](.github/CONCEPTS.md#shared-agent-instructions) and each affected runtime’s guidance. Share decision rules across Claude Code, Codex, Pi, and Antigravity CLI. Adapt only their delivery or enforcement to runtime capabilities. Before retiring a workaround, verify what prevents the original failure without it in each affected runtime.
 - The header comments of the lists in `.chezmoitemplates/sandbox/` say what may be added. Check a change against every runtime that renders the list, because some of their templates add to it or leave entries out.
+- Each managed skill must work when installed alone. State the result it needs from elsewhere, not another skill's name, files or procedure.
 - For workflows and tests, read [Repository validation](.github/CONCEPTS.md#repository-validation) and the section for the behavior under test. For managed skills, use write-skill and the [Managed skill registry](.github/CONCEPTS.md#managed-skill-registry). After a skill edit, run the [repository validation commands](.github/workflows/validate-repository.yml). The Snowflake wrapper `dot_local/bin/executable_snow` and its skill reference also need [Snowflake CLI execution](.github/CONCEPTS.md#snowflake-cli-execution).
 - For Rex setup, preferences, and session hooks, including `dot_local/bin/executable_open` and `.chezmoitemplates/agents/merge-rex-hooks.tmpl`, read [Rex integration](.github/CONCEPTS.md#rex-integration). Before changing setup-rex or any script that writes preferences, also read [Configuration ownership](.github/CONCEPTS.md#configuration-ownership).
 - For the env file sentence in `.chezmoitemplates/agents/protected-inputs.md`, read [Environment file edits](.github/CONCEPTS.md#environment-file-edits).

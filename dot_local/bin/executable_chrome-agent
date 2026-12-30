@@ -100,5 +100,5 @@ if ! answers; then
   fi
 fi
 
-(( $# )) && exec "$@"
+(($#)) && exec "$@"
 answers

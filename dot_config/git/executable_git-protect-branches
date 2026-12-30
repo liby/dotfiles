@@ -33,7 +33,8 @@ for branch in $branches; do
       dev | develop | development | \
       release | release/* | \
       pre-production | preprod | prod | production | qa | staging | stg | uat)
-      refused="$refused $branch" ;;
+      refused="$refused $branch"
+      ;;
   esac
 done
 [ -n "$refused" ] || exit 0

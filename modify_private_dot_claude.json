@@ -9,8 +9,5 @@
 {{- $flags := pick (get $current "cachedGrowthBookFeatures" | default dict) "tengu_org_config_required" "tengu_plugin_hooks_modules" -}}
 {{- /* Auto-dream, a user decision. */ -}}
 {{- $flags = set $flags "tengu_onyx_plover" (dict "available" true "enabled" true) -}}
-{{- /* `/skill-doctor` and plugin permissions in `claude plugin details`. */ -}}
-{{- $flags = set $flags "tengu_lantern_prism" true -}}
-{{- $flags = set $flags "tengu_magical_biscuit" true -}}
 {{- $out = set $out "cachedGrowthBookFeatures" $flags -}}
 {{- deepEqual $current $out | ternary .chezmoi.stdin ($out | toPrettyJson) -}}

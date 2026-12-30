@@ -25,14 +25,14 @@ traced_vars=($gateway_vars CLAUDE_CODE_DISABLE_DANGEROUS_RM_TIMEOUT CLAUDE_CODE_
   print -r -- 'local -a present; for name in ${=TRACED_VARS}; do [[ -n ${(P)name+x} ]] && present+=$name=${(P)name}; done'
   print -r -- 'print -r -- "claude ${(qqq)@}${present:+ with $present}" >> "$TRACE_FILE"'
   print -r -- 'print -r -- "$$ ${REXUME_LAUNCH_PID-} ${REXUME_LAUNCH-}" > "$DECLARATION_FILE"'
-} > "$native"
+} >"$native"
 # Exits 11, mk's status for an entry without program access, for UNGRANTED_ENTRY.
 {
   print -r -- '#!/bin/zsh -f'
   print -r -- 'print -r -- "mk ${(qqq)@}" >> "$TRACE_FILE"'
   print -r -- '[[ $@[-1] == "${UNGRANTED_ENTRY-}" ]] && exit 11'
   print -r -- 'print -rn -- "synthetic-${@[-1]#*/}"'
-} > "$test_bin/mk"
+} >"$test_bin/mk"
 chmod +x "$launcher" "$native" "$test_bin/mk"
 
 typeset -a isolated_env=(
@@ -59,7 +59,7 @@ assert_equal() {
 # resolved, and the PID must be the process that became Claude Code.
 assert_declares() {
   local mode=$1 label=$2 native_pid launch_pid launch
-  read -r native_pid launch_pid launch < "$declaration_file"
+  read -r native_pid launch_pid launch <"$declaration_file"
   assert_equal "$launch_pid $launch" "$native_pid [\"claude\",\"--$mode\"]" "$label"
 }
 
@@ -72,8 +72,8 @@ format_call() {
 run_claude() {
   local mode=$1
   shift
-  : > "$trace_file"
-  print -rn -- "$mode" > "$mode_file"
+  : >"$trace_file"
+  print -rn -- "$mode" >"$mode_file"
   /usr/bin/env -i "${isolated_env[@]}" "${inherited_env[@]}" /bin/zsh -c 'claude "$@"' synthetic "$@"
 }
 typeset -a inherited_env=()
@@ -99,47 +99,47 @@ expected_mk_gets=$(for name in $entry_vars; do format_call mk get --store icloud
 expected_gateway="$expected_mk_gets"$'\n'"$expected_claude with ANTHROPIC_AUTH_TOKEN=synthetic-ANTHROPIC_AUTH_TOKEN ANTHROPIC_VERTEX_BASE_URL=synthetic-ANTHROPIC_VERTEX_BASE_URL ANTHROPIC_VERTEX_PROJECT_ID=synthetic-ANTHROPIC_VERTEX_PROJECT_ID CLAUDE_CODE_SKIP_VERTEX_AUTH=1 CLAUDE_CODE_USE_VERTEX=1 CLAUDE_CODE_DISABLE_DANGEROUS_RM_TIMEOUT=1"
 
 run_claude subscription "${claude_args[@]}"
-assert_equal "$(< "$trace_file")" "$expected_subscription" "subscription mode did not call only the native Claude executable with the dangerous-removal and flag-cache switches"
+assert_equal "$(<"$trace_file")" "$expected_subscription" "subscription mode did not call only the native Claude executable with the dangerous-removal and flag-cache switches"
 assert_declares subscription "subscription mode did not declare itself"
 
 run_claude gateway "${claude_args[@]}"
-assert_equal "$(< "$trace_file")" "$expected_gateway" "gateway mode did not give the native executable the gateway entries from mk and the switches, the dangerous-removal one included"
+assert_equal "$(<"$trace_file")" "$expected_gateway" "gateway mode did not give the native executable the gateway entries from mk and the switches, the dangerous-removal one included"
 assert_declares gateway "gateway mode did not declare itself"
 
 run_claude subscription --gateway "${claude_args[@]}"
-assert_equal "$(< "$trace_file")" "$expected_gateway" "--gateway did not override the persisted subscription mode"
+assert_equal "$(<"$trace_file")" "$expected_gateway" "--gateway did not override the persisted subscription mode"
 assert_declares gateway "--gateway did not declare the mode it chose over the persisted one"
 
 run_claude gateway --subscription "${claude_args[@]}"
-assert_equal "$(< "$trace_file")" "$expected_subscription" "--subscription did not override the persisted gateway mode"
+assert_equal "$(<"$trace_file")" "$expected_subscription" "--subscription did not override the persisted gateway mode"
 assert_declares subscription "--subscription did not declare the mode it chose over the persisted one"
 
 # A claude started from inside a gateway session inherits its variables. Clearing them must not
 # depend on mk, which may be unavailable.
-inherited_env=(${^gateway_vars}=inherited REXUME_LAUNCH_PID=1 'REXUME_LAUNCH=["claude","--gateway"]')
+inherited_env=(${^gateway_vars}"=inherited" REXUME_LAUNCH_PID=1 'REXUME_LAUNCH=["claude","--gateway"]')
 run_claude subscription "${claude_args[@]}"
-assert_equal "$(< "$trace_file")" "$expected_subscription" "subscription mode passed an inherited gateway variable to Claude or ran mk"
+assert_equal "$(<"$trace_file")" "$expected_subscription" "subscription mode passed an inherited gateway variable to Claude or ran mk"
 assert_declares subscription "a nested launch kept the declaration it inherited"
 inherited_env=()
 
 inherited_env=(TERM_PROGRAM=rex)
 run_claude subscription "${claude_args[@]}"
-assert_equal "$(< "$trace_file")" "$expected_subscription CLAUDE_CODE_FORCE_TERMINAL_IMAGES=1" "subscription mode did not turn on images in Rex"
+assert_equal "$(<"$trace_file")" "$expected_subscription CLAUDE_CODE_FORCE_TERMINAL_IMAGES=1" "subscription mode did not turn on images in Rex"
 run_claude gateway "${claude_args[@]}"
-assert_equal "$(< "$trace_file")" "$expected_gateway CLAUDE_CODE_FORCE_TERMINAL_IMAGES=1" "gateway mode did not turn on images in Rex"
+assert_equal "$(<"$trace_file")" "$expected_gateway CLAUDE_CODE_FORCE_TERMINAL_IMAGES=1" "gateway mode did not turn on images in Rex"
 inherited_env=(TERM_PROGRAM=rex CLAUDE_CODE_FORCE_TERMINAL_IMAGES=0)
 run_claude subscription "${claude_args[@]}"
-assert_equal "$(< "$trace_file")" "$expected_subscription CLAUDE_CODE_FORCE_TERMINAL_IMAGES=0" "the launcher overrode an explicit CLAUDE_CODE_FORCE_TERMINAL_IMAGES in Rex"
+assert_equal "$(<"$trace_file")" "$expected_subscription CLAUDE_CODE_FORCE_TERMINAL_IMAGES=0" "the launcher overrode an explicit CLAUDE_CODE_FORCE_TERMINAL_IMAGES in Rex"
 inherited_env=()
 
 inherited_env=(UNGRANTED_ENTRY=claude-gateway/ANTHROPIC_VERTEX_PROJECT_ID)
 launch_status=0
 run_claude gateway "${claude_args[@]}" || launch_status=$?
-assert_equal "$launch_status $(< "$trace_file")" "11 $expected_mk_gets" "a failed mk get did not stop the launch with its status"
+assert_equal "$launch_status $(<"$trace_file")" "11 $expected_mk_gets" "a failed mk get did not stop the launch with its status"
 inherited_env=()
 
 launch_status=0
 run_claude bogus "${claude_args[@]}" 2>/dev/null || launch_status=$?
-assert_equal "$launch_status $(< "$trace_file")" "1 " "an unknown persisted mode did not stop the launch"
+assert_equal "$launch_status $(<"$trace_file")" "1 " "an unknown persisted mode did not stop the launch"
 
 print -r -- "claude launcher tests passed"

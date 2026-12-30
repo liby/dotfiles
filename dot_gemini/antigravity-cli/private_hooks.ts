@@ -4,12 +4,16 @@ const event = await Bun.stdin.json();
 process.env.PATH = "/opt/homebrew/bin:/usr/bin:/bin";
 
 function checkTool() {
-  const { cwd, toolCall: { name, args } } = event;
+  const {
+    cwd,
+    toolCall: { name, args },
+  } = event;
   // Passing edit bodies can exceed the guard's 256 KiB input limit.
   const { CommandLine, Cwd, Path } = args;
   const toolCall = { name, args: { CommandLine, Cwd, Path } };
   const guard = Bun.spawnSync(["/opt/homebrew/opt/agent-guard/bin/agent-guard", "--runtime", "agy"], {
-    stdin: Buffer.from(JSON.stringify({ cwd, toolCall })), timeout: 4000,
+    stdin: Buffer.from(JSON.stringify({ cwd, toolCall })),
+    timeout: 4000,
   });
   if (!guard.success) {
     const reason = guard.stderr.toString().trim();
@@ -19,7 +23,8 @@ function checkTool() {
   if (name === "edit_file" || name === "write_file") {
     const file_path = args.Path.startsWith("/") ? args.Path : cwd + "/" + args.Path;
     const check = Bun.spawnSync([home + "/.claude/hooks/pre-edit-warn-chezmoi.sh"], {
-      stdin: Buffer.from(JSON.stringify({ tool_input: { file_path } })), timeout: 4000,
+      stdin: Buffer.from(JSON.stringify({ tool_input: { file_path } })),
+      timeout: 4000,
     });
     if (!check.success) process.exit(1);
     const output = check.stdout.toString();

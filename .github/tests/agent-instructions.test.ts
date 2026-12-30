@@ -11,12 +11,7 @@ const FRAGMENTS = ".chezmoitemplates/agents";
 
 const CODEX_ROOT = "dot_codex/AGENTS.md.tmpl";
 const PI_ROOT = "private_dot_pi/private_agent/private_AGENTS.md.tmpl";
-const AGENT_ROOTS = [
-  "dot_claude/CLAUDE.md.tmpl",
-  CODEX_ROOT,
-  PI_ROOT,
-  "dot_gemini/private_AGENTS.md.tmpl",
-];
+const AGENT_ROOTS = ["dot_claude/CLAUDE.md.tmpl", CODEX_ROOT, PI_ROOT, "dot_gemini/private_AGENTS.md.tmpl"];
 
 const exists = (path: string) =>
   path.includes("*")
@@ -33,7 +28,9 @@ test("Claude Code can load the repository AGENTS.md natively", () => {
 // rename or deletion left behind, so edits to the moved file are no longer
 // routed to their owner.
 test("pre-action route triggers name existing paths", () => {
-  const section = read(AGENTS).split("## Before inspecting, changing, or running a matching surface\n")[1].split("\n## ")[0];
+  const section = read(AGENTS)
+    .split("## Before inspecting, changing, or running a matching surface\n")[1]
+    .split("\n## ")[0];
   // Inline code in the navigation section names repository paths.
   const triggers = [...section.matchAll(/`([^`\n]+)`/g)].map((match) => match[1]);
   expect(triggers.length).toBeGreaterThan(0);
@@ -77,18 +74,29 @@ test("documented credential entries are named by their consumers", () => {
     // Every key is named by a consumer, and every linked consumer still names one
     // of the entry's keys, so a consumer that lost its local wiring is not hidden by
     // a sibling that names the same key.
-    expect({ namespaces, unread: keys.filter((key) => !consumers.some((text) => text.includes(key))) }).toEqual({ namespaces, unread: [] });
-    expect({ namespaces, idle: consumers.filter((text) => !keys.some((key) => text.includes(key))).length }).toEqual({ namespaces, idle: 0 });
+    expect({ namespaces, unread: keys.filter((key) => !consumers.some((text) => text.includes(key))) }).toEqual({
+      namespaces,
+      unread: [],
+    });
+    expect({ namespaces, idle: consumers.filter((text) => !keys.some((key) => text.includes(key))).length }).toEqual({
+      namespaces,
+      idle: 0,
+    });
   }
 });
 
 describe("shared agent instructions", () => {
   const INCLUDE = /\{\{ includeTemplate "agents\/([^"]+)" \. -?\}\}/g;
   const fragment = (name: string) => read(`${FRAGMENTS}/${name}`);
-  const includes = (root: string) => [...read(root).matchAll(INCLUDE)].map((m) => m[1]);
+  // Claude Code loads the private terms itself, so its root leaves them out.
+  const includes = (root: string) =>
+    [...read(root).matchAll(INCLUDE)].map((m) => m[1]).filter((name) => name !== "private-terms.tmpl");
   const headings = (text: string) => [...text.matchAll(/^## (.+)$/gm)].map((m) => m[1]);
   const localText = (root: string) => read(root).replace(INCLUDE, "");
-  const localLines = (root: string) => localText(root).split("\n").filter((line) => line.trim());
+  const localLines = (root: string) =>
+    localText(root)
+      .split("\n")
+      .filter((line) => line.trim());
   const order = includes(CODEX_ROOT);
 
   // Rejects a fragment that a root skips, repeats, or reorders, and a root or
@@ -97,10 +105,16 @@ describe("shared agent instructions", () => {
   test("roots assemble every section fragment once in the same order", () => {
     // Reminders live in a subdirectory the runtime adapters read, outside this glob.
     expect([...new Bun.Glob("*.md").scanSync(join(ROOT, FRAGMENTS))].sort()).toEqual([...order].sort());
-    expect(order.map((name) => ({ name, sections: headings(fragment(name)).length }))).toEqual(order.map((name) => ({ name, sections: 1 })));
+    expect(order.map((name) => ({ name, sections: headings(fragment(name)).length }))).toEqual(
+      order.map((name) => ({ name, sections: 1 })),
+    );
     expect(new Set(order.flatMap((name) => headings(fragment(name)))).size).toBe(order.length);
     for (const root of AGENT_ROOTS) {
-      expect({ root, includes: includes(root), headings: headings(localText(root)) }).toEqual({ root, includes: order, headings: [] });
+      expect({ root, includes: includes(root), headings: headings(localText(root)) }).toEqual({
+        root,
+        includes: order,
+        headings: [],
+      });
     }
   });
 

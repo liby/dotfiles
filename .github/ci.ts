@@ -5,12 +5,7 @@ export const shared = [".github/ci.ts", ".github/workflows/validate-repository.y
 export const inputs = {
   lockfile: [".github/workflows"],
   resolve: [".chezmoiscripts/run_onchange_after_reconcile-dev-tools.sh.tmpl", ".github/dev-tools"],
-  hooks: [
-    "dot_claude/scripts",
-    "dot_local/share/claude-launcher",
-    "dot_zprofile",
-    "dot_zshenv",
-  ],
+  hooks: ["dot_claude/scripts", "dot_local/share/claude-launcher", "dot_zprofile", "dot_zshenv"],
   smoke: [".chezmoiexternal.toml", "dot_zshrc"],
 };
 
