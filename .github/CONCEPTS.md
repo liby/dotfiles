@@ -142,6 +142,8 @@ Under `~/.ssh`, agents may read only `config`, `config.*`, public keys, `allowed
 
 ### Git identity and signing
 
+Commits are unsigned by default. Merging rewrites a branch's commits without their signatures, and agents write the commits, so a signature would only show that a card was plugged in. Tags stay signed.
+
 GitHub verifies OpenPGP signatures from the YubiKey's signature key. GitLab verifies SSH signatures from its authentication key, so the work address never becomes a user ID on the personal OpenPGP key, where it would be published and need revoking later.
 
 Git normally uses HTTPS for both forges through `gh` and `glab`; GitHub SSH URLs use the YubiKey. The gpg-agent SSH socket path appears in [`git-ssh-gpg-agent`](../dot_config/git/executable_git-ssh-gpg-agent), [`private_config`](../private_dot_ssh/private_config), and the [shared socket list](../.chezmoitemplates/sandbox/allowed-unix-sockets.json); change them together.
