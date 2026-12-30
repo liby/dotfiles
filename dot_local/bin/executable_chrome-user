@@ -1,0 +1,43 @@
+#!/bin/zsh -f
+set -euo pipefail
+
+if [[ ${1:-} == --help || $# -lt 2 ]]; then
+  print -r -- 'Usage: chrome-user UUID TOOL [ARGS...]
+For separate commands on the Mac with the personal Chrome, run uuidgen once per task.
+  chrome-user UUID list_pages
+  chrome-user UUID take_snapshot PAGE_ID
+  chrome-user UUID stop
+Chrome may ask for Allow. Use the same UUID through verification and cleanup.
+Stop after a refusal. Idle sessions disconnect after 10 minutes.
+After a disconnect, run list_pages first. Even with the same UUID,
+an old page ID can refer to a different tab.
+Run chrome-user UUID TOOL --help for Chrome DevTools CLI arguments.'
+  [[ ${1:-} == --help ]] && exit 0
+  exit 2
+fi
+
+fail() {
+  print -u2 -- "$2"
+  exit "$1"
+}
+
+[[ $1 =~ '^[[:xdigit:]]{8}(-[[:xdigit:]]{4}){3}-[[:xdigit:]]{12}$' ]] ||
+  fail 2 'Expected a task UUID. Run chrome-user --help.'
+
+# The CLI starts on demand. An explicit start replaces even a running session.
+[[ $2 == (start|-*) || ${argv[(I)--session(Id|-id)*]} -ne 0 ]] &&
+  fail 2 'Pass the tool directly. The task UUID already selects a session.'
+
+# The CLI advertises --background even when backgroundNewPages removes it from the server schema.
+if [[ $2 == new_page ]] && (( bg = ${argv[(I)--background(|=true)]} )); then
+  [[ ${argv[bg+1]:-} == true ]] && argv[bg+1]=()
+  argv[bg]=()
+fi
+
+export PLUGIN_DATA=$HOME/.config/chrome-user
+config=$PLUGIN_DATA/cd4a.config.json
+[[ -f $config && -r $config && -z ${CHROME_DEVTOOLS_MCP_NO_CONFIG_DISCOVERY:-} ]] ||
+  fail 1 'Chrome user configuration unavailable.'
+
+exec npx --yes --prefer-offline --package=chrome-devtools-mcp@latest chrome-devtools \
+  --sessionId="${1:l}" "${@:2}"
