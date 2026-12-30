@@ -18,8 +18,7 @@ symlinkSync(process.execPath, home + "/.proto/bin/bun");
 mkdirSync(hooks, { recursive: true });
 mkdirSync(cli + "/brain/test", { recursive: true });
 writeFileSync(cli + "/hooks.ts", source
-  .replace("/opt/homebrew/opt/agent-guard/bin/agent-guard", home + "/guard")
-  .replace("/opt/homebrew/opt/gitleaks/bin/gitleaks", home + "/gitleaks"));
+  .replace("/opt/homebrew/opt/agent-guard/bin/agent-guard", home + "/guard"));
 
 function invoke(hookEventName: string, fields: object, name?: string) {
   const [entry] = registry[hookEventName];
@@ -48,39 +47,11 @@ test("checks the command or path before consulting chezmoi and blocks a missing 
   executable(guard, "exit 0");
   expect(invoke("PreToolUse", { Path: "notes" }, "read_file")).toEqual({});
   executable(hooks + "/pre-edit-warn-chezmoi.sh", `case "$(cat)" in
-    *'"${home}/a b"'*) echo '{"hookSpecificOutput":{"permissionDecision":"ask","permissionDecisionReason":"managed"}}';;
+    *'"${home}/a b"'*) echo '{"hookSpecificOutput":{"permissionDecision":"deny","permissionDecisionReason":"managed"}}';;
   esac`);
-  expect(invoke("PreToolUse", { Path: "a b" }, "edit_file")).toEqual({ decision: "ask", reason: "managed" });
+  expect(invoke("PreToolUse", { Path: "a b" }, "edit_file")).toEqual({ decision: "deny", reason: "managed" });
   unlinkSync(guard);
   expect(invoke("PreToolUse", { CommandLine: "pwd" }, "run_command").decision).toBe("deny");
-});
-
-test("withholds command and task output unless Gitleaks reports it clean", () => {
-  const scanner = home + "/gitleaks";
-  executable(scanner, `
-  for flag in "--config $HOME/.config/gitleaks/agent-output.toml" "--ignore-gitleaks-allow" "--gitleaks-ignore-path /dev/null"; do
-    case " $* " in *" $flag "*) ;; *) exit 1;; esac
-  done
-  case "$(cat)" in
-    *flagged*) echo '[{"RuleID":"sample","Match":"private"}]';;
-    *broken*) echo "[]"; exit 1;;
-    *malformed*) echo '[{"Match":"private"}]';;
-    *) echo '[]';;
-  esac`);
-  expect(invoke("PostToolUse", { result: "ordinary" }, "run_command")).toEqual({});
-  for (const reply of [
-    invoke("PostToolUse", { result: "flagged" }, "run_command"),
-    invoke("PostToolUse", { error: "flagged" }, "manage_task"),
-  ]) {
-    expect(reply.overwriteResult).toContain("sample");
-    expect(reply.overwriteResult).not.toContain("private");
-  }
-  expect(invoke("PostToolUse", { result: "broken" }, "run_command").overwriteResult).toBeTruthy();
-  const { overwriteResult } = invoke("PostToolUse", { result: "malformed" }, "run_command");
-  expect(overwriteResult).toBeTruthy();
-  expect(overwriteResult).not.toContain("private");
-  unlinkSync(scanner);
-  expect(invoke("PostToolUse", { result: "ordinary" }, "run_command").overwriteResult).toBeTruthy();
 });
 
 test("reminds once per checkpoint and suggests handoff only at the start of a turn after four", async () => {

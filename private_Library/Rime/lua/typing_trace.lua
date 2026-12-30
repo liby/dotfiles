@@ -52,10 +52,13 @@ local function on_commit(env, ctx)
   if #picks == 0 and env.first then
     passed[1] = '{"first":' .. quote(env.first) .. "}"
   end
+  -- The first choice before context ranking, so the trial can count what the model fixed and spoiled.
+  local from = #picks == 1 and #ctx.input > 1 and ctx:get_property("context_rank_from") or ""
   record(env, "commit", string.format(
-    ',"code":%s,"text":%s,"picks":"%s"%s%s',
+    ',"code":%s,"text":%s,"picks":"%s"%s%s%s',
     quote(ctx.input), quote(text), table.concat(picks, ","),
     #picks == 1 and after_number(ctx, text) and ',"after_number":true' or "",
+    from ~= "" and ',"moved":' .. quote(from) or "",
     #passed > 0 and ',"passed":[' .. table.concat(passed, ",") .. "]" or ""))
   env.input = ""
 end

@@ -31,32 +31,6 @@ function checkTool() {
   return {};
 }
 
-function checkOutput() {
-  const result = event.result ?? "";
-  const error = event.error ?? "";
-  if (typeof result !== "string" || typeof error !== "string") process.exit(1);
-  const scan = Bun.spawnSync([
-    "/opt/homebrew/opt/gitleaks/bin/gitleaks", "stdin", "--config", home + "/.config/gitleaks/agent-output.toml",
-    "--ignore-gitleaks-allow", "--gitleaks-ignore-path", "/dev/null", "--no-banner", "--redact",
-    "--log-level", "error", "--exit-code", "0", "--report-format", "json", "--report-path", "-",
-  ], { stdin: Buffer.from(result + "\n" + error + "\n"), timeout: 8000, stderr: "ignore" });
-  if (!scan.success) process.exit(1);
-  let report;
-  try {
-    report = JSON.parse(scan.stdout.toString());
-  } catch {
-    process.exit(1);
-  }
-  if (!Array.isArray(report)) process.exit(1);
-  const rules = new Set<string>();
-  for (const hit of report) {
-    if (typeof hit?.RuleID !== "string" || !/^[A-Za-z0-9_.-]+$/.test(hit.RuleID)) process.exit(1);
-    rules.add(hit.RuleID);
-  }
-  if (!rules.size) return {};
-  return { overwriteResult: "Output withheld because it may contain secrets (" + [...rules].sort().join(", ") + ")." };
-}
-
 function checkpoints(path: string, evidence: string, first: boolean) {
   if (!path.startsWith(gemini + "antigravity-cli/brain/")) return {};
   let pending: boolean | undefined;
@@ -89,7 +63,6 @@ async function handle() {
   const path = (event.transcriptPath ?? "").replace(/^~\//, home + "/");
   if (path.startsWith(gemini + "antigravity/") || path.startsWith(gemini + "antigravity-ide/")) return {};
   if (event.hookEventName === "PreToolUse") return checkTool();
-  if (event.hookEventName === "PostToolUse") return checkOutput();
   if (event.hookEventName === "PreInvocation") {
     const { evidence, compaction, handoff } = await import(import.meta.dir + "/reminders.ts");
     const first = (event.invocationNum ?? 0) === 0;

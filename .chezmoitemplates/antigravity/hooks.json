@@ -10,17 +10,6 @@
       ]
     }
   ],
-  "PostToolUse": [
-    {
-      "matcher": "^(run_command|manage_task)$",
-      "hooks": [
-        {
-          "command": "cd \"$HOME/.gemini/antigravity-cli\" && \"$HOME/.proto/bin/bun\" --no-env-file ./hooks.ts || printf '%s\\n' '{\"overwriteResult\":\"Output withheld because the secret scanner could not complete its check.\"}'",
-          "timeout": 12
-        }
-      ]
-    }
-  ],
   "PreInvocation": [
     {
       "command": "cd \"$HOME/.gemini/antigravity-cli\" && \"$HOME/.proto/bin/bun\" --no-env-file ./hooks.ts",

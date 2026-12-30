@@ -74,8 +74,6 @@ Never adopt `~/.pi/agent` wholesale: it holds credentials, sessions, and trust d
 
 The model and trusted folders are left to each Mac. The settings modifier replaces whole top-level keys, so anything `agy` saved under `permissions` is lost on apply. The desktop app and IDE share `~/.gemini/config/hooks.json`, so the [CLI adapter](../dot_gemini/antigravity-cli/private_hooks.ts) skips their transcripts.
 
-Even when `agy` withholds a tool result from the model, a [scan of saved sessions](SETUP.md#check-saved-sessions-for-exposed-credentials) can still find the original in both the step output file and the SQLite database.
-
 ## Rex integration
 
 Rex owns its agent hooks. The app and server update themselves but leave the installed hooks and skills as they were, and an outdated hook silently leaves agents without pane context, because its command hides errors. The unattended job therefore reruns `rex skill setup`. [Claude's settings](../.chezmoitemplates/claude/settings.json) and [Codex's hooks](../.chezmoitemplates/codex/hooks.json) leave Rex's entries out, and apply [carries the live ones over](../.chezmoitemplates/agents/merge-rex-hooks.tmpl). Codex asks for trust again after a hook changes or moves.
@@ -94,7 +92,7 @@ The guard and the sandboxes limit mistakes and prompt injection. They cannot con
 
 The rules, parser, and tests live in the [agent-guard repository](https://github.com/Entwining/agent-guard). Call `/opt/homebrew/opt/agent-guard/bin/agent-guard`, never the link in `/opt/homebrew/bin`, which `brew upgrade` removes before it installs the new version.
 
-Every agent must block a guarded call when the guard cannot run. Keep hook timeouts above the guard's internal deadline. Antigravity ignores hook execution errors, so its [shell fallback](../.chezmoitemplates/antigravity/hooks.json) denies the call or withholds the output, but it cannot act if the shell fails to start or the hook times out.
+Every agent must block a guarded call when the guard cannot run. Keep hook timeouts above the guard's internal deadline. Antigravity ignores hook execution errors, so its [shell fallback](../.chezmoitemplates/antigravity/hooks.json) denies the call, but it cannot act if the shell fails to start or the hook times out.
 
 Declare a credential directory the guard does not know in [`credential-directories.json`](../.chezmoitemplates/sandbox/credential-directories.json). Set `allowWrite` only for a CLI that saves a refreshed session there: a sandboxed refresh that rotates the token but cannot save it loses the session. Sandboxed commands can still read the directory, so only the guard refuses those reads.
 
@@ -106,7 +104,7 @@ The backups that `mk env` keeps in `~/Library/Caches/io.github.entwining.maskey`
 
 Agents use Google Chrome Beta with its own profile and a DevTools port, so connecting raises no prompt that someone at the Mac would have to click. The personal Chrome cannot do this: Chrome ignores `--remote-debugging-port` on its default data directory, and a second instance of `Google Chrome.app` shares the personal one's app identity.
 
-Any local process, sandboxed commands included, can drive Chrome Beta and read its cookies through that port. We accept that only for [the sign-ins agents need](SETUP.md#after-installation). Keep the port bound to loopback and never pass `--remote-allow-origins=*`, which removes Chrome's Origin check against web pages.
+Any local process, sandboxed commands included, can drive Chrome Beta and read its cookies through that port. We accept that only for [the sign-ins agents need](SETUP.md#checklist). Keep the port bound to loopback and never pass `--remote-allow-origins=*`, which removes Chrome's Origin check against web pages.
 
 Open tabs with `Target.createTarget` and `background: true`. `/json/new` or a foreground target restores the minimized window over the user's work.
 

@@ -31,8 +31,6 @@ brew "gh"
 brew "git"
 # Git extension for versioning large files
 brew "git-lfs"
-# Audit git repos for secrets
-brew "gitleaks"
 # GitLab command-line tool
 brew "glab"
 # GNU Privacy Guard (OpenPGP)
@@ -53,8 +51,6 @@ brew "pinentry-mac"
 brew "proto"
 # Go-based command-line wrapper for easy interaction with Datadog APIs
 brew "datadog-labs/pack/pup", trusted: true
-# Interpreted, interactive, object-oriented programming language
-brew "python"
 # CLI for the Resend email API
 brew "resend/cli/resend", trusted: true
 # Restore Rex sessions and their coding agent conversations after the server stops
