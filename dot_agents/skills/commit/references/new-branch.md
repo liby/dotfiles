@@ -23,11 +23,11 @@
 6. If a base ref is required:
    - Treat a remote-tracking base as the current local snapshot. Do not fetch unless the user or repository instructions explicitly require a fresh remote base.
    - When that refresh is authorized, resolve the configured remote and remote branch, then run `git fetch --no-prune --no-tags --refmap= <remote> refs/heads/<branch>:refs/remotes/<remote>/<branch>`. The empty `--refmap=` keeps configured fetch mappings from storing other refs, `--no-tags` stops tag following, and the full `refs/heads/<branch>` source matters under `fetch.prune`: with a bare `<branch>` source, Git deletes the destination ref and, when the remote tip moved, fails with `cannot lock ref`. `--no-prune` also prevents that deletion.
-   - Resolve the base and `HEAD` to commits before switching.
-   - If the commits differ and the index or working tree has staged, unstaged, or untracked changes, stop unless the user explicitly asked to carry those changes to the requested base.
-   - A branch from current `HEAD`, or from a base resolving to the same commit, may retain the current changes.
-7. Create the branch with `git switch --no-track -c <branch-name> [<base-ref>]`, passing `<base-ref>` only when the user or repository instructions require one.
-8. Verify `git branch --show-current` exactly equals `<branch-name>`.
+   - Resolve the base and `HEAD` to commits. When switching in the current worktree, if the commits differ and there are staged, unstaged, or untracked changes, stop unless the user explicitly asked to carry those changes to the requested base. A switch at the same commit may retain them.
+7. Pass `<base-ref>` only when the user or repository instructions require one.
+   - In the current worktree, run `git switch --no-track -c <branch-name> [<base-ref>]`.
+   - For a new worktree, run `git worktree add --no-track -b <branch-name> <path> [<base-ref>]`. It has its own index and files, so uncommitted changes stay in the original worktree even when the base differs.
+8. Verify that `git branch --show-current` in the target worktree returns exactly `<branch-name>`. From another directory, use `git -C <path> branch --show-current`.
 
 ## Report
 

@@ -81,7 +81,7 @@ On `mr create`, `mr update`, `issue create`, and `issue update`, `--description 
 
 ## Comments
 
-`glab mr note create <iid>` reads a comment body from a quoted heredoc on stdin, with the delimiter rule above. `glab issue note` does not read stdin and opens an editor without `--message`, so pass `-m "$(cat <<'DELIM' ... DELIM)"`.
+Pass the comment body to `glab mr note create <iid>` or `glab issue note <iid>` on stdin with a quoted heredoc, using the delimiter rule above. On older versions where `glab issue note --help` only offers an editor without `--message`, pass the body with `--message`.
 
 Refer to an issue, MR, or epic outside the text's own project by its full URL: short references such as `#123` and `!456` resolve against the project the text lives in.
 
