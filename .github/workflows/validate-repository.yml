@@ -30,8 +30,8 @@ jobs:
           jobSummary: false
       - name: Set up Bun
         uses: oven-sh/setup-bun@v2.2.0
-      - name: Test repository contracts and managed skills
-        run: bun test ./.github/tests/ ./dot_agents/skills/
+      - name: Test repository contracts
+        run: bun test ./.github/tests/
       - name: Test bootstrap logic
         run: python3 -m unittest discover --start-directory .github/tests
       - name: Test Git push hook
@@ -40,15 +40,14 @@ jobs:
         run: |
           sudo apt-get update
           sudo apt-get install --yes --no-install-recommends -o Acquire::Retries=3 zsh ripgrep
-      - name: Test portable agent hooks
+      - name: Test Claude hooks
         run: |
           for t in dot_claude/hooks/*.test.sh; do
             echo "== $t"
             bash "$t"
           done
-          bun test ./dot_codex/managed-hooks/ ./dot_gemini/antigravity-cli/ ./private_dot_pi/private_agent/extensions/
-      - name: Test command wrappers
-        run: bun test ./dot_local/bin/
+      - name: Test managed tools and skills
+        run: bun test
       - name: Test script output library
         run: zsh .chezmoiscripts/.lib/step.test.zsh
       - name: Test CI wait
@@ -221,6 +220,9 @@ jobs:
           for dir in $HOME/.zsh/plugins/*(/); do
             ((${plugins[(I)${dir#$HOME/}/*]})) || { print -u2 "dot_zshrc sources nothing from ${dir#$HOME/}"; exit 1 }
           done
+          # Without a cached secondary theme, fsh downloads it from master on every fresh runner.
+          FAST_WORK_DIR=$HOME
+          cp "$HOME/.zsh/plugins/fsh/share/free_theme.zsh" "$FAST_WORK_DIR/secondary_theme.zsh"
           for plugin in $plugins; do
             source "$HOME/$plugin"
           done

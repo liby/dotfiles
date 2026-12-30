@@ -31,14 +31,15 @@ PASS=0
 FAIL=0
 
 new_case() {
-  CASE=$FIXTURE/$1
+  CASE=$(mktemp -d "$FIXTURE/case.XXXXXX")
   args=("$MR" --timeout 10s)
-  mkdir "$CASE"
-  printf '' >"$CASE/bridges"
-  printf '' >"$CASE/statuses"
+  answer mr "$(mr "$@")"
+  answer jobs "$(job 1 test success)"
+  answer bridges ""
+  answer statuses ""
 }
 
-answer() { printf '%s\n' "$2" >"$CASE/$1"; }
+answer() { printf '%s\n' "${@:2}" >"$CASE/$1"; }
 
 expect() {
   local name=$1 want=$2 status=0 out text ok=1
@@ -55,58 +56,73 @@ expect() {
   fi
 }
 
-mr() { printf '{"sha":"%s","head_pipeline":{"id":100,"project_id":10,"sha":"%s","ref":"%s","status":"%s","web_url":"https://gitlab.example.com/p/100"}}' "$SHA" "$1" "${3:-refs/merge-requests/7/head}" "$2"; }
-job() { printf '{"id":%s,"name":"%s","status":"%s","allow_failure":%s,"web_url":"https://gitlab.example.com/j/%s"}\n' "$1" "$2" "$3" "${4:-false}" "$1"; }
+mr() { printf '{"sha":"%s","head_pipeline":{"id":100,"project_id":10,"sha":"%s","ref":"%s","status":"%s","web_url":"https://gitlab.example.com/p/100"}}' "$SHA" "${2:-$SHA}" "${3:-refs/merge-requests/7/head}" "$1"; }
+job() { printf '{"id":%s,"name":"%s","status":"%s","allow_failure":%s,"web_url":"https://gitlab.example.com/j/%s"}' "$1" "$2" "$3" "${4:-false}" "$1"; }
 
-new_case pass
+new_case success
 args=("$MR" --timeout 90)
-answer mr.1 "$(mr "$SHA" running)"
-answer mr "$(mr "$SHA" success)"
+answer mr.1 "$(mr running)"
 answer jobs.1 "$(job 1 test running)"
-answer jobs "$(job 1 test success)$(job 2 review manual true)"
-answer statuses "$(job 1 test success)"
+answer jobs "$(job 1 test success)" "$(job 2 review manual true)"
 expect "pipeline passes after a running poll" 0 https://gitlab.example.com/p/100
 
-new_case fail
-answer mr "$(mr "$SHA" failed)"
-answer jobs "$(job 1 test failed)$(job 2 flaky failed true)"
+new_case failed
+answer jobs "$(job 1 test failed)" "$(job 2 flaky failed true)"
 expect "a failed job" 1 https://gitlab.example.com/j/1
 
-new_case external
-answer mr "$(mr "$SHA" running)"
-answer jobs "$(job 1 test success)"
-answer statuses "$(job 1 test success)"'{"id":9,"name":"visual review","status":"pending","allow_failure":false,"target_url":"https://review.example.com/9","description":"Waiting for changes to be accepted"}'
-expect "an external status waits for a person" 2 https://review.example.com/9 "Waiting for changes to be accepted"
+new_case skipped
+answer jobs ""
+expect "a skipped pipeline has no result to wait for" 1 skipped
+
+capture='{"id":9,"name":"visual review","status":"pending","target_url":"https://gitlab.example.com/p/100","description":"Capture in progress"}'
+review='{"id":9,"name":"visual review","status":"running","target_url":"https://review.example.com/9","description":"Waiting for visual changes to be accepted"}'
+
+new_case success
+answer mr.1 "$(mr running)"
+answer statuses.1 "$capture"
+answer statuses '{"id":9,"name":"visual review","status":"success"}'
+expect "an external check finishes after the last job" 0
+
+new_case running
+answer jobs.1 "$(job 1 test success)"
+answer jobs.2 "$(job 2 test running)"
+answer jobs "$(job 2 test success)"
+answer statuses "$capture"
+answer statuses.6 "$review"
+expect "a retried job gives the capture time to publish a review" 2 https://review.example.com/9 "Waiting for visual changes to be accepted"
+
+new_case running
+answer statuses.1 "$review"
+expect "a review is reported on the first poll" 2 https://review.example.com/9
+
+new_case canceled
+answer statuses "$review"
+expect "a canceled pipeline takes precedence over a review" 1 canceled
+
+new_case running
+answer statuses "$(job 1 test success)" '{"id":9,"name":"approval","status":"pending","target_url":"https://review.example.com/9","description":"Waiting for approval"}'
+expect "an external check stays pending" 2 https://review.example.com/9 "Waiting for approval"
 
 new_case manual
-answer mr "$(mr "$SHA" manual)"
-answer jobs "$(job 1 test success)$(job 2 approve manual)$(job 3 deploy created)"
+answer jobs "$(job 1 test success)" "$(job 2 approve manual)" "$(job 3 deploy created)"
 expect "a blocking manual job" 2 https://gitlab.example.com/j/2
 
-new_case merged-results
-answer mr "$(mr "$MERGE" success refs/merge-requests/7/merge)"
+new_case success "$MERGE" refs/merge-requests/7/merge
 answer "commit-$MERGE" "{\"parent_ids\":[\"$OLD\",\"$SHA\"]}"
-answer jobs "$(job 1 test success)"
 expect "a merged results pipeline" 0
 
-new_case new-push
+new_case success
 args=(--timeout 9m "$MR")
-answer mr.1 "$(mr "$OLD" failed)"
-answer "commit-$OLD" "{\"parent_ids\":[\"$MERGE\"]}"
-answer mr "$(mr "$SHA" success)"
-answer jobs "$(job 1 test success)"
+answer mr.1 "$(mr failed "$OLD")"
 expect "the previous push's pipeline until the new one exists" 0
 
-new_case rollback
+new_case failed
 args=("$MR")
-answer mr.1 "$(mr "$OLD" success)"
+answer mr.1 "$(mr success "$OLD")"
 answer "commit-$OLD" "{\"parent_ids\":[\"$SHA\"]}"
-answer mr "$(mr "$SHA" failed)"
-answer jobs "$(job 1 test success)"
 expect "the dropped commit's pipeline until the current head has one" 1 https://gitlab.example.com/p/100
 
-new_case timeout
-answer mr "$(mr "$SHA" running)"
+new_case running
 answer jobs "$(job 1 test running)"
 args=("$MR" --timeout 1s)
 expect "timeout" 124
