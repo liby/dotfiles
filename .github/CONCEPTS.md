@@ -116,7 +116,7 @@ Keep the rule for choosing a browser in the [shared tool instructions](../.chezm
 
 Pi reads the shared core from `~/.pi/agent/AGENTS.md` because a project's `.pi/APPEND_SYSTEM.md` replaces a global one. Antigravity reads several [global rule locations](https://antigravity.google/docs/rules/); keep the core in only one.
 
-Only Claude Code loads `~/.claude/rules/`. The other roots copy the user's private term list from there through [`private-terms.tmpl`](../.chezmoitemplates/agents/private-terms.tmpl), so a change to the list needs an apply on each Mac.
+Only Claude Code loads `~/.claude/rules/`. The other roots copy the private rules that matter to every agent, which model routes may be billed and the term list, from there through [`private-rules.tmpl`](../.chezmoitemplates/agents/private-rules.tmpl). These files stay out of this public repository, so a change to one needs the same edit and an apply on each Mac.
 
 [`compare.ts`](instruction-eval/compare.ts) runs private cases on this checkout and an earlier revision. Stand-ins answer for `gh`, `glab` and `sentry`, and a case can start right after a compaction; 50 cases take about six minutes with two runs each. Run it before merging a change to these instructions or to a skill, and with `--base none` when a new model becomes the main one, to find text it no longer needs. [What a result decides](../dot_agents/skills/write-skill/references/evaluation.md#what-a-result-decides) tells when to ship. It covers Claude Code only. Codex loads the `AGENTS.md` of its home beside any test copy, so testing a deletion there needs a separate signed-in `CODEX_HOME`; until one exists, watch deletions in real use. Cases, rendered documents, and run records stay outside this public repository.
 

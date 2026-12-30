@@ -88,9 +88,9 @@ test("documented credential entries are named by their consumers", () => {
 describe("shared agent instructions", () => {
   const INCLUDE = /\{\{ includeTemplate "agents\/([^"]+)" \. -?\}\}/g;
   const fragment = (name: string) => read(`${FRAGMENTS}/${name}`);
-  // Claude Code loads the private terms itself, so its root leaves them out.
+  // Claude Code loads the private rules itself, so its root leaves them out.
   const includes = (root: string) =>
-    [...read(root).matchAll(INCLUDE)].map((m) => m[1]).filter((name) => name !== "private-terms.tmpl");
+    [...read(root).matchAll(INCLUDE)].map((m) => m[1]).filter((name) => name !== "private-rules.tmpl");
   const headings = (text: string) => [...text.matchAll(/^## (.+)$/gm)].map((m) => m[1]);
   const localText = (root: string) => read(root).replace(INCLUDE, "");
   const localLines = (root: string) =>
