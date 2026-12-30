@@ -1,0 +1,8 @@
+{
+  "autoConnect": true,
+  "backgroundNewPages": true,
+  "idleTimeout": "10m",
+  "performanceCrux": false,
+  "usageStatistics": false,
+  "workspace": {{ includeTemplate "mcp/allowed-directories.json" . | fromJson | toJson }}
+}
