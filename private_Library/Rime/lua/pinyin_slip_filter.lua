@@ -18,7 +18,7 @@ end
 local function is_plain(input, full_only)
   local length = #input
   local reached = { [0] = true }
-  for _, size in ipairs({ 1, 2 }) do
+  for size = 1, 2 do
     -- An initial before a vowel belongs to that syllable (wenit is not w'e'ni't).
     if not full_only and is_initial(input:sub(1, size))
         and not input:sub(size + 1, size + 1):find("[aeiou]") then
@@ -67,10 +67,6 @@ local function corrections(input, full_only)
 end
 
 local filter = {}
-
-function filter.init(env)
-  env.page_size = env.engine.schema.config:get_int("menu/page_size")
-end
 
 function filter.tags_match(seg, env)
   local input = env.engine.context.input
@@ -136,7 +132,7 @@ function filter.func(translation, env)
   elseif #input <= 10 and first and first.type == "sentence" and first._end == #input then
     -- Limit extra dictionary lookups to short spellings.
     local seen, last_end = {}
-    for _ = 1, env.page_size - 1 do
+    for _ = 1, env.engine.schema.page_size - 1 do
       if not first then break end
       seen[first.text] = true
       last_end = first._end

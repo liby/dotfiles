@@ -112,12 +112,9 @@ function processor.func(key, env)
   if not key:release() then
     env.key, env.key_ms = key:repr(), rime_api.get_time_ms()
     -- Return drops the segments before committing the raw input.
-    env.first = nil
-    if env.key == "Return" then
-      local segment = env.engine.context.composition:back()
-      local first = segment and segment:get_candidate_at(0)
-      env.first = first and first.text
-    end
+    local segment = env.key == "Return" and env.engine.context.composition:back()
+    local first = segment and segment:get_candidate_at(0)
+    env.first = first and first.text
     local code = key.keycode
     if key:caps() and not is_shortcut(key) and code < 0x80 and string.char(code):find("%a") then
       record(env, "key", ',"key":"Lock+char","taken":true')

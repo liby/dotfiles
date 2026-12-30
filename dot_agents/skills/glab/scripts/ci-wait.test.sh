@@ -1,7 +1,7 @@
 #!/usr/bin/env bash
 
 set -eu
-SCRIPT="$(cd "$(dirname "$0")" && pwd)/executable_ci-wait"
+SCRIPT="$(dirname "$0")/executable_ci-wait"
 SHA=aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa
 OLD=bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb
 MERGE=cccccccccccccccccccccccccccccccccccccccc
@@ -11,8 +11,7 @@ FIXTURE=$(mktemp -d)
 trap 'rm -rf "$FIXTURE"' EXIT
 
 # A stub glab answers the n-th call for a key from $CASE/<key>.<n>, or else from $CASE/<key>.
-mkdir "$FIXTURE/bin"
-cat >"$FIXTURE/bin/glab" <<'EOF'
+cat >"$FIXTURE/glab" <<'EOF'
 #!/usr/bin/env bash
 case $4 in
   */merge_requests/7) key=mr ;;
@@ -25,7 +24,7 @@ count=$(( $(cat "$CASE/$key.count" 2>/dev/null || echo 0) + 1 ))
 echo "$count" >"$CASE/$key.count"
 if [[ -e $CASE/$key.$count ]]; then cat "$CASE/$key.$count"; else cat "$CASE/$key"; fi
 EOF
-chmod +x "$FIXTURE/bin/glab"
+chmod +x "$FIXTURE/glab"
 
 PASS=0
 FAIL=0
@@ -44,7 +43,7 @@ answer() { printf '%s\n' "${@:2}" >"$CASE/$1"; }
 expect() {
   local name=$1 want=$2 status=0 out text ok=1
   shift 2
-  out=$(CASE=$CASE CI_WAIT_INTERVAL=0.1 PATH="$FIXTURE/bin:$PATH" zsh "$SCRIPT" "${args[@]}" 2>&1) || status=$?
+  out=$(CASE=$CASE CI_WAIT_INTERVAL=0.1 PATH="$FIXTURE:$PATH" zsh "$SCRIPT" "${args[@]}" 2>&1) || status=$?
   [[ $status -eq $want ]] || ok=0
   for text; do [[ $out == *"$text"* ]] || ok=0; done
   if [[ $ok -eq 1 ]]; then
@@ -62,12 +61,13 @@ job() { printf '{"id":%s,"name":"%s","status":"%s","allow_failure":%s,"web_url":
 new_case success
 args=("$MR" --timeout 90)
 answer mr.1 "$(mr running)"
-answer jobs.1 "$(job 1 test running)"
-answer jobs "$(job 1 test success)" "$(job 2 review manual true)"
-expect "pipeline passes after a running poll" 0 https://gitlab.example.com/p/100
+answer jobs.1 "$(job 1 test created)"
+answer statuses.1 "$(job 1 test running)"
+answer jobs "$(job 1 test success)" "$(job 2 review manual true)" "$(job 3 flaky failed true)"
+expect "a job that starts between reads is not an external review" 0 https://gitlab.example.com/p/100
 
 new_case failed
-answer jobs "$(job 1 test failed)" "$(job 2 flaky failed true)"
+answer jobs "$(job 1 test failed)"
 expect "a failed job" 1 https://gitlab.example.com/j/1
 
 new_case skipped
@@ -104,8 +104,9 @@ answer statuses "$(job 1 test success)" '{"id":9,"name":"approval","status":"pen
 expect "an external check stays pending" 2 https://review.example.com/9 "Waiting for approval"
 
 new_case manual
-answer jobs "$(job 1 test success)" "$(job 2 approve manual)" "$(job 3 deploy created)"
-expect "a blocking manual job" 2 https://gitlab.example.com/j/2
+answer jobs "$(job 1 publish manual)" "$(job 3 deploy created)"
+answer bridges "$(job 2 approve manual)"
+expect "blocking manual jobs and bridges" 2 https://gitlab.example.com/j/1 https://gitlab.example.com/j/2
 
 new_case success "$MERGE" refs/merge-requests/7/merge
 answer "commit-$MERGE" "{\"parent_ids\":[\"$OLD\",\"$SHA\"]}"
