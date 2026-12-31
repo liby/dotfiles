@@ -1,8 +1,6 @@
-{{- range $name := list "multi-model-work" "names-in-prose" -}}
-{{- $path := joinPath $.chezmoi.homeDir ".claude/rules" (print $name ".md") -}}
-{{- if stat $path }}
-What follows is a copy of `~/.claude/rules/{{ $name }}.md`. Change it there.
-
-{{ include $path | trim }}
-{{ end -}}
-{{- end -}}
+{{ with glob (joinPath .chezmoi.homeDir ".claude/rules/shared/*.md") }}
+The rest of this file is copied from `~/.claude/rules/shared/`. Edit the files there, because `chezmoi apply` overwrites this one.
+{{ range . }}
+{{ include . }}
+{{ end }}
+{{ end }}
