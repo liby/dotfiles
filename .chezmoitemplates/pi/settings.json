@@ -1,4 +1,5 @@
 {{- /*
+  A future lastChangelogVersion hides even the one-line notice. pi update reads the installed version.
   httpIdleTimeoutMs matches the gateway's own response-header timeout.
   npmCommand: Pi pins sibling packages from the same release, which npm would refuse.
 */ -}}
@@ -16,6 +17,7 @@
     "reserveTokens": 50000
   },
   "fullscreenCopyOnSelect": false,
+  "lastChangelogVersion": "999.999.999",
   "modelThinkingLevels": {
     "rc-gateway/deepseek/deepseek-v4.1-flash-1214": "max"
   },
