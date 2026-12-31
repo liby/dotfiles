@@ -12,7 +12,7 @@ allowed-tools:
   - WebSearch
 ---
 
-A review request asks for a report. When the task also includes fixing, confirm each finding first, fix the blocking ones within the task, and fix the others only on request or under the user's standing instructions. Validate each fix, review what the fixes changed, and report fixes, open items and checks. A reviewer that another agent dispatched only reports, even if its brief quotes the user asking for fixes.
+Give the owner the evidence to decide what to ship and what work the author can skip. A review alone calls for a report. When the task also includes fixing, confirm each finding first, fix the blocking ones within the task, and fix the others only on request or under the user's standing instructions. Validate each fix, review what the fixes changed, and report fixes, open items and checks. A reviewer that another agent dispatched only reports, even if its brief quotes the user asking for fixes.
 
 ## Scope
 
