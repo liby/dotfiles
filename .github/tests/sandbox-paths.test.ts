@@ -12,7 +12,7 @@ const WRITE_LIST_SOURCES = [
   ".chezmoitemplates/sandbox/allowed-write-paths.json",
   ".chezmoitemplates/claude/settings.json",
   ".chezmoitemplates/codex/config.toml",
-  "private_dot_pi/private_agent/extensions/sandbox.json.tmpl",
+  ".chezmoitemplates/pi/sandbox.json",
 ];
 test("only chezmoi's state file is writable under ~/.config outside the credential registry", () => {
   for (const path of WRITE_LIST_SOURCES) {

@@ -2,12 +2,10 @@
 {{- $managed := includeTemplate "codex/config.toml" . | fromToml -}}
 {{- $current := .chezmoi.stdin | fromToml -}}
 {{- $out := mergeOverwrite (deepCopy $current) $managed -}}
+{{- /* Codex turns on an app whose entry has no `enabled`, whatever `_default` says. */ -}}
 {{- range $id, $app := $out.apps -}}
   {{- if not (hasKey $managed.apps $id) -}}
-    {{- $_ := unset $app "enabled" -}}
-    {{- if not $app -}}
-      {{- $_ := unset $out.apps $id -}}
-    {{- end -}}
+    {{- $_ := set $app "enabled" false -}}
   {{- end -}}
 {{- end -}}
 {{- /* Turn undeclared plugins off instead of removing them: Desktop reinstalls and enables a

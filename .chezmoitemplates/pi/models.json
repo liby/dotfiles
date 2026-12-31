@@ -1,0 +1,73 @@
+{{- /*
+  rc-gateway: take thinkingLevelMap from the model's `vercel` entry in models.dev and never
+  alias levels, because the gateway succeeds even when it ignores the effort. Write null for an
+  unsupported level: omitting one from off to high restores Pi's default. Take prices from
+  Vercel's row for the pinned provider, not from the gateway's /models. contextWindow is a
+  working budget that makes Pi compact early. maxTokens is the lowest of that budget, the
+  pinned provider's cap and the model owner's published output limit.
+*/ -}}
+{
+  "providers": {
+    "anthropic": {
+      "apiKey": "!mk get --store icloud pi/ANTHROPIC_API_KEY",
+      "modelOverrides": {{ (includeTemplate "pi/model-overrides.json" . | fromJson).anthropic | toJson }}
+    },
+    "rc-gateway": {
+      "baseUrl": "{{ .private.rcGateway.baseUrl }}",
+      "api": "openai-completions",
+      "compat": {
+        "sendSessionAffinityHeaders": true
+      },
+      "apiKey": "!mk get --store icloud pi/RC_GATEWAY_API_KEY",
+      "models": [
+        {
+          "id": "deepseek/deepseek-v4.1-flash-1214",
+          "name": "DeepSeek V4.1 Flash 1214",
+          "reasoning": true,
+          "thinkingLevelMap": {
+            "off": "none",
+            "minimal": null,
+            "low": "low",
+            "medium": null,
+            "high": "high",
+            "max": "max"
+          },
+          "input": ["text", "image"],
+          "cost": {
+            "input": 0.15,
+            "output": 0.6,
+            "cacheRead": 0.003,
+            "cacheWrite": 0
+          },
+          "contextWindow": 400000,
+          "maxTokens": 393216
+        },
+        {
+          "id": "google/gemini-4-neon",
+          "name": "Gemini 4 Neon",
+          "reasoning": true,
+          "thinkingLevelMap": {
+            "off": null,
+            "minimal": null,
+            "low": "low",
+            "medium": "medium",
+            "high": "high",
+            "xhigh": "xhigh"
+          },
+          "input": ["text", "image"],
+          "cost": {
+            "input": 3,
+            "output": 15,
+            "cacheRead": 0.15,
+            "cacheWrite": 0
+          },
+          "contextWindow": 400000,
+          "maxTokens": 65536
+        }
+      ]
+    },
+    "typesafe": {
+      "apiKey": "!mk get --store icloud typesafe/TYPESAFE_API_KEY"
+    }
+  }
+}
