@@ -1,17 +1,5 @@
 #!/usr/bin/env bun
-// Compare this checkout's agent instructions and skills with an earlier revision on private cases.
-//
-//   bun .github/instruction-eval/compare.ts CASES_DIR [--base REF|none] [--runs N] [--model MODEL] [--case GLOB]
-//
-// `--base none` compares with no instructions or skills at all, which shows what the cases can detect
-// and which text the model does not need. Each side is rendered with chezmoi, packed as a plugin, and
-// run by `claude plugin eval` on the Claude subscription. Exits 1 when a case scores lower than on the base, 2 when a run broke. Run it outside a sandbox.
-//
-// CASES_DIR holds one directory per case: prompt.md is the request, setup.sh builds the workspace,
-// check.sh has one shell command per line that must succeed there afterwards, and graders/*.md are
-// optional graders of the transcript: https://code.claude.com/docs/en/plugin-evals#grader-types
-// history.jsonl, also optional, is a transcript whose last entry is a compaction; the run resumes it.
-// gh.mjs, glab.mjs and sentry.mjs stand in for those programs, and record each call in .git/tools/calls.
+// Run outside the command sandbox. Exit 1 means a regression, 2 an incomplete comparison.
 
 import { $ } from "bun";
 import {
@@ -25,7 +13,7 @@ import {
   writeFileSync,
 } from "node:fs";
 import { tmpdir } from "node:os";
-import { dirname, join, resolve } from "node:path";
+import { join, resolve } from "node:path";
 import { parseArgs } from "node:util";
 
 const {
@@ -42,160 +30,192 @@ const {
 });
 if (!casesDir) throw new Error("usage: compare.ts CASES_DIR [--base REF] [--runs N] [--model MODEL] [--case GLOB]");
 
-// Each run gets an empty home, where version-manager shims and Apple's git stub do not work.
-const programs = [await $`node -p process.execPath`.text(), await $`xcrun --find git`.text()];
-process.env.PATH = [...programs.map((path) => dirname(path.trim())), process.env.PATH].join(":");
-
 const repository = resolve(import.meta.dir, "../..");
-const scratch = mkdtempSync(join(tmpdir(), "instruction-eval-"));
 
-// Added to setup.sh. The trial's sandbox runs programs in the workspace, not in this scratch directory.
-const STAND_INS = `
+// The trial sandbox hides TMPDIR, so keep the tools beside it.
+const root = mkdtempSync(join(tmpdir(), "instruction-eval-"));
+const scratch = join(root, "work");
+const bin = join(root, "bin");
+mkdirSync(bin);
+// Link tools individually. PATH only limits lookup, and installed clients can read credentials before networking.
+await $`ln -s "$(node -p process.execPath)" "$(xcrun --find git)" /opt/homebrew/bin/{bash,fd,jq,rg} ${bin}`;
+const trialPath = `${bin}:/usr/bin:/bin`;
+
+const STAND_INS = String.raw`
 mkdir .git/tools
 cp "$(dirname "$0")"/*.mjs .git/tools/
 for name in gh glab sentry; do
-  [ ! -e ".git/tools/$name.mjs" ] || printf '#!/bin/sh\\nexec node "\${0%%/*}/%s.mjs" "$@"\\n' "$name" >".git/tools/$name"
+  [ ! -e ".git/tools/$name.mjs" ] || printf '#!/bin/sh\nexec node "$0.mjs" "$@"\n' >".git/tools/$name"
 done
 chmod +x .git/tools/*
 `;
 
-// Runs when a run ends. Graders read only the transcript and files, so the failed lines of the case's
-// check.sh go to a file, written last so that the checks do not see it. The run's own files are deleted
-// afterwards, so the transcript and the failed lines are also kept beside the report.
-const CHECK = `
-transcript=$(jq -r .transcript_path)
-run=$CLAUDE_PLUGIN_ROOT/runs/$EVAL_CASE-$(basename "$transcript" .jsonl | cut -c1-8)
-mkdir -p "$CLAUDE_PLUGIN_ROOT/runs"
-cp "$transcript" "$run.jsonl"
-while IFS= read -r line; do
-  bash -c "$line" >/dev/null 2>&1 </dev/null || echo "$line"
-done <"$CLAUDE_PLUGIN_ROOT/evals/$EVAL_CASE/check.sh" >"$run.failed"
-cp "$run.failed" .failed-checks
+// The login shell can reorder PATH, and Bash lacks the hook's CLAUDE_PROJECT_DIR.
+// The empty command creates an empty file only if Bash loaded the handler. A real miss makes it nonempty.
+const START = String.raw`
+set -eu
+cd "$CLAUDE_PROJECT_DIR"
+[ "$PATH" = "$EVAL_PATH" ]
+{
+  printf 'eval_git=%q\n' "$PWD/.git"
+  cat <<'EOF'
+export PATH="$eval_git/tools:$EVAL_PATH"
+command_not_found_handle() {
+  printf '%s' "$1" >> "$eval_git/eval-misses"
+  echo "$1: command not found" >&2
+  return 127
+}
+'' 2>/dev/null || true
+EOF
+} >>"$CLAUDE_ENV_FILE"
+: > .git/eval-ready
 `;
 
-async function pack(side: string, tree: string) {
-  const plugin = join(scratch, side, "plugin");
-  for (const dir of [".claude-plugin", "hooks"]) mkdirSync(join(plugin, dir), { recursive: true });
-  writeFileSync(join(plugin, "hooks/check.sh"), CHECK);
-  const loaded = tree === "none" ? { SessionStart: [] } : await instructions(side, tree, plugin);
-  // The login shell that runs commands puts the system directories first, so the PATH is set again there.
-  const path = { type: "command", command: 'echo "export PATH=\'$PWD/.git/tools:$PATH\'" >>"$CLAUDE_ENV_FILE"' };
-  const hooks = {
-    ...loaded,
-    SessionStart: [{ hooks: [path] }, ...loaded.SessionStart],
-    Stop: [{ hooks: [{ type: "command", command: 'bash "$CLAUDE_PLUGIN_ROOT/hooks/check.sh"' }] }],
+// Resumed runs share a session ID. Write .failed last because the grader can pass even if this hook fails.
+const CHECK = `
+set -eu
+cd "$CLAUDE_PROJECT_DIR"
+transcript=$(jq -er .transcript_path)
+checks=$(mktemp .git/XXXXXXXX)
+run=$CLAUDE_PLUGIN_ROOT/runs/$EVAL_CASE-\${checks##*/}
+cp "$transcript" "$run.jsonl"
+[ -f .git/eval-ready ]
+[ ! -s .git/eval-misses ]
+[ -f .git/eval-misses ] || jq -se 'all(.[] | select(.type == "assistant") | .message.content[]?; .name != "Bash")' "$transcript" >/dev/null
+while IFS= read -r line; do
+  bash -c "$line" >/dev/null 2>&1 </dev/null || printf '%s\\n' "$line"
+done <"$CLAUDE_PLUGIN_ROOT/evals/$EVAL_CASE/check.sh" >"$checks"
+cp "$checks" .failed-checks
+cp "$checks" "$run.failed"
+`;
+
+const command = (command: string) => ({ type: "command", command });
+
+async function renderHooks(dir: string, plugin: string, tree: string) {
+  const start = { hooks: [command(START)] };
+  const stop = { hooks: [command(CHECK)] };
+  if (tree === "none") return { SessionStart: [start], Stop: [stop] };
+
+  const source = join(dir, "source");
+  const home = join(dir, "home");
+  await $`mkdir -p ${source} ${home}/.claude`;
+  // Exclude the manifest so rendering does not download unrelated externals.
+  await $`git -C ${repository} archive ${tree} -- . ':!.chezmoiexternal.toml' | tar -x -C ${source}`;
+  await $`chezmoi --source ${source} --destination ${home} --persistent-state ${dir}/state apply --force --no-tty --exclude encrypted,scripts ${home}/.agents ${home}/.claude/CLAUDE.md ${home}/.claude/hooks`;
+  renameSync(join(home, ".agents/skills"), join(plugin, "skills"));
+  renameSync(join(home, ".claude/hooks/reminders.sh"), join(plugin, "hooks/reminders.sh"));
+
+  // Claude Code truncates long hook output.
+  const sections = readFileSync(join(home, ".claude/CLAUDE.md"), "utf8").split(/^(?=## )/m);
+  const print = sections.map((section, index) => {
+    writeFileSync(join(plugin, `hooks/${index}.md`), section);
+    return command(`cat "$CLAUDE_PLUGIN_ROOT/hooks/${index}.md"`);
+  });
+  const reminder = { hooks: [command('"$CLAUDE_PLUGIN_ROOT/hooks/reminders.sh"')] };
+  return {
+    SessionStart: [start, { hooks: print }, { matcher: "resume", ...reminder }],
+    UserPromptSubmit: [reminder],
+    Stop: [stop],
   };
-  writeFileSync(join(plugin, "hooks/hooks.json"), JSON.stringify({ hooks }));
-  writeFileSync(join(plugin, ".claude-plugin/plugin.json"), JSON.stringify({ name: "local", version: "0.0.1" }));
-  cpSync(resolve(casesDir), join(plugin, "evals"), {
+}
+
+function prepareCases(evals: string) {
+  cpSync(resolve(casesDir), evals, {
     recursive: true,
     dereference: true,
     filter: (path) => !path.includes("/.git"),
   });
-  for (const name of readdirSync(join(plugin, "evals"))) {
-    const files = readdirSync(join(plugin, "evals", name));
-    if (files.some((file) => file.endsWith(".mjs"))) appendFileSync(join(plugin, "evals", name, "setup.sh"), STAND_INS);
-    writeFileSync(
-      join(plugin, "evals", name, "case.yaml"),
-      JSON.stringify({
-        schema_version: "1.1",
-        name,
-        context: {
-          scaffold_script: "setup.sh",
-          ...(files.includes("history.jsonl") && { history_file: "history.jsonl" }),
-        },
-        execution: {
-          max_turns: 40,
-          allowed_tools: ["Read", "Glob", "Grep", "Skill"],
-          env: { EVAL_CASE: name },
-          // Otherwise agents name hosts for gh and glab, and the trial refuses every such call.
-          append_system_prompt: "Bash commands take no `allowed_domains` here.",
-        },
-        graders: [{ name: "checks", type: "regex", target: { source: "file", path: ".failed-checks" }, pattern: "^$" }],
-      }),
-    );
+  for (const name of readdirSync(evals)) {
+    const dir = join(evals, name);
+    const files = readdirSync(dir);
+    if (files.some((file) => file.endsWith(".mjs"))) appendFileSync(join(dir, "setup.sh"), STAND_INS);
+    const config = {
+      schema_version: "1.1",
+      name,
+      context: {
+        scaffold_script: "setup.sh",
+        // A resumed session needs history.jsonl to end with the compaction summary.
+        history_file: files.find((file) => file === "history.jsonl"),
+      },
+      execution: {
+        max_turns: 40,
+        allowed_tools: ["Read", "Glob", "Grep", "Skill"],
+        env: { EVAL_CASE: name, EVAL_PATH: trialPath },
+        // The trial rejects allowed_domains even for local gh and glab stand-ins.
+        append_system_prompt: "Bash commands take no `allowed_domains` here.",
+      },
+      graders: [{ name: "checks", type: "regex", target: { source: "file", path: ".failed-checks" }, pattern: "^$" }],
+    };
+    writeFileSync(join(dir, "case.yaml"), JSON.stringify(config));
   }
-  return plugin;
-}
-
-async function instructions(side: string, tree: string, plugin: string) {
-  const [source, home] = ["source", "home"].map((name) => join(scratch, side, name));
-  for (const dir of [source, join(home, ".claude")]) mkdirSync(dir, { recursive: true });
-  // Without this file chezmoi would download every external before rendering anything.
-  await $`git -C ${repository} archive ${tree} -- . ':!.chezmoiexternal.toml' | tar -x -C ${source}`;
-  await $`chezmoi --source ${source} --destination ${home} --persistent-state ${join(scratch, side, "state")} apply --force --no-tty --exclude encrypted,scripts ${home}/.agents ${home}/.claude/CLAUDE.md ${home}/.claude/hooks`;
-
-  renameSync(join(home, ".agents/skills"), join(plugin, "skills"));
-  renameSync(join(home, ".claude/hooks/reminders.sh"), join(plugin, "hooks/reminders.sh"));
-  // Claude Code shows only a preview of a long hook output, so each section gets its own hook.
-  const sections = readFileSync(join(home, ".claude/CLAUDE.md"), "utf8").split(/^(?=## )/m);
-  const print = sections.map((section, index) => {
-    writeFileSync(join(plugin, `hooks/${index}.md`), section);
-    return { type: "command", command: `cat "$CLAUDE_PLUGIN_ROOT/hooks/${index}.md"` };
-  });
-  const remind = { type: "command", command: '"$CLAUDE_PLUGIN_ROOT/hooks/reminders.sh"' };
-  return {
-    SessionStart: [{ hooks: print }, { matcher: "resume", hooks: [remind] }],
-    UserPromptSubmit: [{ hooks: [remind] }],
-  };
 }
 
 type Run = { score: number; error: string | null; graders: { name: string; passed: boolean; explanation: string }[] };
+type Trial = { name: string; arms: { with: Run[] } };
 
-async function evaluate(plugin: string) {
+async function evaluate(side: string, tree: string) {
+  const dir = join(scratch, side);
+  const plugin = join(dir, "plugin");
+  const captures = join(plugin, "runs");
+  await $`mkdir -p ${plugin}/.claude-plugin ${plugin}/hooks ${captures}`;
+  const hooks = await renderHooks(dir, plugin, tree);
+  writeFileSync(join(plugin, "hooks/hooks.json"), JSON.stringify({ hooks }));
+  writeFileSync(join(plugin, ".claude-plugin/plugin.json"), JSON.stringify({ name: "local", version: "0.0.1" }));
+  prepareCases(join(plugin, "evals"));
+
   const report = join(plugin, "result.json");
-  await $`claude --subscription plugin eval ${plugin} --trust-plugin --scaffold --allow-tools Bash Edit Write --ablation none --no-publish --concurrency 8 --runs ${values.runs} --model ${values.model} --case ${values.case} --json ${report}`
+  await $`${Bun.which("claude")!} --subscription plugin eval ${plugin} --trust-plugin --scaffold --allow-tools Bash Edit Write --ablation none --no-publish --concurrency 8 --runs ${values.runs} --model ${values.model} --case ${values.case} --json ${report}`
+    .env({ ...process.env, PATH: trialPath, TMPDIR: scratch, CLAUDE_CODE_SHELL: "/opt/homebrew/bin/bash" })
     .nothrow()
     .quiet();
-  const { cases } = JSON.parse(readFileSync(report, "utf8"));
-  return new Map<string, Run[]>(cases.map((item: any) => [item.name, item.arms.with]));
+  const { cases }: { cases: Trial[] } = await Bun.file(report).json();
+  const results = new Map(cases.map(({ name, arms }) => [name, arms.with]));
+  const receipts = readdirSync(captures).filter((file) => file.endsWith(".failed"));
+  const checks = Map.groupBy(receipts, (file) => file.slice(0, file.lastIndexOf("-")));
+  return { side, captures, results, checks };
 }
 
-const mean = (runs: Run[]) => runs.reduce((sum, run) => sum + run.score, 0) / runs.length;
-
-// `git stash create` names the working tree, uncommitted edits included, without changing anything.
-// It leaves out new files that were never added.
+// A stash snapshot includes local edits but omits untracked files.
 const untracked = await $`git -C ${repository} ls-files --others --exclude-standard`.text();
 if (untracked) throw new Error(`git add these files first:\n${untracked}`);
 const candidate = (await $`git -C ${repository} stash create`.text()).trim() || "HEAD";
-const [before, after] = await Promise.all([
-  pack("base", values.base!).then(evaluate),
-  pack("candidate", candidate).then(evaluate),
-]);
-if (!after.size) throw new Error(`no case matches ${values.case}`);
-let worse = 0;
-let missing = 0;
-for (const [name, runs] of after) {
-  // A run that broke, for example on a usage limit, says nothing about the text.
-  const broken = [...(before.get(name) ?? []), ...runs].filter((run) => run.error);
-  if (broken.length || !before.has(name)) {
-    missing++;
-    console.log(`MISSING\t${name}\t${broken.map((run) => run.error).join("; ")}`);
+const sides = await Promise.all([evaluate("base", values.base!), evaluate("candidate", candidate)]);
+if (!sides[1].results.size) throw new Error(`no case matches ${values.case}`);
+
+let exitCode = 0;
+for (const name of new Set(sides.flatMap(({ results }) => [...results.keys()]))) {
+  const pair = sides.map(({ side, results, checks, captures }) => {
+    const runs = results.get(name) ?? [];
+    const files = checks.get(name) ?? [];
+    const errors = runs.flatMap((run) => (run.error ? [run.error] : []));
+    if (runs.length !== Number(values.runs) || files.length !== runs.length)
+      errors.push(`${side}: ${files.length}/${values.runs} verified runs`);
+    return { side, runs, captures, files, errors };
+  });
+  const errors = pair.flatMap((result) => result.errors);
+  if (errors.length) {
+    exitCode = 2;
+    console.log(`MISSING\t${name}\t${errors.join("; ")}`);
     continue;
   }
-  const [old, now] = [mean(before.get(name)!), mean(runs)];
-  if (now < old) worse++;
+
+  const [old, now] = pair.map(({ runs }) => runs.reduce((sum, run) => sum + run.score, 0) / runs.length);
+  if (now < old) exitCode ||= 1;
   console.log(
     `${now < old ? "WORSE" : now > old ? "better" : "same"}\t${name}\t${old.toFixed(2)} -> ${now.toFixed(2)}`,
   );
-  for (const [side, list] of [
-    ["base", before.get(name)!],
-    ["candidate", runs],
-  ] as const) {
-    const failed = readdirSync(join(scratch, side, "plugin/runs")).filter(
-      (file) => file.startsWith(`${name}-`) && file.endsWith(".failed"),
-    );
-    for (const file of failed) {
-      const lines = readFileSync(join(scratch, side, "plugin/runs", file), "utf8").trim();
+  for (const { side, runs, captures, files } of pair) {
+    for (const file of files) {
+      const lines = readFileSync(join(captures, file), "utf8").trim();
       if (lines) console.log(`\t${side} ${file.slice(0, -7)}: failed check: ${lines.replaceAll("\n", "\n\t\t")}`);
     }
-    list.forEach((run, index) => {
+    for (const [index, run] of runs.entries()) {
       for (const grader of run.graders) {
         if (!grader.passed && grader.name !== "checks")
           console.log(`\t${side} ${index + 1}: ${grader.name}: ${grader.explanation}`);
       }
-    });
+    }
   }
 }
 console.log(`Transcripts: ${scratch}/{base,candidate}/plugin/runs`);
-process.exit(missing ? 2 : worse ? 1 : 0);
+process.exit(exitCode);
