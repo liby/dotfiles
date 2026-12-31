@@ -75,6 +75,7 @@ plugin_sharing = false
 prevent_idle_sleep = true
 # Desktop can enable this independently. Keep the CLI on the same sign-in store.
 secret_auth_storage = true
+statsig_gates = false
 
 [features.code_mode]
 enabled = true
@@ -159,6 +160,7 @@ enabled = false
 
 [tui]
 copy_on_select = "never"
+show_tooltips = false
 status_line = ["model-with-reasoning", "current-dir", "git-branch", "thread-id"]
 
 [mcp_servers.openaiDeveloperDocs]
